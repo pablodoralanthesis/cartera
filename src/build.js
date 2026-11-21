@@ -75,7 +75,7 @@ seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="14814.37"','value="'+st.rea
 js=rep1(js,"const items=[['Rendimiento sobre la cartera final'",rd('cross.js').trim()+"\nconst items=[['Rendimiento sobre la cartera final'",'línea de cruce');
 seg['s-compuesto']=rep1(seg['s-compuesto'],'</div><svg id="compound"','<span><i class="dotl"></i>Año en que el rendimiento acumulado supera lo aportado</span></div><svg id="compound"','leyenda cruce');
 ids.forEach(id=>put('<!--SEG:'+id+'-->',seg[id]));   // los segmentos se pegan al final, con todas sus ediciones
-const fullJs='const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('dca.js')+'\n'+rd('hist.js')+'\n'+rd('preview.js')+'\n'+rd('insight.js')+'\n'+rd('adddlg.js')+'\n'+js+'\n'+rd('post.js');
+const fullJs='const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('dca.js')+'\n'+rd('hist.js')+'\n'+rd('monthret.js')+'\n'+rd('preview.js')+'\n'+rd('insight.js')+'\n'+rd('adddlg.js')+'\n'+js+'\n'+rd('post.js');
 must(!/<\/script/i.test(fullJs),'el JS contiene </script');
 new Function(fullJs);
 put('/*JS*/',fullJs);

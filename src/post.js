@@ -40,6 +40,7 @@ document.addEventListener('click',e=>{
   else if(act==='closeSearch')closeSearch();
   else if(act==='addOk')confirmAdd();
   else if(act==='addCancel'){hideAddForm();document.getElementById('searchInput').focus()}
+  else if(act==='mrRetry'){for(const k in mrCache)if(!mrCache[k])delete mrCache[k];mrState='idle';renderApp()}
   else if(act==='tab'){dailyTab=b.dataset.tab;mvSort=null;renderApp()}
   else if(act==='sort'){const k=b.dataset.k,cur=mvSort||{k:b.dataset.def,d:-1};mvSort=cur.k===k?{k,d:-cur.d}:{k,d:k==='name'?1:-1};renderApp()}
   return;
