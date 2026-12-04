@@ -1169,7 +1169,7 @@ function archiveHTML(){
 }
 
 // --- ¿Le ganas al índice? Tu rentabilidad oficial de eToro frente al MSCI World y el S&P 500 (con dividendos, en dólares) ---
-let benchCur='EUR';
+let benchCur='USD';   // todo en dólares, como lo da eToro (eurMonths queda por si se quiere volver a euros)
 function benchHTML(){
  if(!remIdx||!remIdx.m)return '';
  const FX=remIdx.m['EURUSD=X']||{},inEur=benchCur==='EUR'&&FX,cv=(v,y,i)=>{if(v==null||!inEur)return v;const f=FX[y]&&FX[y][i];return f==null?null:((1+v/100)/(1+f/100)-1)*100};
@@ -1198,7 +1198,7 @@ const _renderMonthRet=renderMonthRet;renderMonthRet=function(S,body){
  if(em){MR_ETORO.m=em;MR_ETORO.yr={};Object.keys(em).forEach(y=>{const v=em[y].filter(x=>x!=null);if(v.length)MR_ETORO.yr[y]=+((v.reduce((a,x)=>a*(1+x/100),1)-1)*100).toFixed(2)})}
  try{_renderMonthRet(S,body)}finally{MR_ETORO.m=save.m;MR_ETORO.yr=save.yr}
  const FXok=!!(remIdx&&remIdx.m&&remIdx.m['EURUSD=X']);
- if(FXok&&!body.querySelector('.curbar'))body.insertAdjacentHTML('afterbegin',`<div class="curbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px"><span class="muted">${benchCur==='EUR'?'Cifras en euros: las de eToro (que las da en dólares) convertidas con el cambio EUR/USD de cada fin de mes.':'Cifras en dólares, tal como las da eToro.'}</span><div class="seg" role="group" aria-label="Moneda"><button type="button" data-act="benchCur" data-c="EUR" class="${benchCur==='EUR'?'on':''}">En euros</button><button type="button" data-act="benchCur" data-c="USD" class="${benchCur==='USD'?'on':''}">En dólares</button></div></div>`);
+ if(false&&FXok&&!body.querySelector('.curbar'))body.insertAdjacentHTML('afterbegin',`<div class="curbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px"><span class="muted">${benchCur==='EUR'?'Cifras en euros: las de eToro (que las da en dólares) convertidas con el cambio EUR/USD de cada fin de mes.':'Cifras en dólares, tal como las da eToro.'}</span><div class="seg" role="group" aria-label="Moneda"><button type="button" data-act="benchCur" data-c="EUR" class="${benchCur==='EUR'?'on':''}">En euros</button><button type="button" data-act="benchCur" data-c="USD" class="${benchCur==='USD'?'on':''}">En dólares</button></div></div>`);
 const h=benchHTML();if(h&&!body.querySelector('.benchmark'))body.insertAdjacentHTML('beforeend',h.replace('class="card"','class="card benchmark"'))};
 
 /* ===== Diálogo «Añadir activo»: buscador de mercado + activos populares ===== */
