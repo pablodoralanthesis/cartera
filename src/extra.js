@@ -61,8 +61,15 @@ renderAsset=function(S){
 // --- Próximos eventos (fechas fijas confirmadas + reglas mensuales orientativas) ---
 // Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
 // Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
-const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNews=null,remEvents=null;
-(async()=>{for(const [f,set] of [['noticias.json',v=>remNews=v],['eventos.json',v=>remEvents=v]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.items))set(j.items)}}catch(e){}}scheduleApp()})();
+const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNews=null,remEvents=null,remArc=null;
+(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
+// Compras mensuales calculadas en GitHub: rellenan los meses que este navegador no tiene (lo marcado como «Deshacer» aquí se respeta).
+function dcaMergeRemote(list){
+ if(!Array.isArray(list))return;let ch=false;
+ list.forEach(e=>{if(!e||!(e.ym>STATEMENT.ym)||!Array.isArray(e.legs)||!e.legs.length||dcaStore.skip.includes(e.ym))return;const loc=dcaStore.list.find(x=>x.ym===e.ym);if(loc&&dcaApplied(loc))return;
+  if(loc)dcaStore.list=dcaStore.list.filter(x=>x!==loc);const c=JSON.parse(JSON.stringify(e));dcaStore.list.push(c);applyLegs(c,1);ch=true});
+ if(ch){saveDca();afterDcaChange()}
+}
 const EVENTS=[
  {d:'2026-12-09',ti:'Decisión de tipos de la Fed (reunión del 8 y 9 de diciembre)',t:['CSPX.L','CNDX.L','IUSQ.DE','PPFB.DE','WSLV.L']}
 ];
@@ -116,9 +123,24 @@ function arcSave(S){
  A[day]=snap;const ks=Object.keys(A).sort();ks.slice(0,Math.max(0,ks.length-250)).forEach(k=>delete A[k]);
  try{localStorage.setItem(ARC_KEY,JSON.stringify(A))}catch(e){}
 }
+// Archivo completo: lo guardado en GitHub cada pocas horas más lo de este navegador.
+function arcAll(){const L=arcLoad(),A=Object.assign({},remArc||{});Object.keys(L).forEach(k=>{const r=A[k];A[k]=Object.assign({},r,L[k]);if(r&&(!L[k].news||!L[k].news.length))A[k].news=r.news});return A}
+function backupExport(){
+ const data={v:1,exported:new Date().toISOString(),dca:dcaStore,archivo:arcLoad()},b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(b);a.download='cartera-copia-'+moodDk(Date.now()/1000)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+async function backupImport(file){
+ try{const j=JSON.parse(await file.text());if(!j||j.v!==1)throw 0;
+  if(j.dca&&Array.isArray(j.dca.skip))j.dca.skip.forEach(ym=>{if(typeof ym==='string'&&ym>STATEMENT.ym&&!dcaStore.skip.includes(ym)&&!dcaStore.list.some(x=>x.ym===ym))dcaStore.skip.push(ym)});
+  if(j.dca&&Array.isArray(j.dca.list))dcaMergeRemote(j.dca.list);saveDca();
+  if(j.archivo&&typeof j.archivo==='object'){const A=arcLoad();Object.keys(j.archivo).forEach(k=>{if(!A[k])A[k]=j.archivo[k]});try{localStorage.setItem(ARC_KEY,JSON.stringify(A))}catch(e){}}
+  alert('Copia importada.');afterDcaChange();
+ }catch(e){alert('Ese archivo no es una copia válida del panel.')}
+}
+const backupBar=`<div class="arcnav" style="justify-content:flex-end"><button type="button" class="chip" data-act="bkExport">Exportar copia</button><label class="chip" style="cursor:pointer">Importar copia<input type="file" accept="application/json,.json" hidden onchange="if(this.files[0])backupImport(this.files[0]);this.value=''"></label></div>`;
 function archiveHTML(){
- const A=arcLoad(),ks=Object.keys(A).sort();if(!ks.length)return '<div class="card"><p class="muted">El archivo empieza hoy: cada sesión con precios se guarda aquí automáticamente (en este navegador).</p></div>';
+ const A=arcAll(),ks=Object.keys(A).sort();if(!ks.length)return backupBar+'<div class="card"><p class="muted">El archivo empieza hoy: cada sesión se guarda automáticamente.</p></div>';
  const k=ks.includes(arcSel)?arcSel:ks[ks.length-1],i=ks.indexOf(k),s=A[k],[y,m,d]=k.split('-').map(Number),title=new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),top=s.items[0],c=v=>v==null?'<td>—</td>':`<td class="${v>=0?'g':'r'}">${sgn(v)}${pct(v)}</td>`;
  const nav=`<div class="arcnav"><button type="button" class="chip" data-act="arcDay" data-d="${ks[i-1]||''}" ${i>0?'':'disabled'}>← Anterior</button><select aria-label="Elegir día" onchange="arcSel=this.value;renderApp()">${ks.slice().reverse().map(q=>`<option value="${q}" ${q===k?'selected':''}>${q.split('-').reverse().join('/')}</option>`).join('')}</select><button type="button" class="chip" data-act="arcDay" data-d="${ks[i+1]||''}" ${i<ks.length-1?'':'disabled'}>Siguiente →</button></div>`;
- return nav+`<div class="card"><div class="lbl">${title.charAt(0).toUpperCase()+title.slice(1)}</div><p class="why" style="margin:8px 0">Cartera ${eur(s.est)} · resultado <span class="${s.pl>=0?'g':'r'}">${sgn(s.pl)}${eur(s.pl)} (${sgn(s.plPct)}${pct(s.plPct)})</span>${top?` · destacado <a href="#/t/${encodeURIComponent(top.t)}"><b>${esc(top.t)}</b></a> <span class="${top.day>=0?'g':'r'}">${sgn(top.day)}${pct(top.day)}</span>`:''}</p><div class="sc"><table><tr><th>Activo</th><th>Sesión</th><th>5 sesiones</th><th>1 mes</th></tr>${s.items.map(r=>`<tr data-go="#/t/${encodeURIComponent(r.t)}" style="cursor:pointer"><td><b>${esc(r.t)}</b></td>${c(r.day)}${c(r.week)}${c(r.month)}</tr>`).join('')}</table></div>${s.news&&s.news.length?`<div class="lbl" style="margin-top:14px">Noticias de ese día</div><div class="news">${s.news.map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${esc(n.t)}</span></div><div class="ti">${esc(n.title)}</div></a>`).join('')}</div>`:''}</div><p class="muted" style="font-size:12px">El archivo se guarda en este navegador; si borras los datos del sitio, se pierde.</p>`;
+ return backupBar+nav+`<div class="card"><div class="lbl">${title.charAt(0).toUpperCase()+title.slice(1)}</div><p class="why" style="margin:8px 0">Cartera ${s.src==='github'?'≈ ':''}${eur(s.est)}${s.pl!=null?` · resultado <span class="${s.pl>=0?'g':'r'}">${sgn(s.pl)}${eur(s.pl)} (${sgn(s.plPct)}${pct(s.plPct)})</span>`:''}${top?` · destacado <a href="#/t/${encodeURIComponent(top.t)}"><b>${esc(top.t)}</b></a> <span class="${top.day>=0?'g':'r'}">${sgn(top.day)}${pct(top.day)}</span>`:''}</p><div class="sc"><table><tr><th>Activo</th><th>Sesión</th><th>5 sesiones</th><th>1 mes</th></tr>${s.items.map(r=>`<tr data-go="#/t/${encodeURIComponent(r.t)}" style="cursor:pointer"><td><b>${esc(r.t)}</b></td>${c(r.day)}${c(r.week)}${c(r.month)}</tr>`).join('')}</table></div>${s.news&&s.news.length?`<div class="lbl" style="margin-top:14px">Noticias de ese día</div><div class="news">${s.news.map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${esc(n.t)}</span></div><div class="ti">${esc(n.title)}</div></a>`).join('')}</div>`:''}</div><p class="muted" style="font-size:12px">El archivo se guarda en GitHub cada pocas horas (≈ valor estimado allí) y en este navegador. «Exportar copia» descarga tus compras mensuales y el archivo en un archivo; «Importar copia» los recupera en otro navegador.</p>`;
 }

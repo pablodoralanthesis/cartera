@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: "22"
       - run: node src/datos.js data
+      - run: node src/nube.js data
       - name: Commit si hay cambios
         run: |
           git add data
