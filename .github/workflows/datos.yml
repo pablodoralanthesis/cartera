@@ -1,7 +1,7 @@
 name: Datos del panel
 on:
   schedule:
-    - cron: "17 */3 * * *"   # cada 3 horas
+    - cron: "17 5,17 * * *"   # cada 12 horas (07:17 y 19:17 en España)
   workflow_dispatch:
 permissions:
   contents: write
