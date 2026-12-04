@@ -159,12 +159,15 @@ function archiveHTML(){
 }
 
 // --- ¿Le ganas al índice? Tu rentabilidad oficial de eToro frente al MSCI World y el S&P 500 (con dividendos, en dólares) ---
+let benchCur='EUR';
 function benchHTML(){
  if(!remIdx||!remIdx.m)return '';
- const E=MR_ETORO.m,syms=Object.keys(remIdx.m),nm=remIdx.names||{},now=new Date(),cy=now.getFullYear(),cm=now.getMonth();
+ const FX=remIdx.m['EURUSD=X']||{},inEur=benchCur==='EUR'&&FX,cv=(v,y,i)=>{if(v==null||!inEur)return v;const f=FX[y]&&FX[y][i];return f==null?null:((1+v/100)/(1+f/100)-1)*100};
+ const E0=MR_ETORO.m,E={};Object.keys(E0).forEach(y=>E[y]=E0[y].map((v,i)=>cv(v,+y,i)));
+ const syms=Object.keys(remIdx.m).filter(s=>s!=='EURUSD=X'),nm=remIdx.names||{},now=new Date(),cy=now.getFullYear(),cm=now.getMonth();
  const keys=[];Object.keys(E).sort().forEach(y=>E[y].forEach((v,i)=>{if(v!=null)keys.push([+y,i])}));
  const cmp=keys.slice(1);if(!cmp.length)return '';                       // el primer mes de la cuenta es parcial: no se compara
- const val=(src,y,i)=>src&&src[y]?src[y][i]:null,chain=f=>{let a=1,n=0;cmp.forEach(([y,i])=>{const v=f(y,i);if(v!=null){a*=1+v/100;n++}});return n?(a-1)*100:null};
+ const val=(src,y,i)=>src&&src[y]?cv(src[y][i],y,i):null,chain=f=>{let a=1,n=0;cmp.forEach(([y,i])=>{const v=f(y,i);if(v!=null){a*=1+v/100;n++}});return n?(a-1)*100:null};
  const me=chain((y,i)=>E[y][i]),ref=syms.map(s=>({s,n:nm[s]||s,tot:chain((y,i)=>val(remIdx.m[s],y,i))}));
  const w=syms[0],beat=cmp.filter(([y,i])=>{const r=val(remIdx.m[w],y,i);return r!=null&&E[y][i]>r}).length,tot=cmp.filter(([y,i])=>val(remIdx.m[w],y,i)!=null).length;
  const [fy,fi]=cmp[0],from=MR_MON[fi].toLowerCase()+' '+fy,cell=(v,b)=>v==null?'<td class="muted">—</td>':`<td class="${v>=0?'g':'r'}"${b?' style="font-weight:700"':''}>${sgn(v)}${pct(v)}</td>`;
@@ -173,9 +176,9 @@ function benchHTML(){
   const mine=`<tr><td rowspan="${syms.length+1}"><b>${y}</b></td><td><b>Tú</b></td>${MR_MON.map((_,i)=>{if(!yi.includes(i))return '<td></td>';const v=E[y][i],r=val(remIdx.m[w],y,i);return cell(v,r!=null&&v>r)}).join('')}${cell(yr(i=>E[y][i]),false)}</tr>`;
   return mine+syms.map(s=>`<tr><td class="muted">${esc(nm[s]||s)}</td>${MR_MON.map((_,i)=>yi.includes(i)?cell(val(remIdx.m[s],y,i)):'<td></td>').join('')}${cell(yr(i=>val(remIdx.m[s],y,i)))}</tr>`).join('')}).join('');
  const best=ref.filter(r=>r.tot!=null).sort((a,b)=>b.tot-a.tot)[0],ahead=me!=null&&ref.every(r=>r.tot==null||me>=r.tot);
- return `<div class="card" style="margin-top:18px"><div class="lbl">¿Le ganas al índice?</div>
+ return `<div class="card" style="margin-top:18px"><div class="card-head" style="margin-bottom:0"><span class="lbl">¿Le ganas al índice?</span><div class="seg" role="group" aria-label="Moneda"><button type="button" data-act="benchCur" data-c="EUR" class="${benchCur==='EUR'?'on':''}">En euros</button><button type="button" data-act="benchCur" data-c="USD" class="${benchCur==='USD'?'on':''}">En dólares</button></div></div>
  <p class="why" style="margin:8px 0">Desde ${from}: <b class="${me>=0?'g':'r'}">tú ${sgn(me)}${pct(me)}</b>${ref.map(r=>r.tot==null?'':` · ${esc(r.n)} <b class="${r.tot>=0?'g':'r'}">${sgn(r.tot)}${pct(r.tot)}</b>`).join('')}. ${ahead?'<b>Vas por delante de los índices.</b>':`<b>Vas por detrás del ${esc(best.n)}</b> por ${pct(best.tot-me)} (puntos).`} Has superado al ${esc(nm[w]||w)} en <b>${beat} de ${tot}</b> meses.</p>
  <div class="sc"><table><tr><th>Año</th><th></th>${MR_MON.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
- <p class="muted" style="font-size:12px;margin:8px 0 0">Tu rentabilidad es la oficial de eToro (en dólares, sin contar aportaciones). Los índices son los ETF URTH (MSCI World) y SPY (S&P 500) con dividendos reinvertidos, también en dólares. En negrita, los meses en que superaste al MSCI World. El primer mes de la cuenta no se compara porque fue parcial; el mes en curso cambia hasta que acabe.</p></div>`;
+ <p class="muted" style="font-size:12px;margin:8px 0 0">${benchCur==='EUR'?'En euros: tu rentabilidad oficial de eToro (que eToro da en dólares, sin contar aportaciones) y la de los índices, pasadas a euros con el cambio EUR/USD de cada fin de mes. Es lo que ve un inversor en euros: este año la caída del dólar resta a todo lo que cotiza en dólares.':'En dólares, como los da eToro: tu rentabilidad oficial (sin contar aportaciones) y la de los índices.'} Índices: ETF URTH (MSCI World) y SPY (S&P 500) con dividendos reinvertidos. En negrita, los meses en que superaste al MSCI World. El primer mes de la cuenta no se compara porque fue parcial; el mes en curso cambia hasta que acabe.</p></div>`;
 }
 const _renderMonthRet=renderMonthRet;renderMonthRet=function(S,body){_renderMonthRet(S,body);const h=benchHTML();if(h&&!body.querySelector('.benchmark'))body.insertAdjacentHTML('beforeend',h.replace('class="card"','class="card benchmark"'))};

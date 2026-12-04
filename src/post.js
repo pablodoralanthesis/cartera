@@ -41,6 +41,7 @@ document.addEventListener('click',e=>{
   else if(act==='addOk')confirmAdd();
   else if(act==='addCancel'){hideAddForm();document.getElementById('searchInput').focus()}
   else if(act==='mrRetry'){for(const k in mrCache)if(!mrCache[k])delete mrCache[k];mrState='idle';renderApp()}
+  else if(act==='benchCur'){benchCur=b.dataset.c==='USD'?'USD':'EUR';renderApp()}
   else if(act==='bkExport')backupExport();
   else if(act==='arcDay'){if(b.dataset.d){arcSel=b.dataset.d;renderApp()}}
   else if(act==='tab'){dailyTab=b.dataset.tab;mvSort=null;renderApp()}
