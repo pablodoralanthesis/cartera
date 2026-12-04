@@ -46,6 +46,7 @@ node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
 | `extra.js` | Ideas de moneyheap: «La respuesta corta», indicadores técnicos y ficha «Sobre» (`ABOUT`) en la página del activo; pestañas «Noticias» (agrupadas), «Próximos eventos» (`EVENTS` + reglas orientativas) y «Archivo» (`localStorage` `carteraArchivo`) en la Edición diaria. |
 | `datos.js` | Lo ejecuta el workflow «Datos del panel» cada 3 h: noticias de Google News y eventos de impacto alto (Forex Factory) en `data/*.json`, que el panel lee desde GitHub Pages. |
 | `nube.js` | Tras `datos.js`, en el mismo workflow: calcula en GitHub las compras del día 2 (`data/dca.json`, misma fórmula que `dca.js`) y guarda la foto diaria del archivo (`data/archivo.json`). El panel las mezcla con lo del navegador; «Exportar/Importar copia» en la pestaña Archivo. |
+| `etoro.js` | En el workflow, con los secretos `ETORO_API_KEY` (clave pública) y `ETORO_USER_KEY` (privada, solo lectura): rentabilidad mensual y anual oficial de eToro → `data/rentabilidad.json`, que sustituye a `MR_ETORO` en el panel. |
 | `parse_statement.py` | Convierte el texto del extracto de eToro en `statement.json`. |
 | `statement.json` | Posiciones, flujos y cifras oficiales del último extracto (17-11-2026). |
 | `serve.js` | Servidor local de prueba. |
