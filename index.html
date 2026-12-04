@@ -304,6 +304,23 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 .lbl{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:11.5px;font-weight:600;letter-spacing:.07em}
 #v-proyeccion .metric b,#v-proyeccion td,#v-proyeccion .tier-card,#v-proyeccion .chart-tip{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .mrt td,.mrt th{text-align:right;white-space:nowrap}.mrt td:first-child,.mrt th:first-child{text-align:left}.mrt .mry{border-left:1px solid var(--bd)}
+
+/* Ideas de moneyheap: ficha, eventos, noticias agrupadas, archivo */
+.shortans{border-left:3px solid var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.metric small{display:block;font-size:12px;margin-top:2px}
+.evlist{display:grid;gap:2px}
+.ev{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.ev:last-child{border-bottom:0}
+.ev.own b{color:var(--ac)}
+.evd{color:var(--mu);text-transform:capitalize}
+.stories{display:grid;gap:12px}
+.story .meta{font-size:13px;margin-top:4px}
+.story details{margin-top:8px}
+.story details a{display:block;font-size:13px;margin:4px 0}
+.arcnav{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.arcnav select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font:inherit}
+@media (max-width:600px){.ev{grid-template-columns:1fr;gap:2px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
 </head><body>
@@ -558,9 +575,13 @@ function moveTable(L,def){
 }
 function renderDaily(S){
  const n=S.L.length,withDay=S.L.filter(x=>x.day!=null),byDay=withDay.slice().sort((x,y)=>y.day-x.day),byM=S.L.filter(x=>x.month!=null).sort((x,y)=>y.month-x.month);
- const tabs=[['standout','Destacado del día',''],['movers','Mayores movimientos',byDay.length],['month','Tendencia del mes',byM.length],['ret','Rentabilidad mensual','']];
+ const tabs=[['standout','Destacado del día',''],['movers','Mayores movimientos',byDay.length],['month','Tendencia del mes',byM.length],['ret','Rentabilidad mensual',''],['stories','Noticias',''],['events','Próximos eventos',''],['archive','Archivo','']];
  document.getElementById('dailyTabs').innerHTML=tabs.map(t=>`<button type="button" data-act="tab" data-tab="${t[0]}" class="${dailyTab===t[0]?'on':''}">${t[1]}${t[2]!==''?`<small>${t[2]}</small>`:''}</button>`).join('');
  const body=document.getElementById('dailyBody');
+ arcSave(S);
+ if(dailyTab==='stories'){body.innerHTML=storiesHTML();return}
+ if(dailyTab==='events'){body.innerHTML=eventsHTML();return}
+ if(dailyTab==='archive'){body.innerHTML=archiveHTML();return}
  if(dailyTab==='ret'){renderMonthRet(S,body);return}
  if(dailyTab==='movers'){body.innerHTML=byDay.length?moveTable(byDay,'day'):'<p class="muted">Todavía no hay variación diaria. Actualiza los precios.</p>';return}
  if(dailyTab==='month'){body.innerHTML=byM.length?moveTable(byM,'month'):'<p class="muted">Todavía no hay histórico mensual. Actualiza los precios.</p>';return}
@@ -988,6 +1009,125 @@ function renderAsset(S){
  <p class="disc">Estas lecturas se calculan automáticamente a partir de precios y son solo informativas; no son asesoramiento de inversión. Invertir conlleva riesgo, incluida la posible pérdida del capital. Haz tu propio análisis antes de decidir.</p>`;
 }
 
+/* ===== Ideas de moneyheap: ficha del activo, indicadores técnicos, próximos eventos, noticias agrupadas y archivo diario ===== */
+
+// --- Ficha: datos fijos de cada posición (qué es, qué lo suele mover y activos parecidos) ---
+const ABOUT={
+ 'CNDX.L':{k:'ETF · Nasdaq-100',d:'Replica las 100 mayores empresas no financieras del Nasdaq, muy concentradas en tecnología (Apple, Microsoft, Nvidia, Amazon…).',mv:['Resultados de las grandes tecnológicas','Tipos de interés de la Fed: tipos altos castigan a las empresas de crecimiento','Inversión en inteligencia artificial y semiconductores','Cambio EUR/USD (cotiza en dólares)'],sim:['CSPX.L','EQQQ.DE','QQQ']},
+ 'CSPX.L':{k:'ETF · S&P 500',d:'Replica las 500 mayores empresas de EE. UU.; acumula dividendos.',mv:['Beneficios empresariales de EE. UU.','Decisiones de la Fed y datos de inflación y empleo','Peso alto de tecnología (≈ un tercio del índice)','Cambio EUR/USD'],sim:['VUAA.DE','IUSQ.DE','SPY']},
+ 'IUSQ.DE':{k:'ETF · MSCI ACWI (mundial)',d:'Acciones de países desarrollados y emergentes; EE. UU. pesa en torno a dos tercios.',mv:['Bolsa de EE. UU.','Crecimiento económico mundial','Dólar frente al euro'],sim:['VWCE.DE','CSPX.L']},
+ 'TSM':{k:'Acción · Semiconductores',d:'TSMC fabrica chips por encargo para Apple, Nvidia, AMD y otros; es el mayor fabricante de chips avanzados del mundo.',mv:['Demanda de chips para IA','Ventas mensuales (las publica cada mes)','Tensiones entre China, Taiwán y EE. UU.','Aranceles y controles a la exportación'],sim:['NVDA','ASML','AVGO','SMH']},
+ 'PPFB.DE':{k:'ETC · Oro físico',d:'Cada participación está respaldada por oro guardado en cámaras acorazadas.',mv:['Tipos de interés reales','Fortaleza del dólar','Compras de bancos centrales','Momentos de miedo en los mercados'],sim:['SGLD.L','GLD','WSLV.L']},
+ 'MEUS.L':{k:'ETF · STOXX Europe 600',d:'600 empresas grandes y medianas de 17 países europeos.',mv:['Decisiones del BCE','Crecimiento de la zona euro','Bancos, salud e industria (los sectores con más peso)'],sim:['VEUR.L','EXSA.DE']},
+ 'WSLV.L':{k:'ETC · Plata física',d:'Respaldado por plata física. Es más volátil que el oro: parte de la demanda es industrial (placas solares, electrónica).',mv:['Precio del oro','Demanda industrial y solar','Dólar y tipos de interés'],sim:['PPFB.DE','SLV']},
+ 'SAP.DE':{k:'Acción · Software',d:'Mayor empresa de software de Europa: programas de gestión (ERP) para empresas, cada vez más en la nube.',mv:['Crecimiento de la nube en sus resultados trimestrales','Gasto de las empresas en tecnología','Productos de IA'],sim:['ORCL','MSFT','CRM']},
+ 'IJPA.L':{k:'ETF · MSCI Japan',d:'Grandes y medianas empresas japonesas.',mv:['Cambio del yen','Política del Banco de Japón','Exportadores (automóvil, electrónica)'],sim:['SJPA.L','EWJ']},
+ 'ICGA.DE':{k:'ETF · Bolsa china',d:'Acciones de empresas chinas.',mv:['Estímulos del Gobierno chino','Sector inmobiliario chino','Relación comercial con EE. UU.'],sim:['FXI','MCHI']},
+ 'MC.PA':{k:'Acción · Lujo',d:'LVMH: Louis Vuitton, Dior, Moët Hennessy, Tiffany, Sephora…',mv:['Consumo de lujo en China y EE. UU.','Turismo','Resultados trimestrales de ventas'],sim:['RMS.PA','KER.PA','CFR.SW']}
+};
+
+// --- Indicadores técnicos calculados con los cierres diarios del último año ---
+function rsi14(c){const n=14;if(c.length<n+2)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}g/=n;l/=n;for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
+function dailySd(c,n){const s=Math.max(1,c.length-n),r=[];for(let i=s;i<c.length;i++)r.push(Math.log(c[i]/c[i-1]));if(r.length<5)return null;const mu=r.reduce((a,b)=>a+b,0)/r.length;return Math.sqrt(r.reduce((a,b)=>a+(b-mu)*(b-mu),0)/(r.length-1))*100}
+function techOf(c){
+ const last=c.length-1;if(last<20)return null;const px=c[last],avg=n=>c.length>=n?c.slice(-n).reduce((a,b)=>a+b,0)/n:null;
+ const m50=avg(50),m200=avg(200),y=c.slice(-252),hi=Math.max(...y),lo=Math.min(...y),sd=dailySd(c,21);
+ return {rsi:rsi14(c),m50:m50?(px/m50-1)*100:null,m200:m200?(px/m200-1)*100:null,hi:(px/hi-1)*100,lo:(px/lo-1)*100,vol:sd==null?null:sd*Math.sqrt(252),full:c.length>=240};
+}
+function techCard(x,I){
+ const T=techOf(I.c);if(!T)return '';
+ const m=(l,v,s)=>`<div class="metric"><span class="muted">${l}</span><b>${v}</b>${s?`<small class="muted">${s}</small>`:''}</div>`,pc=v=>v==null?'—':`<span class="${v>=0?'g':'r'}">${sgn(v)}${pct(v)}</span>`;
+ const rs=T.rsi==null?null:Math.round(T.rsi),rsTxt=rs==null?'':rs>=70?'sobrecompra (≥ 70)':rs<=30?'sobreventa (≤ 30)':'zona normal';
+ const notes=[];
+ if(T.m50!=null&&T.m200!=null)notes.push(T.m50>=0&&T.m200>=0?'Cotiza por encima de sus medias de 50 y 200 sesiones: tendencia de fondo positiva.':T.m50<0&&T.m200<0?'Cotiza por debajo de sus medias de 50 y 200 sesiones: tendencia de fondo débil.':'Está entre sus medias de 50 y 200 sesiones: señales mixtas.');
+ if(T.hi>-2)notes.push('Está cerca de su máximo de '+(T.full?'52 semanas':'el periodo')+'.');
+ return `<div class="card"><div class="lbl">Indicadores técnicos</div><div class="mgrid">${m('RSI (14 sesiones)',rs==null?'—':rs,rsTxt)}${m('Frente a la media de 50 sesiones',pc(T.m50))}${m('Frente a la media de 200 sesiones',pc(T.m200),T.m200==null?'hacen falta 200 cierres':'')}${m(T.full?'Desde el máximo de 52 semanas':'Desde el máximo del periodo',pc(T.hi))}${m(T.full?'Desde el mínimo de 52 semanas':'Desde el mínimo del periodo',pc(T.lo))}${m('Volatilidad (1 mes, anualizada)',T.vol==null?'—':pct(T.vol))}</div>${notes.length?`<p class="muted" style="margin:10px 0 0">${notes.join(' ')}</p>`:''}<p class="muted" style="font-size:12px;margin:6px 0 0">Calculado con los cierres diarios de Yahoo Finance en la moneda de cotización.</p></div>`;
+}
+
+// --- La respuesta corta: por qué se ha movido en la última sesión ---
+function shortAnswer(x,I,news,S){
+ if(x.day==null)return '';
+ const c=I.c,sd=dailySd(c,63),z=sd?Math.abs(x.day)/sd:0,t=esc(x.a.t);
+ const others=S.L.filter(y=>y.day!=null&&y.a.t!==x.a.t),avg=others.length?others.reduce((a,y)=>a+y.day,0)/others.length:null;
+ let s=`${t} ${x.day>=0?'sube':'baja'} un ${pct(Math.abs(x.day))} en la última sesión, `+(z>=2?'<b>un movimiento fuerte</b> para lo que suele moverse':z>=1?'algo más de lo habitual':'dentro de su movimiento normal')+(sd?` (suele variar ±${fmt(sd,2)} % al día).`:'.');
+ if(avg!=null)s+=Math.sign(avg)===Math.sign(x.day)&&Math.abs(avg)>=Math.abs(x.day)*.5?` Se mueve en línea con el resto de tu cartera (media ${sgn(avg)}${pct(avg)}), así que parece un movimiento general del mercado.`:` El resto de tu cartera hace ${sgn(avg)}${pct(avg)} de media, así que el movimiento es más propio de ${t}.`;
+ const n=news.filter(n=>n.ts&&Date.now()/1000-n.ts<3*86400).sort((a,b)=>b.ts-a.ts)[0];
+ return `<div class="card shortans"><div class="lbl">La respuesta corta</div><p class="why" style="margin:8px 0 0">${s}</p>${n?`<p class="muted" style="margin:10px 0 0">Titular reciente que puede estar relacionado: <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a> <span>(${esc(n.pub)}, ${ago(n.ts)})</span></p>`:''}</div>`;
+}
+function aboutCard(t){
+ const A=ABOUT[t];if(!A)return '';
+ return `<div class="card"><div class="lbl">Sobre ${esc(t)}</div><p style="margin:8px 0 4px"><span class="tagp">${esc(A.k)}</span></p><p class="why" style="margin:8px 0">${esc(A.d)}</p><div class="lbl" style="margin-top:12px">Qué lo suele mover</div><ul style="margin:6px 0 0">${A.mv.map(v=>`<li>${esc(v)}</li>`).join('')}</ul><div class="lbl" style="margin-top:12px">Parecidos</div><div class="chips">${A.sim.map(s=>`<a class="chip" href="#/t/${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}</div></div>`;
+}
+// Se añade a la página del activo sin tocar lo que ya había.
+const _renderAsset=renderAsset;
+renderAsset=function(S){
+ _renderAsset(S);
+ let x=S.L.find(y=>y.a.t===curAsset),preview=false;
+ if(!x){const pt=cleanSym(curAsset);if(!pt||previewState[pt]!=='ok')return;x=assetStats(previewAsset(pt));preview=true}
+ const el=document.getElementById('assetBody'),I=insight(x),news=preview?(previewNews[x.a.t]||[]):newsItems.filter(n=>n.t===x.a.t);
+ const head=el.querySelector('.since')||el.querySelector('.ahead');if(head)head.insertAdjacentHTML('afterend',shortAnswer(x,I,news,S));
+ const disc=el.querySelector('.disc');if(disc)disc.insertAdjacentHTML('beforebegin',techCard(x,I)+aboutCard(x.a.t));
+};
+
+// --- Próximos eventos (fechas fijas confirmadas + reglas mensuales orientativas) ---
+// Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
+const EVENTS=[
+ {d:'2026-12-09',ti:'Decisión de tipos de la Fed (reunión del 8 y 9 de diciembre)',t:['CSPX.L','CNDX.L','IUSQ.DE','PPFB.DE','WSLV.L']}
+];
+function ruleEvents(from,to){
+ const out=[],us=['CSPX.L','CNDX.L','IUSQ.DE'];
+ for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){
+  const k=moodDk(d.getTime()/1000),dd=d.getDate(),wd=d.getDay();
+  if(dd===2)out.push({d:k,ti:'Tu compra mensual automática (DCA)',t:[],own:true});
+  if(wd===5&&(d.getMonth()===0?dd>=3&&dd<=9:dd<=7))out.push({d:k,ti:'Informe de empleo de EE. UU. (14:30, hora de España)',t:us,est:true});
+  if(dd===10)out.push({d:k,ti:'TSMC publica sus ventas del mes',t:['TSM'],est:true});
+ }
+ return out;
+}
+function eventsHTML(){
+ const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),now.getDate()),to=new Date(from.getTime()+45*86400e3),f=moodDk(from.getTime()/1000),tk=moodDk(to.getTime()/1000),held=new Set(D.assets.map(a=>a.t));
+ const L=EVENTS.filter(e=>e.d>=f&&e.d<=tk).concat(ruleEvents(from,to)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+ if(!L.length)return '<div class="card"><p class="muted">No hay eventos en los próximos 45 días.</p></div>';
+ const fd=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})};
+ return `<div class="card"><div class="evlist">${L.map(e=>`<div class="ev${e.own?' own':''}"><span class="evd">${fd(e.d)}${e.d===f?' · hoy':''}</span><span><b>${esc(e.ti)}</b>${e.est?' <span class="muted">(fecha orientativa)</span>':''}${e.t.length?`<span class="chips">${e.t.filter(t=>held.has(t)).map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</span>`:''}</span></div>`).join('')}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Las fechas orientativas siguen una regla (primer viernes del mes, día 10…) y pueden variar por festivos; confírmalas antes de contar con ellas.</p></div>`;
+}
+
+// --- Noticias agrupadas: el mismo hecho contado por varios medios aparece una sola vez ---
+const NSTOP=new Set('the a an and or of to in on for with at by from as is are was be its it this that after over into amid says said will has have new stock stocks shares etf vs why how what more than about up down el la los las de del y en un una por para con que se'.split(' '));
+const nWords=s=>new Set(String(s).toLowerCase().replace(/[^a-z0-9áéíóúñü ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!NSTOP.has(w)));
+function storyGroups(items){
+ const G=[];
+ items.forEach(n=>{const w=nWords(n.title);let best=null,bs=0;
+  G.forEach(g=>{let i=0;w.forEach(v=>{if(g.w.has(v))i++});const j=i/(w.size+g.w.size-i||1);if((j>=.34||i>=4)&&j>bs){bs=j;best=g}});
+  if(best){best.items.push(n);w.forEach(v=>best.w.add(v))}else G.push({w,items:[n]})});
+ return G.map(g=>{const it=g.items.slice().sort((a,b)=>b.ts-a.ts),pubs=[...new Set(it.map(n=>n.pub).filter(Boolean))];return {top:it[it.length-1],last:it[0],items:it,pubs,tks:[...new Set(it.map(n=>n.t))]}})
+  .sort((a,b)=>b.pubs.length-a.pubs.length||b.last.ts-a.last.ts);
+}
+function storiesHTML(){
+ if(newsState!=='ok')return `<div class="card"><p class="muted">${newsState==='fail'?'No se pudieron cargar las noticias.':'Cargando noticias…'}</p></div>`;
+ const G=storyGroups(newsItems.filter(n=>!n.ts||Date.now()/1000-n.ts<14*86400));
+ return `<p class="muted" style="margin:0 0 12px">${G.length} historias de tus activos en las últimas dos semanas. Si varios medios cuentan lo mismo, aparece una sola vez; primero las más cubiertas.</p><div class="stories">${G.map(g=>`<div class="card story"><a href="${esc(g.top.link)}" target="_blank" rel="noopener noreferrer"><b>${esc(g.top.title)}</b></a><div class="meta muted">${esc(g.pubs[0]||'')}${g.pubs.length>1?' y '+(g.pubs.length-1)+' más':''} · ${ago(g.last.ts)}</div>${g.items.length>1?`<details><summary class="muted">Ver las ${g.items.length} versiones</summary>${g.items.map(n=>`<a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.pub)}: ${esc(n.title)}</a>`).join('')}</details>`:''}<div class="chips"><span class="muted">Afecta a:</span>${g.tks.map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('')}</div>`;
+}
+
+// --- Archivo diario: una foto por sesión guardada en este navegador ---
+const ARC_KEY='carteraArchivo';let arcSel=null;
+function arcLoad(){try{const a=JSON.parse(localStorage.getItem(ARC_KEY)||'{}');return a&&typeof a==='object'?a:{}}catch(e){return {}}}
+function arcSave(S){
+ const L=S.L.filter(x=>x.day!=null&&Array.isArray(x.q.times)&&x.q.times.length);if(L.length<Math.max(1,S.L.length/2))return;
+ const day=L.map(x=>moodDk(x.q.times[x.q.times.length-1])).sort().pop(),A=arcLoad();
+ const snap={est:S.est,pl:S.pl,plPct:S.plPct,items:L.map(x=>({t:x.a.t,day:x.day,week:x.week,month:x.month})).sort((a,b)=>b.day-a.day),news:newsItems.filter(n=>n.ts&&moodDk(n.ts)===day).slice(0,8).map(n=>({t:n.t,title:n.title,link:n.link,pub:n.pub}))};
+ if(A[day]&&!snap.news.length&&A[day].news)snap.news=A[day].news;
+ if(JSON.stringify(A[day])===JSON.stringify(snap))return;
+ A[day]=snap;const ks=Object.keys(A).sort();ks.slice(0,Math.max(0,ks.length-250)).forEach(k=>delete A[k]);
+ try{localStorage.setItem(ARC_KEY,JSON.stringify(A))}catch(e){}
+}
+function archiveHTML(){
+ const A=arcLoad(),ks=Object.keys(A).sort();if(!ks.length)return '<div class="card"><p class="muted">El archivo empieza hoy: cada sesión con precios se guarda aquí automáticamente (en este navegador).</p></div>';
+ const k=ks.includes(arcSel)?arcSel:ks[ks.length-1],i=ks.indexOf(k),s=A[k],[y,m,d]=k.split('-').map(Number),title=new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),top=s.items[0],c=v=>v==null?'<td>—</td>':`<td class="${v>=0?'g':'r'}">${sgn(v)}${pct(v)}</td>`;
+ const nav=`<div class="arcnav"><button type="button" class="chip" data-act="arcDay" data-d="${ks[i-1]||''}" ${i>0?'':'disabled'}>← Anterior</button><select aria-label="Elegir día" onchange="arcSel=this.value;renderApp()">${ks.slice().reverse().map(q=>`<option value="${q}" ${q===k?'selected':''}>${q.split('-').reverse().join('/')}</option>`).join('')}</select><button type="button" class="chip" data-act="arcDay" data-d="${ks[i+1]||''}" ${i<ks.length-1?'':'disabled'}>Siguiente →</button></div>`;
+ return nav+`<div class="card"><div class="lbl">${title.charAt(0).toUpperCase()+title.slice(1)}</div><p class="why" style="margin:8px 0">Cartera ${eur(s.est)} · resultado <span class="${s.pl>=0?'g':'r'}">${sgn(s.pl)}${eur(s.pl)} (${sgn(s.plPct)}${pct(s.plPct)})</span>${top?` · destacado <a href="#/t/${encodeURIComponent(top.t)}"><b>${esc(top.t)}</b></a> <span class="${top.day>=0?'g':'r'}">${sgn(top.day)}${pct(top.day)}</span>`:''}</p><div class="sc"><table><tr><th>Activo</th><th>Sesión</th><th>5 sesiones</th><th>1 mes</th></tr>${s.items.map(r=>`<tr data-go="#/t/${encodeURIComponent(r.t)}" style="cursor:pointer"><td><b>${esc(r.t)}</b></td>${c(r.day)}${c(r.week)}${c(r.month)}</tr>`).join('')}</table></div>${s.news&&s.news.length?`<div class="lbl" style="margin-top:14px">Noticias de ese día</div><div class="news">${s.news.map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${esc(n.t)}</span></div><div class="ti">${esc(n.title)}</div></a>`).join('')}</div>`:''}</div><p class="muted" style="font-size:12px">El archivo se guarda en este navegador; si borras los datos del sitio, se pierde.</p>`;
+}
+
 /* ===== Diálogo «Añadir activo»: buscador de mercado + activos populares ===== */
 const POPULAR=[
  {t:'QQQ',n:'Invesco QQQ Trust',d:'Sigue el índice Nasdaq-100, con mucho peso en empresas tecnológicas.'},
@@ -1285,6 +1425,7 @@ document.addEventListener('click',e=>{
   else if(act==='addOk')confirmAdd();
   else if(act==='addCancel'){hideAddForm();document.getElementById('searchInput').focus()}
   else if(act==='mrRetry'){for(const k in mrCache)if(!mrCache[k])delete mrCache[k];mrState='idle';renderApp()}
+  else if(act==='arcDay'){if(b.dataset.d){arcSel=b.dataset.d;renderApp()}}
   else if(act==='tab'){dailyTab=b.dataset.tab;mvSort=null;renderApp()}
   else if(act==='sort'){const k=b.dataset.k,cur=mvSort||{k:b.dataset.def,d:-1};mvSort=cur.k===k?{k,d:-cur.d}:{k,d:k==='name'?1:-1};renderApp()}
   return;
