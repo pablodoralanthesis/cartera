@@ -60,6 +60,9 @@ renderAsset=function(S){
 
 // --- Próximos eventos (fechas fijas confirmadas + reglas mensuales orientativas) ---
 // Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
+// Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
+const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNews=null,remEvents=null;
+(async()=>{for(const [f,set] of [['noticias.json',v=>remNews=v],['eventos.json',v=>remEvents=v]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.items))set(j.items)}}catch(e){}}scheduleApp()})();
 const EVENTS=[
  {d:'2026-12-09',ti:'Decisión de tipos de la Fed (reunión del 8 y 9 de diciembre)',t:['CSPX.L','CNDX.L','IUSQ.DE','PPFB.DE','WSLV.L']}
 ];
@@ -68,17 +71,19 @@ function ruleEvents(from,to){
  for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){
   const k=moodDk(d.getTime()/1000),dd=d.getDate(),wd=d.getDay();
   if(dd===2)out.push({d:k,ti:'Tu compra mensual automática (DCA)',t:[],own:true});
-  if(wd===5&&(d.getMonth()===0?dd>=3&&dd<=9:dd<=7))out.push({d:k,ti:'Informe de empleo de EE. UU. (14:30, hora de España)',t:us,est:true});
+  if(wd===5&&!(remEvents||[]).some(e=>/Non-Farm/i.test(e.orig)&&moodDk(e.ts)===k)&&(d.getMonth()===0?dd>=3&&dd<=9:dd<=7))out.push({d:k,ti:'Informe de empleo de EE. UU. (14:30, hora de España)',t:us,est:true});
   if(dd===10)out.push({d:k,ti:'TSMC publica sus ventas del mes',t:['TSM'],est:true});
  }
  return out;
 }
 function eventsHTML(){
  const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),now.getDate()),to=new Date(from.getTime()+45*86400e3),f=moodDk(from.getTime()/1000),tk=moodDk(to.getTime()/1000),held=new Set(D.assets.map(a=>a.t));
- const L=EVENTS.filter(e=>e.d>=f&&e.d<=tk).concat(ruleEvents(from,to)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+ const R=(remEvents||[]).map(e=>({d:moodDk(e.ts),h:new Date(e.ts*1000).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),ti:e.ti,t:e.t||[],orig:e.orig})).filter(e=>e.d>=f&&e.d<=tk);
+ const fixed=EVENTS.filter(e=>e.d>=f&&e.d<=tk&&!(/Fed/.test(e.ti)&&R.some(r=>r.d===e.d&&/Federal Funds/i.test(r.orig))));
+ const L=fixed.concat(ruleEvents(from,to),R).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.h||'')<(b.h||'')?-1:1);
  if(!L.length)return '<div class="card"><p class="muted">No hay eventos en los próximos 45 días.</p></div>';
  const fd=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})};
- return `<div class="card"><div class="evlist">${L.map(e=>`<div class="ev${e.own?' own':''}"><span class="evd">${fd(e.d)}${e.d===f?' · hoy':''}</span><span><b>${esc(e.ti)}</b>${e.est?' <span class="muted">(fecha orientativa)</span>':''}${e.t.length?`<span class="chips">${e.t.filter(t=>held.has(t)).map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</span>`:''}</span></div>`).join('')}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Las fechas orientativas siguen una regla (primer viernes del mes, día 10…) y pueden variar por festivos; confírmalas antes de contar con ellas.</p></div>`;
+ return `<div class="card"><div class="evlist">${L.map(e=>`<div class="ev${e.own?' own':''}"><span class="evd">${fd(e.d)}${e.d===f?' · hoy':''}${e.h?'<br>'+e.h:''}</span><span><b>${esc(e.ti)}</b>${e.est?' <span class="muted">(fecha orientativa)</span>':''}${e.t.length?`<span class="chips">${e.t.filter(t=>held.has(t)).map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</span>`:''}</span></div>`).join('')}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Los eventos con hora vienen del calendario económico (impacto alto, hora de España) y se actualizan solos; ese calendario solo publica la semana en curso. Las fechas orientativas siguen una regla y pueden variar por festivos.</p></div>`;
 }
 
 // --- Noticias agrupadas: el mismo hecho contado por varios medios aparece una sola vez ---
@@ -89,13 +94,14 @@ function storyGroups(items){
  items.forEach(n=>{const w=nWords(n.title);let best=null,bs=0;
   G.forEach(g=>{let i=0;w.forEach(v=>{if(g.w.has(v))i++});const j=i/(w.size+g.w.size-i||1);if((j>=.34||i>=4)&&j>bs){bs=j;best=g}});
   if(best){best.items.push(n);w.forEach(v=>best.w.add(v))}else G.push({w,items:[n]})});
- return G.map(g=>{const it=g.items.slice().sort((a,b)=>b.ts-a.ts),pubs=[...new Set(it.map(n=>n.pub).filter(Boolean))];return {top:it[it.length-1],last:it[0],items:it,pubs,tks:[...new Set(it.map(n=>n.t))]}})
+ return G.map(g=>{const it=g.items.slice().sort((a,b)=>b.ts-a.ts),pubs=[...new Set(it.map(n=>n.pub).filter(Boolean))];return {top:it[it.length-1],last:it[0],items:it,pubs,tks:[...new Set(it.flatMap(n=>n.tks||[n.t]))]}})
   .sort((a,b)=>b.pubs.length-a.pubs.length||b.last.ts-a.last.ts);
 }
 function storiesHTML(){
- if(newsState!=='ok')return `<div class="card"><p class="muted">${newsState==='fail'?'No se pudieron cargar las noticias.':'Cargando noticias…'}</p></div>`;
- const G=storyGroups(newsItems.filter(n=>!n.ts||Date.now()/1000-n.ts<14*86400));
- return `<p class="muted" style="margin:0 0 12px">${G.length} historias de tus activos en las últimas dos semanas. Si varios medios cuentan lo mismo, aparece una sola vez; primero las más cubiertas.</p><div class="stories">${G.map(g=>`<div class="card story"><a href="${esc(g.top.link)}" target="_blank" rel="noopener noreferrer"><b>${esc(g.top.title)}</b></a><div class="meta muted">${esc(g.pubs[0]||'')}${g.pubs.length>1?' y '+(g.pubs.length-1)+' más':''} · ${ago(g.last.ts)}</div>${g.items.length>1?`<details><summary class="muted">Ver las ${g.items.length} versiones</summary>${g.items.map(n=>`<a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.pub)}: ${esc(n.title)}</a>`).join('')}</details>`:''}<div class="chips"><span class="muted">Afecta a:</span>${g.tks.map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('')}</div>`;
+ const all=(remNews||[]).concat(newsState==='ok'?newsItems:[]);
+ if(!all.length)return `<div class="card"><p class="muted">${newsState==='fail'?'No se pudieron cargar las noticias.':'Cargando noticias…'}</p></div>`;
+ const G=storyGroups(all.filter(n=>!n.ts||Date.now()/1000-n.ts<14*86400));
+ return `<p class="muted" style="margin:0 0 12px">${G.length} historias de tus activos (Google News y Yahoo Finance). Si varios medios cuentan lo mismo, aparece una sola vez; primero las más cubiertas.</p><div class="stories">${G.map(g=>`<div class="card story"><a href="${esc(g.top.link)}" target="_blank" rel="noopener noreferrer"><b>${esc(g.top.title)}</b></a><div class="meta muted">${esc(g.pubs[0]||'')}${g.pubs.length>1?' y '+(g.pubs.length-1)+' más':''} · ${ago(g.last.ts)}</div>${g.items.length>1?`<details><summary class="muted">Ver las ${g.items.length} versiones</summary>${g.items.map(n=>`<a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.pub)}: ${esc(n.title)}</a>`).join('')}</details>`:''}<div class="chips"><span class="muted">Afecta a:</span>${g.tks.map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('')}</div>`;
 }
 
 // --- Archivo diario: una foto por sesión guardada en este navegador ---
