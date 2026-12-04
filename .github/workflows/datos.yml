@@ -21,6 +21,10 @@ jobs:
           ETORO_API_KEY: ${{ secrets.ETORO_API_KEY }}
           ETORO_USER_KEY: ${{ secrets.ETORO_USER_KEY }}
           ETORO_USER: As_de_ases
+      - run: node src/etoro-pos.js data
+        env:
+          ETORO_API_KEY: ${{ secrets.ETORO_API_KEY }}
+          ETORO_USER_KEY: ${{ secrets.ETORO_USER_KEY }}
       - name: Commit si hay cambios
         run: |
           git add data
