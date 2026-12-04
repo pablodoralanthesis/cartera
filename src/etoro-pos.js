@@ -16,8 +16,9 @@ async function get(p){
  pos.forEach(p=>{const m=meta[p.instrumentID]||{},k=p.instrumentID,o=by[k]||(by[k]={id:k,symbol:m.symbol||String(k),name:m.displayName||'',type:m.type||'',units:0,investedUsd:0,valueUsd:0,pnlUsd:0,n:0,first:p.openDateTime});
   o.units+=Number(p.units)||0;o.investedUsd+=Number(p.amount)||0;o.n++;if(p.openDateTime<o.first)o.first=p.openDateTime;
   const u=p.unrealizedPnL;if(u){o.pnlUsd+=Number(u.pnL)||0;o.valueUsd+=(Number(p.amount)||0)+(Number(u.pnL)||0)}});
- let bal=null;try{const b=await get('/api/v1/balances/trading?expand=equityDetails&displayCurrency=USD');const t=(b.balances||[])[0]||{};bal={equityUsd:Number(b.totalBalance)||Number(t.balance)||null,cashUsd:t.equityDetails?Number(t.equityDetails.available):null}}catch(e){console.log('posiciones: saldo no disponible:',e.message)}
+ let bal=null;try{const b=await get('/api/v1/balances/trading?expand=equityDetails&displayCurrency=USD');const t=(b.balances||[])[0]||{};console.log('saldo: moneda',t.currency,'| displayCurrency',b.displayCurrency);bal={equityUsd:Number(b.totalBalance)||Number(t.balance)||null,cashUsd:t.equityDetails?Number(t.equityDetails.available):null}}catch(e){console.log('posiciones: saldo no disponible:',e.message)}
  const list=Object.values(by).map(o=>({...o,units:+o.units.toFixed(6),investedUsd:+o.investedUsd.toFixed(2),valueUsd:+o.valueUsd.toFixed(2),pnlUsd:+o.pnlUsd.toFixed(2)})).sort((a,b)=>b.valueUsd-a.valueUsd);
+ console.log('moneda de la cuenta: accountCurrencyId =',pf.accountCurrencyId,'(1 = USD)');
  const R={updated:new Date().toISOString(),creditUsd:Number(pf.credit)||0,unrealizedPnlUsd:Number(pf.unrealizedPnL)||0,...(bal||{}),assets:list};
  fs.writeFileSync(path.join(out,'posiciones.json'),JSON.stringify(R));
  console.log('posiciones:',pos.length,'operaciones en',list.length,'activos:',list.map(o=>o.symbol+' ('+o.type+')').join(', '),'| saldo',bal?'ok':'no');
