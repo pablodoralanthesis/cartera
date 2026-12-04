@@ -42,7 +42,7 @@ node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
 | `hist.js` | Historial de precios 7d…máx con cursor. «Máx.» empalma un índice de referencia desde 1996 (`HPROXY`, línea discontinua). |
 | `monthret.js` | Pestaña «Rentabilidad mensual». Las cifras oficiales de eToro están en el objeto `MR_ETORO`; los meses posteriores son estimación propia. |
 | `cross.js` | Marca el año en que el rendimiento compuesto supera lo aportado. |
-| `insight.js`, `mood.js`, `preview.js`, `adddlg.js`, `newtable.js`, `newpal.js` | Resumen de 1/3/6/12 meses, estado de la cartera, vista previa de activos, diálogo «Añadir activo», tablas y paleta. |
+| `insight.js`, `mood.js`, `preview.js`, `adddlg.js` | Resumen de 1/3/6/12 meses, estado de la cartera, vista previa de activos, diálogo «Añadir activo», tablas y paleta. |
 | `extra.js` | Ideas de moneyheap: «La respuesta corta», indicadores técnicos y ficha «Sobre» (`ABOUT`) en la página del activo; pestañas «Noticias» (agrupadas), «Próximos eventos» (`EVENTS` + reglas orientativas) y «Archivo» (`localStorage` `carteraArchivo`) en la Edición diaria. |
 | `datos.js` | Lo ejecuta el workflow «Datos del panel» cada 12 h: noticias de Google News y eventos de impacto alto (Forex Factory) en `data/*.json`, que el panel lee desde GitHub Pages. |
 | `nube.js` | Tras `datos.js`, en el mismo workflow: calcula en GitHub las compras del día 2 (`data/dca.json`, misma fórmula que `dca.js`) y guarda la foto diaria del archivo (`data/archivo.json`). El panel las mezcla con lo del navegador; «Exportar/Importar copia» en la pestaña Archivo. |
@@ -51,8 +51,6 @@ node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
 | `parse_statement.py` | Convierte el texto del extracto de eToro en `statement.json`. |
 | `statement.json` | Posiciones, flujos y cifras oficiales del último extracto (17-11-2026). |
 | `serve.js` | Servidor local de prueba. |
-| `patch*.js` | **Ya aplicados** a `pre.js`. No volver a ejecutarlos (fallan con «ya aplicado»). |
-| `cdp*.js`, `dbg*.js` | Pruebas automáticas en Chrome por CDP (puerto 9222). Se pueden ignorar. |
 
 ## Tareas habituales
 
@@ -63,14 +61,15 @@ node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
 3. Reconstruye y publica.
 
 ### Actualizar la rentabilidad mensual oficial
-Edita `MR_ETORO` en `monthret.js` con la nueva captura de eToro → Performance y reconstruye.
+Ya no hace falta: `etoro.js` la descarga de la API de eToro dos veces al día (`data/rentabilidad.json`). `MR_ETORO` en `monthret.js` queda solo como respaldo.
 
 ### Publicar
-1. Reconstruye.
-2. Copia el resultado a `index.html` del repo y las fuentes cambiadas a `src/`.
+1. Edita las fuentes **solo aquí, en `src/`** (es la única copia; la antigua carpeta `panel-src` ya no se usa).
+2. Desde la raíz del repo: `node src/build.js src/original.html index.html`.
 3. `git commit` y `git push` a `main`. GitHub Pages se actualiza solo.
 
 ## Avisos
-- El workflow «Compra mensual» del repo está **desactivado** a propósito: el DCA lo hace el propio panel en el navegador.
-- Como el DCA vive en `localStorage`, se guarda por navegador. Si borras los datos del sitio, se pierde (los meses del extracto no).
+- El workflow «Compra mensual» del repo está **desactivado** a propósito. El que funciona es «Datos del panel» (cada 12 h).
+- Las compras del día 2 se calculan en GitHub (`data/dca.json`) y en el navegador; con las posiciones reales de eToro (`data/posiciones.json`) no se suman dos veces.
+- Los datos de `data/` son públicos, como todo el repositorio.
 - Las cotizaciones vienen de Yahoo a través de un proxy CORS. Si dejan de cargar, lo más probable es que el proxy esté caído.

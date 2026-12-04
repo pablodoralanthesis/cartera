@@ -61,8 +61,8 @@ renderAsset=function(S){
 // --- Próximos eventos (fechas fijas confirmadas + reglas mensuales orientativas) ---
 // Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
 // Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
-const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNews=null,remEvents=null,remArc=null;
-(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days],['posiciones.json',j=>useRealPositions(j)],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
+const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNews=null,remEvents=null,remArc=null,remIdx=null;
+(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days],['posiciones.json',j=>useRealPositions(j)],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
 // Posiciones reales de eToro (API, leídas en GitHub cada 3 h): sustituyen unidades y coste del extracto + compras simuladas.
 let realPos=null;
 const _applyLegs=applyLegs;applyLegs=function(e,sign){if(realPos)return;_applyLegs(e,sign)};
@@ -157,3 +157,25 @@ function archiveHTML(){
  const nav=`<div class="arcnav"><button type="button" class="chip" data-act="arcDay" data-d="${ks[i-1]||''}" ${i>0?'':'disabled'}>← Anterior</button><select aria-label="Elegir día" onchange="arcSel=this.value;renderApp()">${ks.slice().reverse().map(q=>`<option value="${q}" ${q===k?'selected':''}>${q.split('-').reverse().join('/')}</option>`).join('')}</select><button type="button" class="chip" data-act="arcDay" data-d="${ks[i+1]||''}" ${i<ks.length-1?'':'disabled'}>Siguiente →</button></div>`;
  return backupBar+nav+`<div class="card"><div class="lbl">${title.charAt(0).toUpperCase()+title.slice(1)}</div><p class="why" style="margin:8px 0">Cartera ${s.src==='github'?'≈ ':''}${eur(s.est)}${s.pl!=null?` · resultado <span class="${s.pl>=0?'g':'r'}">${sgn(s.pl)}${eur(s.pl)} (${sgn(s.plPct)}${pct(s.plPct)})</span>`:''}${top?` · destacado <a href="#/t/${encodeURIComponent(top.t)}"><b>${esc(top.t)}</b></a> <span class="${top.day>=0?'g':'r'}">${sgn(top.day)}${pct(top.day)}</span>`:''}</p><div class="sc"><table><tr><th>Activo</th><th>Sesión</th><th>5 sesiones</th><th>1 mes</th></tr>${s.items.map(r=>`<tr data-go="#/t/${encodeURIComponent(r.t)}" style="cursor:pointer"><td><b>${esc(r.t)}</b></td>${c(r.day)}${c(r.week)}${c(r.month)}</tr>`).join('')}</table></div>${s.news&&s.news.length?`<div class="lbl" style="margin-top:14px">Noticias de ese día</div><div class="news">${s.news.map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${esc(n.t)}</span></div><div class="ti">${esc(n.title)}</div></a>`).join('')}</div>`:''}</div><p class="muted" style="font-size:12px">El archivo se guarda en GitHub cada pocas horas (≈ valor estimado allí) y en este navegador. «Exportar copia» descarga tus compras mensuales y el archivo en un archivo; «Importar copia» los recupera en otro navegador.</p>`;
 }
+
+// --- ¿Le ganas al índice? Tu rentabilidad oficial de eToro frente al MSCI World y el S&P 500 (con dividendos, en dólares) ---
+function benchHTML(){
+ if(!remIdx||!remIdx.m)return '';
+ const E=MR_ETORO.m,syms=Object.keys(remIdx.m),nm=remIdx.names||{},now=new Date(),cy=now.getFullYear(),cm=now.getMonth();
+ const keys=[];Object.keys(E).sort().forEach(y=>E[y].forEach((v,i)=>{if(v!=null)keys.push([+y,i])}));
+ const cmp=keys.slice(1);if(!cmp.length)return '';                       // el primer mes de la cuenta es parcial: no se compara
+ const val=(src,y,i)=>src&&src[y]?src[y][i]:null,chain=f=>{let a=1,n=0;cmp.forEach(([y,i])=>{const v=f(y,i);if(v!=null){a*=1+v/100;n++}});return n?(a-1)*100:null};
+ const me=chain((y,i)=>E[y][i]),ref=syms.map(s=>({s,n:nm[s]||s,tot:chain((y,i)=>val(remIdx.m[s],y,i))}));
+ const w=syms[0],beat=cmp.filter(([y,i])=>{const r=val(remIdx.m[w],y,i);return r!=null&&E[y][i]>r}).length,tot=cmp.filter(([y,i])=>val(remIdx.m[w],y,i)!=null).length;
+ const [fy,fi]=cmp[0],from=MR_MON[fi].toLowerCase()+' '+fy,cell=(v,b)=>v==null?'<td class="muted">—</td>':`<td class="${v>=0?'g':'r'}"${b?' style="font-weight:700"':''}>${sgn(v)}${pct(v)}</td>`;
+ const years=[...new Set(cmp.map(k=>k[0]))];
+ const rows=years.map(y=>{const yi=cmp.filter(k=>k[0]===y).map(k=>k[1]),yr=f=>{let a=1,n=0;yi.forEach(i=>{const v=f(i);if(v!=null){a*=1+v/100;n++}});return n?(a-1)*100:null};
+  const mine=`<tr><td rowspan="${syms.length+1}"><b>${y}</b></td><td><b>Tú</b></td>${MR_MON.map((_,i)=>{if(!yi.includes(i))return '<td></td>';const v=E[y][i],r=val(remIdx.m[w],y,i);return cell(v,r!=null&&v>r)}).join('')}${cell(yr(i=>E[y][i]),false)}</tr>`;
+  return mine+syms.map(s=>`<tr><td class="muted">${esc(nm[s]||s)}</td>${MR_MON.map((_,i)=>yi.includes(i)?cell(val(remIdx.m[s],y,i)):'<td></td>').join('')}${cell(yr(i=>val(remIdx.m[s],y,i)))}</tr>`).join('')}).join('');
+ const best=ref.filter(r=>r.tot!=null).sort((a,b)=>b.tot-a.tot)[0],ahead=me!=null&&ref.every(r=>r.tot==null||me>=r.tot);
+ return `<div class="card" style="margin-top:18px"><div class="lbl">¿Le ganas al índice?</div>
+ <p class="why" style="margin:8px 0">Desde ${from}: <b class="${me>=0?'g':'r'}">tú ${sgn(me)}${pct(me)}</b>${ref.map(r=>r.tot==null?'':` · ${esc(r.n)} <b class="${r.tot>=0?'g':'r'}">${sgn(r.tot)}${pct(r.tot)}</b>`).join('')}. ${ahead?'<b>Vas por delante de los índices.</b>':`<b>Vas por detrás del ${esc(best.n)}</b> por ${pct(best.tot-me)} (puntos).`} Has superado al ${esc(nm[w]||w)} en <b>${beat} de ${tot}</b> meses.</p>
+ <div class="sc"><table><tr><th>Año</th><th></th>${MR_MON.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
+ <p class="muted" style="font-size:12px;margin:8px 0 0">Tu rentabilidad es la oficial de eToro (en dólares, sin contar aportaciones). Los índices son los ETF URTH (MSCI World) y SPY (S&P 500) con dividendos reinvertidos, también en dólares. En negrita, los meses en que superaste al MSCI World. El primer mes de la cuenta no se compara porque fue parcial; el mes en curso cambia hasta que acabe.</p></div>`;
+}
+const _renderMonthRet=renderMonthRet;renderMonthRet=function(S,body){_renderMonthRet(S,body);const h=benchHTML();if(h&&!body.querySelector('.benchmark'))body.insertAdjacentHTML('beforeend',h.replace('class="card"','class="card benchmark"'))};

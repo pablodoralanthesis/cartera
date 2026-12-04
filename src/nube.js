@@ -34,6 +34,16 @@ const on=(h,day)=>{for(let i=0;i<h.t.length;i++)if(dk(h.t[i])>=day)return {price
  }
  D.list.sort((a,b)=>a.ym<b.ym?-1:1);D.statementYm=ST.ym;D.updated=now.toISOString();
  fs.writeFileSync(path.join(out,'dca.json'),JSON.stringify(D));
+ // --- Índices de referencia: rentabilidad mensual con dividendos (cierre ajustado), en dólares como la cuenta de eToro ---
+ const IDX={URTH:'MSCI World',SPY:'S&P 500'},I={updated:now.toISOString(),names:IDX,m:{}};
+ for(const sym of Object.keys(IDX)){try{
+  const r=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/'+sym+'?range=5y&interval=1mo',{headers:{'user-agent':'Mozilla/5.0'}});if(!r.ok)throw new Error(sym+' '+r.status);
+  const res=(await r.json()).chart.result[0],adj=(res.indicators.adjclose&&res.indicators.adjclose[0].adjclose)||res.indicators.quote[0].close,M={};
+  let prev=null;res.timestamp.forEach((ts,i)=>{const v=Number(adj[i]);if(!(v>0))return;const d=new Date(ts*1000+12*3600e3),y=d.getUTCFullYear(),mo=d.getUTCMonth();
+   if(prev)(M[y]||(M[y]=Array(12).fill(null)))[mo]=+((v/prev-1)*100).toFixed(2);prev=v});
+  I.m[sym]=M;
+ }catch(e){console.error('indices',e.message)}}
+ if(Object.keys(I.m).length)fs.writeFileSync(path.join(out,'indices.json'),JSON.stringify(I));
  // --- Archivo: foto de la última sesión (variaciones, valor estimado y noticias del día) ---
  const A=rd('archivo.json')||{days:{}},units={};ST.assets.forEach(a=>units[a.t]=a.u);D.list.forEach(e=>e.legs.forEach(l=>units[l.t]=(units[l.t]||0)+l.units));
  const eurusd=fx.c[fx.c.length-1],items=[];let est=0,day='';
