@@ -16,6 +16,11 @@ jobs:
           node-version: "22"
       - run: node src/datos.js data
       - run: node src/nube.js data
+      - run: node src/etoro.js data
+        env:
+          ETORO_API_KEY: ${{ secrets.ETORO_API_KEY }}
+          ETORO_USER_KEY: ${{ secrets.ETORO_USER_KEY }}
+          ETORO_USER: As_de_ases
       - name: Commit si hay cambios
         run: |
           git add data
