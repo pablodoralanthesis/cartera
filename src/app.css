@@ -227,3 +227,20 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 .lbl{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:11.5px;font-weight:600;letter-spacing:.07em}
 #v-proyeccion .metric b,#v-proyeccion td,#v-proyeccion .tier-card,#v-proyeccion .chart-tip{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .mrt td,.mrt th{text-align:right;white-space:nowrap}.mrt td:first-child,.mrt th:first-child{text-align:left}.mrt .mry{border-left:1px solid var(--bd)}
+
+/* Ideas de moneyheap: ficha, eventos, noticias agrupadas, archivo */
+.shortans{border-left:3px solid var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.metric small{display:block;font-size:12px;margin-top:2px}
+.evlist{display:grid;gap:2px}
+.ev{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.ev:last-child{border-bottom:0}
+.ev.own b{color:var(--ac)}
+.evd{color:var(--mu);text-transform:capitalize}
+.stories{display:grid;gap:12px}
+.story .meta{font-size:13px;margin-top:4px}
+.story details{margin-top:8px}
+.story details a{display:block;font-size:13px;margin:4px 0}
+.arcnav{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.arcnav select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font:inherit}
+@media (max-width:600px){.ev{grid-template-columns:1fr;gap:2px}}

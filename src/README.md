@@ -1,11 +1,72 @@
-# Fuentes del panel
+# Panel de cartera
 
-`index.html` (en la raíz) se genera con:
+Panel personal de inversión (estilo moneyheap) con los datos de eToro de Pablo.
+Publicado en https://pablodoralanthesis.github.io/cartera/ (repo `pablodoralanthesis/cartera`).
+
+## Cómo funciona
+
+El panel es **un solo HTML generado**. No se edita a mano: se pisa al reconstruir.
 
 ```
-node src/build.js src/original.html index.html
+original.html (estilos, datos, cálculos)  ─┐
+fuentes de esta carpeta (*.js, app.css)   ─┼─► node build.js ─► panel.html / index.html
+statement.json (extracto eToro)           ─┘
 ```
 
-- `original.html`: la página original de la cartera; `build.js` toma de ella estilos, datos y cálculos y los parchea.
-- `statement.json`: posiciones, flujos y cifras del extracto eToro. Para un extracto nuevo, extrae su texto (por ejemplo con pypdf) y ejecuta `python src/parse_statement.py extracto.txt src/statement.json`.
-- El resto (`shell.html`, `app.css`, `*.js`) son las vistas, estilos y lógica del panel.
+`build.js` toma del HTML original el `<style>`, el `<script>` y las secciones
+(`s-hoy`, `s-reparto`, `s-posiciones`, `s-compuesto`, `s-proyeccion`, `s-flujos`, `s-extracto`),
+las parchea y las inyecta en `shell.html` junto con los módulos de abajo.
+
+### Reconstruir
+
+```
+node build.js "<original.html>" "<salida.html>"
+```
+
+En el repo: `node src/build.js src/original.html index.html` (da un resultado idéntico al publicado).
+
+### Probar en local
+
+```
+node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
+```
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `build.js` | Monta el panel (ver arriba). Lanza un error si el original no tiene la estructura esperada. |
+| `shell.html`, `app.css` | Estructura de vistas y estilos nuevos (tema claro/oscuro, fuente Inter). |
+| `pre.js` / `post.js` | Código que va antes/después del script original (vistas, menú ☰, Ctrl+K, tablas ordenables). |
+| `dca.js` | Compra mensual automática (DCA) el **día 2**: unidades por activo con el cierre y el EUR/USD de ese día. Se guarda en `localStorage` (`carteraDCA2`), con Deshacer. Los meses hasta `STATEMENT.ym` los fija el extracto. |
+| `hist.js` | Historial de precios 7d…máx con cursor. «Máx.» empalma un índice de referencia desde 1996 (`HPROXY`, línea discontinua). |
+| `monthret.js` | Pestaña «Rentabilidad mensual». Las cifras oficiales de eToro están en el objeto `MR_ETORO`; los meses posteriores son estimación propia. |
+| `cross.js` | Marca el año en que el rendimiento compuesto supera lo aportado. |
+| `insight.js`, `mood.js`, `preview.js`, `adddlg.js`, `newtable.js`, `newpal.js` | Resumen de 1/3/6/12 meses, estado de la cartera, vista previa de activos, diálogo «Añadir activo», tablas y paleta. |
+| `extra.js` | Ideas de moneyheap: «La respuesta corta», indicadores técnicos y ficha «Sobre» (`ABOUT`) en la página del activo; pestañas «Noticias» (agrupadas), «Próximos eventos» (`EVENTS` + reglas orientativas) y «Archivo» (`localStorage` `carteraArchivo`) en la Edición diaria. |
+| `parse_statement.py` | Convierte el texto del extracto de eToro en `statement.json`. |
+| `statement.json` | Posiciones, flujos y cifras oficiales del último extracto (17-11-2026). |
+| `serve.js` | Servidor local de prueba. |
+| `patch*.js` | **Ya aplicados** a `pre.js`. No volver a ejecutarlos (fallan con «ya aplicado»). |
+| `cdp*.js`, `dbg*.js` | Pruebas automáticas en Chrome por CDP (puerto 9222). Se pueden ignorar. |
+
+## Tareas habituales
+
+### Cargar un extracto nuevo de eToro
+1. Extrae el texto del PDF (por ejemplo, `pypdf`) a `st.txt`.
+2. `python parse_statement.py st.txt statement.json`
+   Si sale «Tickers sin nombre», añade el ticker a `NAMES` (y a `ORDER`) en el script.
+3. Reconstruye y publica.
+
+### Actualizar la rentabilidad mensual oficial
+Edita `MR_ETORO` en `monthret.js` con la nueva captura de eToro → Performance y reconstruye.
+
+### Publicar
+1. Reconstruye.
+2. Copia el resultado a `index.html` del repo y las fuentes cambiadas a `src/`.
+3. `git commit` y `git push` a `main`. GitHub Pages se actualiza solo.
+
+## Avisos
+- El workflow «Compra mensual» del repo está **desactivado** a propósito: el DCA lo hace el propio panel en el navegador.
+- Como el DCA vive en `localStorage`, se guarda por navegador. Si borras los datos del sitio, se pierde (los meses del extracto no).
+- Las cotizaciones vienen de Yahoo a través de un proxy CORS. Si dejan de cargar, lo más probable es que el proxy esté caído.
