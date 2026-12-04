@@ -62,7 +62,7 @@ renderAsset=function(S){
 // Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
 // Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
 const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNews=null,remEvents=null,remArc=null;
-(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
+(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
 // Compras mensuales calculadas en GitHub: rellenan los meses que este navegador no tiene (lo marcado como «Deshacer» aquí se respeta).
 function dcaMergeRemote(list){
  if(!Array.isArray(list))return;let ch=false;
