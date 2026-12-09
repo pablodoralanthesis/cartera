@@ -9,7 +9,8 @@ ${railItem('a','data-view="portfolio" href="#/portfolio"',ICO.brief,'Cartera')}
 ${railItem('a','data-view="daily" href="#/daily"',ICO.news,'Edición diaria')}
 ${railItem('a','data-view="proyeccion" href="#/proyeccion"',ICO.trend,'Proyección')}
 ${railItem('a','data-view="extracto" href="#/extracto"',ICO.file,'Extracto eToro')}
-<hr>${railItem('button','type="button" data-act="refresh"',ICO.refresh,'Actualizar precios')}`;
+<hr>${railItem('button','type="button" data-act="refresh"',ICO.refresh,'Actualizar precios')}
+<button type="button" class="langtog" data-act="lang" data-noi18n title="${LANG==='en'?'Cambiar a español':'Switch to English'}" aria-label="${LANG==='en'?'Cambiar a español':'Switch to English'}"><b>${LANG==='en'?'ES':'EN'}</b><span class="rl">${LANG==='en'?'Español':'English'}</span></button>`;
 function setRail(open){const r=document.querySelector('.rail');r.classList.toggle('open',open);r.querySelector('.railtog').setAttribute('aria-expanded',String(open))}
 // Al elegir una página el menú se contrae solo.
 document.querySelector('.rail').addEventListener('click',e=>{if(e.target.closest('[data-view],.logo'))setRail(false)});
@@ -42,6 +43,7 @@ document.addEventListener('click',e=>{
   else if(act==='addCancel'){hideAddForm();document.getElementById('searchInput').focus()}
   else if(act==='mrRetry'){for(const k in mrCache)if(!mrCache[k])delete mrCache[k];mrState='idle';renderApp()}
   else if(act==='benchCur'){benchCur=b.dataset.c==='USD'?'USD':'EUR';renderApp()}
+  else if(act==='lang'){try{localStorage.setItem('carteraLang',LANG==='en'?'es':'en')}catch(e){}location.reload()}
   else if(act==='bkExport')backupExport();
   else if(act==='arcDay'){if(b.dataset.d){arcSel=b.dataset.d;renderApp()}}
   else if(act==='tab'){dailyTab=b.dataset.tab;mvSort=null;renderApp()}

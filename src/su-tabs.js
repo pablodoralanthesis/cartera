@@ -99,7 +99,7 @@ function suFin(d,D){
   const nm=SU_ES[r[0]]||r[1];if(r[4]==='displayOnly')return `<tr class="su-grp"><td colspan="${dates.length+2}">${esc(nm)}</td></tr>`;
   const m=Object.fromEntries(r[ix]),v0=m[dates[0]],v1=m[dates[1]],ch=v0!=null&&v1!=null&&v1!==0?(r[4]==='percent'?v0-v1:(v0/Math.abs(v1)-1)*100):null;
   return `<tr class="${r[3]?'su-b':''}"><td style="padding-left:${10+r[2]*14}px">${esc(nm)}</td>${dates.map(x=>`<td>${suFv(r[4],m[x],F.ccy)}</td>`).join('')}<td class="${ch==null?'':ch>=0?'g':'r'}">${ch==null?'—':(r[4]==='percent'?(ch>=0?'+':'')+fmt(ch,1)+' pp':suS(ch,1))}</td></tr>`}).join('');
- return `<div class="card"><div class="su-ph"><h3>Financieros</h3><span class="muted">Moneda de reporte: ${esc(F.ccy||'—')} · cifras en millones salvo ratios</span></div>
+ return `<div class="card"><div class="su-ph"><h3>Financieros</h3><span class="muted">Importes en USD (reporte en ${esc(F.ccy||'—')}) · cifras en millones salvo ratios</span></div>
  <div class="su-chips">${secs.map(s=>`<button type="button" class="chip${SU.fsec===s[0]?' on':''}" data-su="fsec" data-k="${s[0]}">${s[1]}</button>`).join('')}<span class="su-sp"></span>${per.map(s=>`<button type="button" class="chip${SU.fper===s[0]?' on':''}" data-su="fper" data-k="${s[0]}">${s[1]}</button>`).join('')}</div>
  ${dates.length?`<div class="sc"><table class="su-t su-fin"><tr><th></th>${dates.map(x=>`<th>${suYM(x)}</th>`).join('')}<th>Var.</th></tr>${body}</table></div>`:'<p class="muted">Sin datos para este periodo.</p>'}
  <p class="muted su-src" style="margin-top:10px">Stock Unlock solo muestra gratis los últimos 4 años / trimestres. Los KPI propios de cada empresa (por segmento o región) no se incluyen.</p></div>`;
@@ -124,8 +124,8 @@ function suDiv(d,D){
   ${suM('Rentabilidad por dividendo',suP(c.yield),'yield')}${suM('Dividendo por acción (12 m)',c.rate==null?'—':suPrice(c.rate,ccy))}${suM('CAGR 3 años',cg(3))}${suM('CAGR 5 años',cg(5))}${suM('CAGR 10 años',cg(10))}${suM('Frecuencia',esc(SU_FQ[c.freq]||c.freq||'—'))}
   ${suM('Ex-dividendo',suDate(c.exDiv))}${suM('Fecha de pago',suDate(c.payDate))}${suM('Payout',suP(c.payout),'payout')}${suM('Payout sobre FCF',suP(c.fcfPayout),'fcfpay')}${suM('Payout sobre flujo operativo',suP(c.ocfPayout))}${suM('Payout sobre EBITDA',suP(c.ebitdaPayout))}</div></div>
  <div class="su-two"><div class="card"><div class="su-ph"><h3>Rentabilidad por dividendo histórica</h3></div>${suLine(v.yld,{fmt:x=>fmt(x,2)+' %',label:'Rentabilidad por dividendo',avg:d.k==='stock'?d.stock.dy5:null})}</div>
- <div class="card"><div class="su-ph"><h3>Dividendo por acción (acumulado 12 m)</h3></div>${suLine(v.dps,{fmt:x=>fmt(x,2),color:'#10b981',label:'Dividendo por acción'})}</div></div>
- <div class="card"><div class="su-ph"><h3>Pagos de dividendos</h3><span class="muted">${v.pay.length} más recientes</span></div>${suTbl(['Fecha de pago','Ex-dividendo','Importe','Frecuencia'],v.pay.slice().reverse().slice(0,20).map(p=>`<tr><td>${suDate(p[0])}${p[0]>today?' <span class="su-score sc">próximo</span>':''}</td><td>${suDate(p[1])}</td><td>${p[2]==null?'—':fmt(p[2],4)+' '+esc(p[3])}</td><td>${esc(SU_FQ[p[4]]||p[4]||'—')}</td></tr>`))}</div>`;
+ <div class="card"><div class="su-ph"><h3>Dividendo por acción (acumulado 12 m)</h3></div>${suLine(v.dps.map(x=>[x[0],suCv(x[1],ccy)].concat(x.slice(2))),{fmt:x=>fmt(x,2),color:'#10b981',label:'Dividendo por acción'})}</div></div>
+ <div class="card"><div class="su-ph"><h3>Pagos de dividendos</h3><span class="muted">${v.pay.length} más recientes</span></div>${suTbl(['Fecha de pago','Ex-dividendo','Importe','Frecuencia'],v.pay.slice().reverse().slice(0,20).map(p=>`<tr><td>${suDate(p[0])}${p[0]>today?' <span class="su-score sc">próximo</span>':''}</td><td>${suDate(p[1])}</td><td>${p[2]==null?'—':fmt(suCv(p[2],p[3]),4)+' $'}</td><td>${esc(SU_FQ[p[4]]||p[4]||'—')}</td></tr>`))}</div>`;
 }
 /* --- Analistas --- */
 function suAn(d,D){
@@ -154,23 +154,23 @@ function suUp(d,D){
 /* --- Previsiones --- */
 function suFc(d,D){
  const A=D.an,E=A.est,s=d.stock,ccy=A.ccy||s.repCcy;if(!E||!Object.keys(E).length)return suMsg('No hay previsiones de analistas para este activo.');
- const NM={eps:'BPA',revenue:'Ingresos',netIncome:'Beneficio neto',ebitda:'EBITDA',fcf:'Flujo de caja libre',dps:'Dividendo por acción'},big=k=>k==='eps'||k==='dps'?x=>fmt(x,2):x=>suBig(x,'');
+ const NM={eps:'BPA',revenue:'Ingresos',netIncome:'Beneficio neto',ebitda:'EBITDA',fcf:'Flujo de caja libre',dps:'Dividendo por acción'},big=k=>k==='eps'||k==='dps'?x=>fmt(suCv(x,ccy),2):x=>suBig(x,ccy);
  const yrs=[...new Set(Object.values(E).flatMap(a=>a.map(x=>x[0])))].sort(),now=String(new Date().getFullYear());
  const row=k=>{const m=Object.fromEntries((E[k]||[]).map(x=>[x[0],x]));return `<tr><td><b>${NM[k]}</b></td>${yrs.map(y=>{const x=m[y];if(!x)return '<td>—</td>';const real=x[5]!=null&&y<now,fut=y>=now;return `<td>${big(k)(real?x[5]:x[1])}${!fut?'':' <span class="muted" title="Estimación media de analistas">e</span>'}${fut&&x[2]!=null?`<br><small class="muted">${big(k)(x[3])} – ${big(k)(x[2])}</small>`:''}</td>`}).join('')}</tr>`};
  const eps=(E.eps||[]).map(x=>[x[0],x[5]!=null&&x[0]<now?x[5]:x[1],x[0]>=now]);
  const e1=(E.eps||[]).filter(x=>x[0]>=now).map(x=>x),pe0=s.pe5||s.pe||15,lp=s.lp;
- return `<div class="su-two"><div class="card"><div class="su-ph"><h3>BPA: real y previsto</h3><span class="muted">${esc(ccy)} por acción</span></div>${suCols(eps,x=>fmt(x,2))}<p class="muted su-src">Barras tenues = estimación media de analistas.</p></div>
+ return `<div class="su-two"><div class="card"><div class="su-ph"><h3>BPA: real y previsto</h3><span class="muted">USD por acción</span></div>${suCols(eps.map(x=>[x[0],suCv(x[1],ccy),x[2]]),x=>fmt(x,2))}<p class="muted su-src">Barras tenues = estimación media de analistas.</p></div>
  <div class="card"><div class="su-ph"><h3>Claves</h3></div><div class="su-mg one">${suM('PER actual',suF(s.pe),'pe')}${suM('PER futuro',suF(s.fpe),'fpe')}${suM('PER medio 5 años',suF(s.pe5))}${suM('Rend. beneficios',suP(s.earnYield),'ey')}${suM('CAGR BPA 3 años',suP(s.eps3))}${suM('Rentab. dividendo',suP(s.divYield))}${suM('Rentab. dividendo media 5 años',suP(s.dy5))}</div></div></div>
- <div class="card"><div class="su-ph"><h3>Estimaciones de analistas</h3><span class="muted">${esc(ccy)} · «e» = estimación (media, con rango mín–máx)</span></div>${suTbl([''].concat(yrs),Object.keys(NM).filter(k=>E[k]).map(row))}</div>
+ <div class="card"><div class="su-ph"><h3>Estimaciones de analistas</h3><span class="muted">USD · «e» = estimación (media, con rango mín–máx)</span></div>${suTbl([''].concat(yrs),Object.keys(NM).filter(k=>E[k]).map(row))}</div>
  ${e1.length&&lp?`<div class="card" id="suPeBox"><div class="su-ph"><h3>¿Qué precio saldría con tu PER?</h3><span class="muted">Precio local ${suPrice(lp,s.mcapCcy||ccy)}</span></div>
  <label class="muted">PER objetivo <input type="number" step="0.5" min="1" value="${fmt(pe0,1).replace(',','.')}" data-su="pe" class="su-in"></label>
- ${suTbl(['Año','BPA estimado','Precio implícito','Frente al precio actual'],e1.map(x=>`<tr data-eps="${x[1]}" data-lp="${lp}"><td>${x[0]}</td><td>${fmt(x[1],2)}</td><td class="su-pi"></td><td class="su-pu"></td></tr>`))}</div>`:''}`;
+ ${suTbl(['Año','BPA estimado','Precio implícito','Frente al precio actual'],e1.map(x=>`<tr data-eps="${x[1]}" data-lp="${lp}" data-cc="${esc(s.mcapCcy||ccy)}"><td>${x[0]}</td><td>${fmt(suCv(x[1],ccy),2)}</td><td class="su-pi"></td><td class="su-pu"></td></tr>`))}</div>`:''}`;
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-su]');if(!b)return;const a=b.dataset.su;
  if(a==='tab'){SU.tab[b.dataset.t]=b.dataset.k;scheduleApp()}
  else if(a==='fsec'){SU.fsec=b.dataset.k;scheduleApp()}else if(a==='fper'){SU.fper=b.dataset.k;scheduleApp()}else if(a==='vkey'){SU.vkey=b.dataset.k;scheduleApp()}
 });
-function suPeCalc(){document.querySelectorAll('#suPeBox tr[data-eps]').forEach(tr=>{const i=document.querySelector('#suPeBox input[data-su="pe"]'),pe=Number(i&&i.value),eps=Number(tr.dataset.eps),lp=Number(tr.dataset.lp);if(!(pe>0)){tr.querySelector('.su-pi').textContent='—';tr.querySelector('.su-pu').textContent='—';return}const p=pe*eps,u=(p/lp-1)*100;tr.querySelector('.su-pi').textContent=fmt(p,2);const c=tr.querySelector('.su-pu');c.textContent=(u>=0?'+':'')+fmt(u,1)+' %';c.className='su-pu '+(u>=0?'g':'r')})}
+function suPeCalc(){document.querySelectorAll('#suPeBox tr[data-eps]').forEach(tr=>{const i=document.querySelector('#suPeBox input[data-su="pe"]'),pe=Number(i&&i.value),eps=Number(tr.dataset.eps),lp=Number(tr.dataset.lp);if(!(pe>0)){tr.querySelector('.su-pi').textContent='—';tr.querySelector('.su-pu').textContent='—';return}const p=pe*eps,u=(p/lp-1)*100;tr.querySelector('.su-pi').textContent=fmt(p*suRate(tr.dataset.cc),2);const c=tr.querySelector('.su-pu');c.textContent=(u>=0?'+':'')+fmt(u,1)+' %';c.className='su-pu '+(u>=0?'g':'r')})}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-su="pe"]'))suPeCalc()});
 const _renderAssetTabs=renderAsset;renderAsset=function(S){_renderAssetTabs(S);suPeCalc()};

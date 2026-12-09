@@ -67,15 +67,15 @@ repAll('usdToEur(-458.25)','usdToEur('+fig('Transfer to eToro Money (from Tradin
 repAll('usdToEur(-59.50)','usdToEur('+fig('Withdrawals','usd')+')','retiradas');
 seg['s-posiciones']=rep1(seg['s-posiciones'],'hasta 14/10/2026','hasta '+st.dateEs,'fecha conciliación');
 seg['s-reparto']=rep1(seg['s-reparto'],'las posiciones sin precio disponible se excluyen.</div>','las posiciones sin precio disponible se excluyen.</div><div class="muted" id="allocNote" style="margin-top:4px"></div>','nota reparto');
-seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="17392.35"','value="'+st.equityEur.toFixed(2)+'"','patrimonio inicial');
-seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="14814.37"','value="'+st.realizedEur.toFixed(2)+'"','capital inicial');
+seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="17392.35"','value="'+(st.equityEur*1.1195).toFixed(2)+'"','patrimonio inicial');
+seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="14814.37"','value="'+(st.realizedEur*1.1195).toFixed(2)+'"','capital inicial');
 {const m=seg['s-extracto'].match(/<b>Base de partida:<\/b>[^<]*14\/10\/2026\./);must(m,'nota base de partida');
- seg['s-extracto']=seg['s-extracto'].replace(m[0],'<b>Base de partida:</b> extracto eToro del '+st.dateEs+': patrimonio oficial '+st.equityEur.toLocaleString('es-ES',{minimumFractionDigits:2})+' € (equity no realizado), capital invertido '+st.realizedEur.toLocaleString('es-ES',{minimumFractionDigits:2})+' € (equity realizado) y efectivo '+st.cashEur.toLocaleString('es-ES',{minimumFractionDigits:2})+' €. '+st.positions_open+' posiciones abiertas reconstruidas desde Account Activity.')}
+ seg['s-extracto']=seg['s-extracto'].replace(m[0],'<b>Base de partida:</b> extracto eToro del '+st.dateEs+': patrimonio oficial '+(st.equityEur*1.1195).toLocaleString('es-ES',{minimumFractionDigits:2})+' $ (equity no realizado), capital invertido '+(st.realizedEur*1.1195).toLocaleString('es-ES',{minimumFractionDigits:2})+' $ (equity realizado) y efectivo '+(st.cashEur*1.1195).toLocaleString('es-ES',{minimumFractionDigits:2})+' $. '+st.positions_open+' posiciones abiertas reconstruidas desde Account Activity.')}
 // Línea de puntos en el año en que el rendimiento acumulado supera lo aportado.
 js=rep1(js,"const items=[['Rendimiento sobre la cartera final'",rd('cross.js').trim()+"\nconst items=[['Rendimiento sobre la cartera final'",'línea de cruce');
 seg['s-compuesto']=rep1(seg['s-compuesto'],'</div><svg id="compound"','<span><i class="dotl"></i>Año en que el rendimiento acumulado supera lo aportado</span></div><svg id="compound"','leyenda cruce');
 ids.forEach(id=>put('<!--SEG:'+id+'-->',seg[id]));   // los segmentos se pegan al final, con todas sus ediciones
-const fullJs='const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('dca.js')+'\n'+rd('hist.js')+'\n'+rd('monthret.js')+'\n'+rd('preview.js')+'\n'+rd('insight.js')+'\n'+rd('extra.js')+'\n'+rd('su-core.js')+'\n'+rd('su.js')+'\n'+rd('su-tabs.js')+'\n'+rd('su-gen.js')+'\n'+rd('adddlg.js')+'\n'+js+'\n'+rd('post.js');
+const fullJs=('const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('dca.js')+'\n'+rd('hist.js')+'\n'+rd('monthret.js')+'\n'+rd('preview.js')+'\n'+rd('insight.js')+'\n'+rd('extra.js')+'\n'+rd('su-core.js')+'\n'+rd('su.js')+'\n'+rd('su-tabs.js')+'\n'+rd('su-gen.js')+'\n'+rd('adddlg.js')+'\n'+js+'\n'+rd('post.js')+'\n'+rd('i18n.js').replace('/*DICT*/{}/*END*/',()=>rd('i18n-en.json'))).split("NumberFormat('es-ES'").join('NumberFormat(LOC').split("toLocaleString('es-ES',{minimumFractionDigits").join('toLocaleString(LOC,{minimumFractionDigits');
 must(!/<\/script/i.test(fullJs),'el JS contiene </script');
 new Function(fullJs);
 put('/*JS*/',fullJs);

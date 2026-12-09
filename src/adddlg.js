@@ -43,7 +43,7 @@ function showAddForm2(r){
  const f=document.getElementById('addForm2');f.hidden=false;
  f.innerHTML=`<div class="addf" style="padding:6px 0 0"><div><div style="font-size:26px;font-weight:650;letter-spacing:-.02em">${esc(r.t)}</div><div class="muted">${esc(r.n)}${r.ex?' · '+esc(r.ex):''}</div></div>
  <label>Unidades (opcional)<input id="addU" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
- <label>Coste total en € (opcional)<input id="addC" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+ <label>Coste total en $ (opcional)<input id="addC" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
  <div class="muted" style="font-size:12.5px">Sin unidades se añade solo en seguimiento. Si indicas unidades, indica también lo que te costaron para que la ganancia sea correcta. Se guarda en este navegador.</div>
  <div class="row"><button type="button" class="ghost" data-act="add2Back">Atrás</button><button type="button" data-act="addOk">Añadir a la cartera</button></div></div>`;
  document.getElementById('addU').focus();

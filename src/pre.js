@@ -1,4 +1,5 @@
 /* ===== Panel: estado y vistas nuevas (usa los datos y cálculos originales definidos más abajo) ===== */
+const LANG=(()=>{try{return localStorage.getItem('carteraLang')==='en'?'en':'es'}catch(e){return 'es'}})(),LOC=LANG==='en'?'en-US':'es-'+'ES';
 let lastProj=null,appT=null,dailyTab='standout',curView='dashboard',curAsset=null,newsItems=[],newsState='idle',remoteQ=null,remoteRes=[],remoteState='idle',remoteT=null,pendingAdd=null;
 const USER_NAME='Pablo',CAPTURE_EUR=STATEMENT.equityEur,INVESTED_EUR=STATEMENT.realizedEur,fxExtra={},LS_CUSTOM='carteraCustom';
 const TREND={up:['ALCISTA','↗','g'],down:['BAJISTA','↘','r'],neutral:['NEUTRAL','→','']};
@@ -42,12 +43,12 @@ function makeCustom(o){const t=cleanSym(o.t);if(!t)return null;return {t,n:clean
 function loadCustom(){try{const L=JSON.parse(localStorage.getItem(LS_CUSTOM)||'[]');if(Array.isArray(L))L.forEach(o=>{const a=makeCustom(o||{});if(a&&!D.assets.some(x=>x.t===a.t))D.assets.push(a)})}catch(e){}}
 function saveCustom(){try{localStorage.setItem(LS_CUSTOM,JSON.stringify(D.assets.filter(a=>a.custom).map(a=>({t:a.t,n:a.n,u:a.u,costEur:a.costEur}))))}catch(e){}}
 function customCost(){return D.assets.reduce((s,a)=>s+(a.custom?a.costEur:0),0)}
-function syncInvested(){const el=document.getElementById('investedStart');if(el&&!el.dataset.touched)el.value=(INVESTED_EUR+customCost()+dcaTotal()).toFixed(2);simulate()}
+function syncInvested(){const el=document.getElementById('investedStart');if(el&&!el.dataset.touched)el.value=((INVESTED_EUR+customCost()+dcaTotal())*fxRate()).toFixed(2);simulate()}
 async function toEURExtra(price,currency){const c=String(currency||'').toUpperCase();if(!/^[A-Z]{3}$/.test(c))return null;try{const m=await yahooChart(c+'EUR=X'),r=Number(m.regularMarketPrice);if(r>0){fxExtra[c]=r;return price*r}}catch(e){}return null}
 function afterAssetsChange(){syncInvested();renderPriceSummary();newsState='idle';loadNews()}
 function confirmAdd(){
  const r=pendingAdd;if(!r)return;
- const a=makeCustom({t:r.t,n:r.n,u:document.getElementById('addU').value,costEur:document.getElementById('addC').value});
+ const a=makeCustom({t:r.t,n:r.n,u:document.getElementById('addU').value,costEur:(Number(document.getElementById('addC').value)||0)/fxRate()});
  if(!a||D.assets.some(x=>x.t===a.t)){closeSearch();closeAdd();return}
  D.assets.push(a);saveCustom();afterAssetsChange();closeSearch();closeAdd();location.hash='#/t/'+encodeURIComponent(a.t);
  const b=document.getElementById('refreshPrices');if(b&&!b.disabled)refreshPrices(true);
@@ -109,7 +110,7 @@ async function loadNews(){
 }
 /* Columnas por fecha: las últimas 7 sesiones (unión de fechas de todos los activos) con su día de la semana */
 const moodDk=ts=>{const d=new Date(ts*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const WD=['L','M','X','J','V','S','D'];
+const WD=LANG==='en'?['M','T','W','T','F','S','S']:['L','M','X','J','V','S','D'];
 function moodCols(){const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));return Array.from({length:7},(_,i)=>{const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);return {k:moodDk(d.getTime()/1000),d,wd:WD[i],off:i>=5||d>now}})}
 function moodHead(){return `<div class="moodrow moodhead" aria-hidden="true"><span></span><span class="sq">${moodCols().map(c=>`<b class="wd${c.off?' off':''}" title="${c.d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'})}">${c.wd}</b>`).join('')}</span><span></span></div>`}
 function renderDash(S){
@@ -118,7 +119,7 @@ function renderDash(S){
  const today=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
  document.querySelectorAll('.js-today').forEach(e=>{e.textContent=today.charAt(0).toUpperCase()+today.slice(1)});
  const fresh=S.L.filter(x=>x.q.fresh).length,hist=S.L.filter(x=>x.cl.length>1).length;
- const steps=[['Precios '+fresh+'/'+n,fresh===n,'refresh'],['Cambio EUR/USD',statementFxRate!==1.1195],['Histórico '+hist+'/'+n,hist===n],['Proyección',!!lastProj]],done=steps.filter(s=>s[1]).length,left=steps.length-done;
+ const steps=[['Precios '+fresh+'/'+n,fresh===n,'refresh'],['Cambio USD/EUR',statementFxRate!==1.1195],['Histórico '+hist+'/'+n,hist===n],['Proyección',!!lastProj]],done=steps.filter(s=>s[1]).length,left=steps.length-done;
  el('status').innerHTML=`<div class="lbl">Estado de los datos <span style="letter-spacing:0;text-transform:none;font-family:Inter,sans-serif;font-size:14.5px">· ${left?left+' pendiente'+(left>1?'s':''):'todo al día'}</span></div><div class="pbar"><i style="width:${done/steps.length*100}%"></i></div><div class="steps">${steps.map(s=>`<span class="${s[1]?'done':'todo'}"><i class="dot">${s[1]?'✓':''}</i>${s[0]}${!s[1]&&s[2]?` <button class="chip" data-act="${s[2]}" type="button">Actualizar</button>`:''}</span>`).join('')}</div>`;
  const mb=S.L.reduce((s,x)=>s+(x.q.monthBaseEur>0?x.q.monthBaseEur:0),0),mc=S.L.reduce((s,x)=>s+(x.q.monthBaseEur>0?x.q.monthChangeEur:0),0);
  let b=`Tu cartera vale ${eur(S.est)}: ${S.pl>=0?'ganas':'pierdes'} <span class="${S.pl>=0?'g':'r'}">${eur(Math.abs(S.pl))} (${sgn(S.plPct)}${pct(S.plPct)})</span> sobre lo invertido.`;
@@ -169,7 +170,7 @@ function renderDaily(S){
  if(x.week!=null)why+=` En las últimas 5 sesiones acumula ${sgn(x.week)}${pct(x.week)}`+(x.month!=null?` y en el último mes ${sgn(x.month)}${pct(x.month)}.`:'.');
  if(x.v!=null)why+=` Tienes ${fmt(x.a.u,4)} unidades valoradas en ${eur(x.v)}, el ${pct(x.w)} de tus posiciones`+(x.pl!=null?`, con un resultado de ${sgn(x.pl)}${eur(x.pl)} (${sgn(x.plPct)}${pct(x.plPct)}) sobre el coste de apertura.`:'.');
  const others=byDay.slice(1,4);
- body.innerHTML=`<div class="card stand"><div><div class="lbl gold" style="letter-spacing:0;text-transform:none;font-family:Inter,sans-serif;font-size:15px;margin-bottom:18px">Destacado del día</div><div class="tkx">${t}</div><div class="pcx ${x.day>=0?'g':'r'}">${sgn(x.day)}${pct(x.day)}</div><p class="muted" style="font-size:16px;margin:12px 0 6px">última sesión${x.q.price>0?' · '+fmt(x.q.price,2)+' '+esc(x.q.currency||''):''}</p><p class="muted" style="font-size:15px;margin:0">${esc(x.a.n)}</p><a class="btn-w" href="#/t/${encodeURIComponent(x.a.t)}">Ver ${t} →</a></div>
+ body.innerHTML=`<div class="card stand"><div><div class="lbl gold" style="letter-spacing:0;text-transform:none;font-family:Inter,sans-serif;font-size:15px;margin-bottom:18px">Destacado del día</div><div class="tkx">${t}</div><div class="pcx ${x.day>=0?'g':'r'}">${sgn(x.day)}${pct(x.day)}</div><p class="muted" style="font-size:16px;margin:12px 0 6px">última sesión${x.q.price>0?' · '+fmt(suCv(x.q.price,x.q.currency||'USD'),2)+' $':''}</p><p class="muted" style="font-size:15px;margin:0">${esc(x.a.n)}</p><a class="btn-w" href="#/t/${encodeURIComponent(x.a.t)}">Ver ${t} →</a></div>
  <div><div class="lbl">Por qué destaca</div><p class="why">${why}</p><div class="facts"><b>${n}</b> activos de tu cartera revisados<br><b>${up}</b> suben y <b>${dn}</b> bajan en la última sesión<br><b>${t}</b> destaca<br><span style="font-size:13px">Texto calculado con tus datos y las cotizaciones; no es un análisis ni una recomendación.</span></div></div></div>`
  +(others.length?`<div class="lbl sec-lbl">También destacan</div><div class="hold-grid" style="display:grid">${others.map(o=>tileHTML(o.a)).join('')}</div>`:'');
 }
@@ -252,7 +253,7 @@ function showAddForm(r){
  const f=document.getElementById('addForm');f.hidden=false;
  f.innerHTML=`<div class="addf"><div class="lbl">Añadir activo</div><div><div style="font-size:26px;font-weight:650;letter-spacing:-.02em">${esc(r.t)}</div><div class="muted">${esc(r.n)}${r.ex?' · '+esc(r.ex):''}</div></div>
  <label>Unidades (opcional)<input id="addU" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
- <label>Coste total en € (opcional)<input id="addC" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+ <label>Coste total en $ (opcional)<input id="addC" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
  <div class="muted" style="font-size:12.5px">Sin unidades se añade solo en seguimiento. Si indicas unidades, indica también lo que te costaron para que la ganancia sea correcta. Se guarda en este navegador.</div>
  <div class="row"><button type="button" class="ghost" data-act="addCancel">Atrás</button><button type="button" data-act="addOk">Añadir a la cartera</button></div></div>`;
  document.getElementById('addU').focus();

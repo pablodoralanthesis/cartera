@@ -23,6 +23,12 @@ async function get(u){
   catch(e){console.error(t,e.message);if(prev.items[t])items[t]=prev.items[t]}
   await sleep(400);
  }
+// Tipos de cambio a USD para pasar a dólares los datos que Stock Unlock da en divisa local (Yahoo; si falla se conserva el archivo anterior).
+ try{const old=rd('fx.json')||{usd:{}},cc=new Set(['EUR','GBP','TWD','JPY','CHF','HKD','CNY','CAD','AUD','KRW','INR','SEK','DKK','NOK']),walk=o=>{if(o&&typeof o==='object')for(const k in o){if(/ccy$/i.test(k)&&/^[A-Z]{3}$/.test(o[k]))cc.add(o[k]);else walk(o[k])}};walk(items);
+  const usd={...old.usd};
+  for(const c of cc){if(c==='USD')continue;try{const r=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/'+c+'USD=X?range=1d&interval=1d',{headers:{'user-agent':'Mozilla/5.0'}});if(!r.ok)continue;const j=await r.json(),p=Number(j.chart.result[0].meta.regularMarketPrice);if(p>0)usd[c]=p}catch(e){}await sleep(200)}
+  fs.writeFileSync(path.join(out,'fx.json'),JSON.stringify({updated:new Date().toISOString(),usd}));console.log('fx.json:',Object.keys(usd).length,'divisas');
+ }catch(e){console.error('fx',e.message)}
  if(!ok){console.error('Stock Unlock no respondió; se conserva el archivo anterior.');return}
  fs.writeFileSync(path.join(out,'stockunlock.json'),JSON.stringify({updated:new Date().toISOString(),items}));
  console.log('stockunlock.json:',ok+'/'+tickers.length,'activos');

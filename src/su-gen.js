@@ -20,9 +20,9 @@ function suSeriesFor(t){
 function suDrawChart(t){
  const box=document.getElementById('suCh'),H=SU.hist[t];if(!box||!H)return;
  const g=SU.rg[t]||(SU.rg[t]={k:'1y',m:'p'}),S=suSeriesFor(t),pts=S.pts,rel=g.m==='r',base=pts[0][1];
- const val=pts.map(x=>rel?(x[1]/base-1)*100:x[1]),W=900,Hh=520,pl=64,pr=12,pt=12,pb=28;
+ const kc=suRate(H.ccy),val=pts.map(x=>rel?(x[1]/base-1)*100:x[1]*kc),W=900,Hh=520,pl=64,pr=12,pt=12,pb=28;
  let mn=Math.min(...val),mx=Math.max(...val);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.08;mn-=pd;mx+=pd;
- const X=i=>pl+i/(pts.length-1)*(W-pl-pr),Y=v=>pt+(1-(v-mn)/(mx-mn))*(Hh-pt-pb),sy=suSym(H.ccy);
+ const X=i=>pl+i/(pts.length-1)*(W-pl-pr),Y=v=>pt+(1-(v-mn)/(mx-mn))*(Hh-pt-pb),sy='$';
  const fy=v=>rel?fmt(v,1)+' %':(sy.length>1&&/^[A-Z]/.test(sy)?'':sy)+fmt(v,Math.abs(v)>=100?0:2)+(sy.length>1&&/^[A-Z]/.test(sy)?' '+sy:'');
  const dt=x=>S.intra?new Date(x*1000):new Date(x*864e5),span=S.intra?0:pts[pts.length-1][0]-pts[0][0];
  const fx=x=>{const d=dt(x);return S.intra?d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):span>1500?String(d.getUTCFullYear()):span>240?d.toLocaleDateString('es-ES',{month:'short',year:'2-digit',timeZone:'UTC'}):d.toLocaleDateString('es-ES',{day:'numeric',month:'short',timeZone:'UTC'})};
@@ -95,7 +95,7 @@ function suProfile(d){
   ${suM('Web',e.site?`<a href="${esc(e.site)}" target="_blank" rel="noopener noreferrer">Ver fondo ↗</a>`:'—')}${suM('Segmento',esc(e.segment||'—'))}
   ${suM('País de domicilio',esc(e.country||'—'))}${suM('Fecha de inicio',suDate(e.inception))}</div></div>`}
  const s=d.stock;
- return `<div class="card su-prof"><div class="su-ph"><h3>Perfil de la acción</h3>${s.primary&&s.primary!==d.t?`<span class="muted">Datos de ${esc(s.primary)} (${esc(s.mcapCcy||s.repCcy)})</span>`:''}<span class="su-star-n">${suStar.trim()} recomendada</span></div><div class="su-mg two">
+ return `<div class="card su-prof"><div class="su-ph"><h3>Perfil de la acción</h3>${s.primary&&s.primary!==d.t?`<span class="muted">Datos de ${esc(s.primary)}</span>`:''}<span class="su-star-n">${suStar.trim()} recomendada</span></div><div class="su-mg two">
   ${suM('Capitalización',suBig(s.mcap,s.mcapCcy),'mcap')}${suM('Acciones diluidas',suBig(s.shares,''))}
   ${suM('Industria',esc(s.industry||'—'))}${suM('Ex-dividendo',suDate(s.exDiv))}
   ${suM('BPA (12 m)'+suStar,suF(s.eps),'eps')}${suM('Próx. resultados',suDate(s.nextEarn))}
@@ -143,7 +143,7 @@ function suNewsMini(D){
 }
 function suAbout(d){
  const s=d.stock;if(!s.desc)return '';
- return `<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3>${s.site?`<a class="more" style="margin:0" href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Web ↗</a>`:''}</div><p class="why su-clamp" style="margin:0 0 10px">${esc(s.desc)}…</p><div class="su-mg one">${suM('Salida a bolsa',suDate(s.ipo))}${suM('Industria',esc(s.industry||'—'))}${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Bolsa',esc(s.exchange||'—'))}${suM('Moneda de reporte',esc(s.repCcy||'—'))}${suM('Sector GICS',esc(suSec(s.sector)||'—'))}${suM('Industria GICS',esc(s.gics||'—'))}</div></div>`;
+ return `<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3>${s.site?`<a class="more" style="margin:0" href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Web ↗</a>`:''}</div><p class="why su-clamp" style="margin:0 0 10px">${esc(s.desc)}…</p><div class="su-mg one">${suM('Salida a bolsa',suDate(s.ipo))}${suM('Industria',esc(s.industry||'—'))}${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Bolsa',esc(s.exchange||'—'))}${suM('Moneda de reporte','USD')}${suM('Sector GICS',esc(suSec(s.sector)||'—'))}${suM('Industria GICS',esc(s.gics||'—'))}</div></div>`;
 }
 function suPage(d){
  suEnsureHist(d.t);if(d.k==='stock')suEnsureDet(d.t,d.k);
@@ -154,7 +154,7 @@ function suPage(d){
   h+=`<div class="su-two">${e.countries.length?`<div class="card"><div class="su-ph"><h3>Desglose por países</h3></div>${suDonut(e.countries)}</div>`:''}${suScoreCard(d)}</div>`+suHoldings(d);
  }else{
   const s=d.stock;h+=suScoreSec(d);
-  h+=`<div class="su-two">${s.fin.rev.length||s.fin.ni.length?`<div class="card"><div class="su-ph"><h3>Cuentas anuales</h3><span class="muted">${esc(s.fin.ccy)}</span></div>${suBars(s.fin)}</div>`:''}${suInsMini(D)}</div>`+suPeers(s);
+  h+=`<div class="su-two">${s.fin.rev.length||s.fin.ni.length?`<div class="card"><div class="su-ph"><h3>Cuentas anuales</h3><span class="muted">USD</span></div>${suBars(s.fin)}</div>`:''}${suInsMini(D)}</div>`+suPeers(s);
   h+=`<div class="su-three">${suAnalyst(s,d.price.p)||''}${suAbout(d)}${suNewsMini(D)}</div>`+suMore(d);
  }
  return h+`<p class="muted su-src">Fuente: Stock Unlock${d.at?' · datos del '+new Date(d.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}. Informativo, no es asesoramiento de inversión.</p></div>`;
