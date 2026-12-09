@@ -381,6 +381,10 @@ td .su-bar{grid-template-columns:1fr;padding:0}
 /* Una sola tipografía (Inter) en tablas y cifras de todas las páginas, como en el panel principal */
 td,th,.metric b,.su-m b,.tile .tv,.su-score,.su-score small,.help{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .su-t td{font-size:13.5px}
+/* Misma tipografía (Inter, como la ficha de TSM) en toda la aplicación, sin monoespaciada */
+body,body *{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-numeric:tabular-nums}
+.su-t td{font-size:14px}.su-t td:first-child b{font-weight:600}.su-t td:first-child .muted{font-size:12.5px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
 </head><body>
