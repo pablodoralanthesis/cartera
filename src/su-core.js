@@ -37,7 +37,7 @@ function suNormalize(t,R){
  if(!R)return null;
  const p=(R.price&&R.price.priceData)||{},pc=p.price||{},ch=p.change||{},tm=p.time||{};
  const out={t,k:R.k,at:new Date().toISOString(),
-  price:{p:suN(pc.marketHours),ccy:pc.symbolPriceCurrency||'',chg:suN(ch.marketHoursAmount),pct:suN(ch.marketHoursPercent),ext:suN(pc.outsideMarketHours),extPct:suN(ch.outsideMarketHoursPercent),time:tm.lastUpdatedAt||'',live:!!tm.isPriceRealtime}};
+  price:{p:suN(pc.marketHours),ccy:pc.symbolPriceCurrency||'',chg:suN(ch.marketHoursAmount),pct:suN(ch.marketHoursPercent),ext:suN(pc.outsideMarketHours),extPct:suN(ch.outsideMarketHoursPercent),time:tm.lastUpdatedAt||'',live:!!tm.isPriceRealtime,mh:!!tm.isMarketHours,pre:!!tm.hasPreMarketTradeBeenExecuted}};
  if(R.k==='etf'){
   const e=R.etf.etfData,a=e.assets||{},r=e.ratios||{},h=e.holdings||{},d=e.diversification||{},dv=e.dividendData||{},is=e.insightScore||{};
   Object.assign(out,{name:e.name,logo:e.logoUrl||'',score:is.meetsThreshold===false?null:suN(is.generalScore),
@@ -134,4 +134,13 @@ function suNormDetail(t,R){
   fil:(((R.fil&&R.fil.secFilings)||{}).filings||[]).slice(0,25).map(x=>[x.filedDate||x.date||x.datetime||'',x.form||x.type||'',x.url||x.reportUrl||''])};
  return out;
 }
-if(typeof module!=='undefined')module.exports={suFetchAll,suNormalize,suFetchDetail,suNormDetail};
+/* Historial de precios para el gráfico: diario (400 últimos días) + semanal (antes) + minuto a minuto de la última sesión */
+const suFetchHist=(t,get)=>get('stockDetails/getTickerPriceHistory?ticker='+encodeURIComponent(t));
+function suNormHist(t,R){
+ const h=R&&R.priceHistoryData;if(!h||!(h.allEod||[]).length)return null;
+ const a=h.allEod.filter(x=>suN(x.close)!=null),n=a.length,e=[];
+ a.forEach((x,i)=>{if(i>=n-400||i%5===0||i===n-1)e.push([Math.round(x.timestamp/86400),suR(x.close,6)])});
+ const l=(h.lastDay||[]).filter((x,i,b)=>suN(x.close)!=null&&(i%3===0||i===b.length-1)).map(x=>[x.timestamp,suR(x.close,6)]);
+ return {t,ccy:h.currency||'',pc:suN(h.previousClose),d1:l,e};
+}
+if(typeof module!=='undefined')module.exports={suFetchAll,suNormalize,suFetchDetail,suNormDetail,suFetchHist,suNormHist};

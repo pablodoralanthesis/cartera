@@ -58,7 +58,7 @@ async function suEnsure(t){
 }
 /* --- gráficos --- */
 function suDonut(items){
- const L=items.filter(x=>x[1]>0),top=L.slice(0,9),rest=L.slice(9).reduce((s,x)=>s+x[1],0);if(rest>0.05)top.push(['Otros',rest]);
+ const L=items.filter(x=>x[1]>0),top=L.slice(0,9),rest=100-top.reduce((s,x)=>s+x[1],0);if(rest>0.05)top.push(['Otros',rest]);
  const R=64,C=2*Math.PI*R;let off=0;
  const arcs=top.map((x,i)=>{const len=Math.max(0,x[1]/100*C),s=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${SU_PAL[i%SU_PAL.length]}" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 80 80)"><title>${esc(x[0])}: ${fmt(x[1],2)} %</title></circle>`;off+=len;return s}).join('');
  return `<div class="su-donut"><svg viewBox="0 0 160 160" role="img" aria-label="Reparto">${arcs}</svg><ul>${top.map((x,i)=>`<li><i style="background:${SU_PAL[i%SU_PAL.length]}"></i><span>${esc(x[0])}</span><b>${fmt(x[1],2)} %</b></li>`).join('')}</ul></div>`;
@@ -72,38 +72,6 @@ function suBars(f){
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ingresos, beneficio y flujo de caja por año" class="su-bars">${g}</svg><div class="su-leg">${S.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]}</span>`).join('')}</div>`;
 }
 /* --- bloques de la ficha --- */
-function suHead(d){
- const p=d.price,c=p.chg!=null?p.chg>=0:null,E=d.k==='etf'?d.etf:d.stock,tags=[d.k==='etf'?'ETF':'Acción',d.k==='etf'?E.segment:suSec(E.sector),d.k==='etf'?(E.country?'Domicilio '+E.country:''):E.exchange].filter(Boolean);
- const logo=d.logo?`<img class="su-logo" src="${esc(d.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:'';
- return `<div class="card su-head">${logo}<div class="su-id"><b>${esc(d.name)}</b><span>${esc(d.t)} · ${tags.map(esc).join(' · ')}</span></div>
- <div class="su-px"><b>${suPrice(p.p,p.ccy)}</b>${c==null?'':`<span class="${c?'g':'r'}">${suS(p.pct)} (${(c?'+':'')+fmt(p.chg,2)})</span>`}${p.ext!=null&&p.extPct!=null?`<small>Fuera de horario ${suPrice(p.ext,p.ccy)} <span class="${p.extPct>=0?'g':'r'}">${suS(p.extPct)}</span></small>`:''}</div>${suBadge(d.score)}</div>`;
-}
-function suProfile(d){
- if(d.k==='etf'){const e=d.etf;
-  return `<div class="card su-prof"><div class="su-ph"><h3>Perfil del ETF</h3>${e.primary&&e.primary!==d.t?`<span class="muted">Datos de ${esc(e.primary)}</span>`:''}</div><div class="su-mg">
-  ${suM('Patrimonio (AUM)',suBig(e.aum,e.aumCcy),'aum')}${suM('Valor liquidativo (NAV)',e.nav==null?'—':suPrice(e.nav,e.aumCcy),'nav')}
-  ${suM('Gastos anuales (TER)',e.ter==null?'—':fmt(e.ter,2)+' %'+(e.terGrade?` <em class="su-grade g${esc(e.terGrade)}">${esc(e.terGrade)} · ${esc(SU_GR[e.terLabel]||e.terLabel)}</em>`:''),'ter')}${suM('PER medio',suF(e.pe),'pe')}
-  ${suM('P/B medio',suF(e.pb),'pb')}${suM('Rentab. por dividendo',e.yield?suP(e.yield):'0 % (acumula)','yield')}
-  ${suM('Volumen medio',e.avgVol==null?'—':suBig(e.avgVol,''))}${suM('Segmento',esc(e.segment||'—'))}
-  ${suM('País de domicilio',esc(e.country||'—'))}${suM('Fecha de inicio',suDate(e.inception))}
-  ${suM('Nº de posiciones',e.hCount?fmt(e.hCount,0):'—')}${suM('Web',e.site?`<a href="${esc(e.site)}" target="_blank" rel="noopener noreferrer">Ver fondo ↗</a>`:'—')}
-  </div></div>`}
- const s=d.stock;
- return `<div class="card su-prof"><div class="su-ph"><h3>Perfil de la acción</h3>${s.primary&&s.primary!==d.t?`<span class="muted">Datos de ${esc(s.primary)} (${esc(s.mcapCcy||s.repCcy)})</span>`:''}</div><div class="su-mg">
-  ${suM('Capitalización',suBig(s.mcap,s.mcapCcy),'mcap')}${suM('Industria',esc(s.industry||'—'))}
-  ${suM('BPA (12 m)',suF(s.eps),'eps')}${suM('PER (12 m)',suF(s.pe),'pe')}${suM('PER futuro',suF(s.fpe),'fpe')}${suM('PEG',suF(s.peg),'peg')}
-  ${suM('P/B',suF(s.pb),'pb')}${suM('P/Ventas',suF(s.ps),'ps')}${suM('P/FCF',suF(s.pfcf),'pfcf')}${suM('Rend. flujo de caja',suP(s.fcfYield),'fcfy')}
-  ${suM('Rend. beneficios',suP(s.earnYield),'ey')}${suM('Dividendo / rentab.',s.divRate?suPrice(s.divRate,s.mcapCcy)+' ('+suP(s.divYield)+')':'—','yield')}
-  ${suM('Payout',suP(s.payout),'payout')}${suM('Payout sobre FCF',suP(s.fcfPayout),'fcfpay')}
-  ${suM('Ex-dividendo',suDate(s.exDiv))}${suM('Próx. resultados',suDate(s.nextEarn))}
-  ${suM('Crec. ingresos (12 m)',suS(s.revYoy))}${suM('CAGR ingresos 3 a',suP(s.rev3))}${suM('CAGR BPA 3 a',suP(s.eps3))}${suM('CAGR FCF 3 a',suP(s.fcf3))}
-  ${suM('Margen bruto',suP(s.gm))}${suM('Margen operativo',suP(s.om))}${suM('Margen neto',suP(s.nm))}${suM('Margen FCF',suP(s.fm))}
-  ${suM('ROE',suP(s.roe),'roe')}${suM('ROIC',suP(s.roic),'roic')}${suM('Ratio corriente',suF(s.cr),'cr')}${suM('Deuda / capital',suF(s.de),'de')}
-  ${suM('Máx. 52 sem.',s.hi52==null?'—':suPrice(s.hi52,s.mcapCcy))}${suM('Mín. 52 sem.',s.lo52==null?'—':suPrice(s.lo52,s.mcapCcy))}
-  ${suM('Variación 1 año',suS(s.ch1))}${suM('Variación 3 años',suS(s.ch3))}${suM('Variación 5 años',suS(s.ch5))}${suM('Variación 10 años',suS(s.ch10))}
-  ${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Salida a bolsa',suDate(s.ipo))}
-  </div></div>`;
-}
 function suScoreCard(d){
  if(d.score==null)return '';const s=d.score,R=52,C=2*Math.PI*R,f=Math.min(1,s/5);
  const note=d.k==='etf'?'Media ponderada de la puntuación de las empresas que componen el ETF.':'Puntuación global de Stock Unlock a partir de valoración, crecimiento, rentabilidad, salud financiera, dividendos, rendimiento y analistas.';
@@ -130,18 +98,6 @@ function suAnalyst(s,price){
 function suPeers(s){
  if(!s.peers.length)return '';
  return `<div class="card"><div class="su-ph"><h3>Competidores</h3></div><div class="su-peers">${s.peers.map(p=>`<a href="#/t/${encodeURIComponent(p[0])}"><b>${esc(p[0])}</b><span>${esc(p[1])}</span><em>${p[2]==null?'—':suPrice(p[2],p[3])}</em><small class="${(p[4]||0)>=0?'g':'r'}">${suS(p[4])}</small>${p[5]!=null?suBadge(p[5]):''}</a>`).join('')}</div></div>`;
-}
-function suPage(d){
- let h=`<div class="su-wrap">${suHead(d)}<div class="su-top">${suProfile(d)}${suScoreCard(d)}</div>`;
- if(d.k==='etf'){
-  const e=d.etf;
-  h+=`<div class="su-two">${e.sectors.length?`<div class="card"><div class="su-ph"><h3>Sectores</h3></div>${suDonut(e.sectors.map(x=>[suSec(x[0]),x[1]]))}</div>`:''}${e.countries.length?`<div class="card"><div class="su-ph"><h3>Países</h3></div>${suDonut(e.countries)}</div>`:''}</div>`+suHoldings(d);
- }else{
-  const s=d.stock;
-  if(s.fin.rev.length||s.fin.ni.length)h+=`<div class="card"><div class="su-ph"><h3>Cuentas anuales</h3><span class="muted">${esc(s.fin.ccy)}</span></div>${suBars(s.fin)}</div>`;
-  h+=`<div class="su-two">${suAnalyst(s,d.price.p)}${s.desc?`<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3></div><p class="why" style="margin:0 0 10px">${esc(s.desc)}…</p><div class="su-mg one">${suM('Sector',esc(suSec(s.sector)||'—'))}${suM('Industria GICS',esc(s.gics||'—'))}${suM('Bolsa',esc(s.exchange||'—'))}${suM('Web',s.site?`<a href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">${esc(s.site.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))} ↗</a>`:'—')}</div></div>`:''}</div>`+suPeers(s);
- }
- return h+`<p class="muted su-src">Fuente: Stock Unlock${d.at?' · datos del '+new Date(d.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}. Informativo, no es asesoramiento de inversión.</p></div>`;
 }
 const suWait=t=>`<div class="card su-wrap"><p class="muted" style="margin:0">${SU.state[t]==='fail'?'No hay ficha de Stock Unlock para '+esc(t)+' (o no se pudo cargar).':'Cargando métricas de Stock Unlock…'}</p></div>`;
 /* --- Cartera: tabla comparativa con las métricas de todos tus activos --- */
