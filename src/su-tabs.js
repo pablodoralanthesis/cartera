@@ -17,7 +17,7 @@ const suTbl=(head,rows,cls)=>`<div class="sc"><table class="su-t ${cls||''}"><tr
 /* --- gráficos --- */
 function suLine(pts,o){
  o=o||{};const v=pts.map(p=>p[1]).filter(x=>x!=null);if(v.length<2)return '<p class="muted">Sin datos suficientes.</p>';
- const W=700,H=230,pl=52,pr=10,pt=12,pb=24,all=o.avg!=null?v.concat(o.avg):v;let mn=Math.min(...all),mx=Math.max(...all);if(mn===mx){mn-=1;mx+=1}const pad=(mx-mn)*.06;mn-=pad;mx+=pad;
+ const W=700,H=o.H||230,pl=52,pr=10,pt=12,pb=24,all=o.avg!=null?v.concat(o.avg):v;let mn=Math.min(...all),mx=Math.max(...all);if(mn===mx){mn-=1;mx+=1}const pad=(mx-mn)*.06;mn-=pad;mx+=pad;
  const X=i=>pl+i/(pts.length-1)*(W-pl-pr),Y=x=>pt+(1-(x-mn)/(mx-mn))*(H-pt-pb),f=o.fmt||(x=>fmt(x,2));
  let g='',d='',pen=false;[0,.5,1].forEach(k=>{const y=pt+k*(H-pt-pb);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mu)">${f(mx-k*(mx-mn))}</text>`});
  pts.forEach((p,i)=>{if(p[1]==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1);pen=true});
