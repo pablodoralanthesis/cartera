@@ -1820,9 +1820,15 @@ function suChartCard(d){
 function suHead(d){
  const p=d.price,E=d.k==='etf'?d.etf:d.stock,tags=[d.k==='etf'?'ETF':'Acción',d.k==='etf'?E.segment:suSec(E.sector),d.k==='etf'?(E.country?'Domicilio '+E.country:''):E.exchange].filter(Boolean);
  const logo=d.logo?`<img class="su-logo" src="${esc(d.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:'';
- const cls=v=>v==null?'':v>=0?'g':'r',tm=p.time?new Date(p.time).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'';
- const main=`<div class="su-px"><b>${suPrice(p.p,p.ccy)}</b>${p.chg!=null?`<span class="${cls(p.chg)}">${p.chg>=0?'+':'−'}${fmt(Math.abs(p.chg),2)} (${suS(p.pct,2)})</span>`:''}<small>${p.mh?'en directo':'al cierre'}</small></div>`;
- const ext=p.ext!=null&&p.extPct!=null?`<div class="su-px su-ext"><b>${suPrice(p.ext,p.ccy)}</b><span class="${cls(p.extPct)}">${suS(p.extPct,3)}</span><small>${p.pre?'pre-mercado':'post-mercado'}${tm?' · '+tm:''}</small></div>`:'';
+ const cls=v=>v==null?'':v>=0?'g':'r',utc=t=>t?new Date(/Z|[+-]\d\d:?\d\d$/.test(t)?t:t+'Z'):null,tf=dt=>dt?dt.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}):'';
+ // Precio en directo: el de Yahoo que el panel ya refresca cada 10 min; si no hay, la foto guardada de Stock Unlock.
+ const q=typeof priceCache!=='undefined'?priceCache[d.t]:null,live=!!(q&&q.fresh&&q.price>0&&q.mtime>0),pdt=utc(p.time);
+ let px=p.p,ccy=p.ccy,chg=p.chg,pct=p.pct,tag=p.mh?'en directo':'al cierre',when=pdt;
+ if(live){px=q.price;ccy=q.currency||p.ccy;pct=q.dayPct!=null?q.dayPct:p.pct;chg=pct==null?null:px-px/(1+pct/100);when=new Date(q.mtime*1000);tag=Date.now()-when<20*60*1000?'en directo':'al cierre'}
+ const stamp=when?(when.toDateString()===new Date().toDateString()?tf(when):when.toLocaleDateString(LOC,{day:'numeric',month:'short'})+' '+tf(when)):'';
+ const main=`<div class="su-px"><b>${suPrice(px,ccy)}</b>${chg!=null?`<span class="${cls(chg)}">${chg>=0?'+':'−'}${fmt(Math.abs(suCv(chg,ccy)),2)} (${suS(pct,2)})</span>`:''}<small>${tag}${stamp?' · '+stamp:''}</small></div>`;
+ const extOk=p.ext!=null&&p.extPct!=null&&(!live||(pdt&&pdt.getTime()>q.mtime*1000+60000));
+ const ext=extOk?`<div class="su-px su-ext"><b>${suPrice(p.ext,p.ccy)}</b><span class="${cls(p.extPct)}">${suS(p.extPct,3)}</span><small>${p.pre?'pre-mercado':'post-mercado'}${pdt?' · '+tf(pdt):''}</small></div>`:'';
  return `<div class="card su-head">${logo}<div class="su-id"><b>${esc(d.name)}</b><span>${esc(d.t)} · ${tags.map(esc).join(' · ')}</span></div>${main}${ext}<span class="su-sp"></span>${suBadge(d.score)}</div>`;
 }
 /* --- perfil (dos columnas, como la web) --- */
