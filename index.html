@@ -1747,6 +1747,17 @@ async function suEnsureHist(t){
  try{const r=await fetch(DATA_URL+'su/h/'+encodeURIComponent(t)+'.json',{cache:'no-cache'});if(r.ok)h=await r.json()}catch(e){}
  if(!h){const get=async u=>{try{const r=await fetch(YF_PROXY+SU_API+u,{credentials:'omit'});return r.ok?await r.json():null}catch(e){return null}};try{h=suNormHist(t,await suFetchHist(t,get))}catch(e){}}
  if(h&&h.e&&h.e.length>2)SU.hist[t]=h;SU.hs[t]=SU.hist[t]?'ok':'fail';scheduleApp();
+ if(SU.hist[t])suProxy(t);
+}
+// Si el activo es más reciente que su índice de referencia, se alarga «Máx.» hacia atrás con el índice (trazo discontinuo, escalado al primer precio real).
+async function suProxy(t){
+ const H=SU.hist[t],px=typeof HPROXY!=='undefined'&&HPROXY[t];if(!H||!px||H.real0!=null)return;
+ const e0=H.e[0][0],hs=HSTART/86400;if(e0<=hs+40)return;
+ let g;try{g=await yahooRange(px[0],'max')}catch(e){return}
+ const gd=g.times.map(x=>Math.floor(x/86400));let j=-1;for(let i=0;i<gd.length;i++){if(gd[i]<=e0)j=i;else break}
+ if(j<1)return;const k=H.e[0][1]/g.closes[j],pre=[];
+ for(let i=0;i<j;i++)if(gd[i]>=hs&&gd[i]<e0)pre.push([gd[i],+(g.closes[i]*k).toFixed(4)]);
+ if(!pre.length)return;H.real0=e0;H.pname=px[1];H.e=pre.concat(H.e);scheduleApp();
 }
 /* --- gráfico --- */
 const SU_RB=[['1d','1D'],['1m','1M'],['ytd','YTD'],['1y','1A'],['3y','3A'],['5y','5A'],['max','Máx.']];
@@ -1770,14 +1781,15 @@ function suDrawChart(t){
  const fx=x=>{const d=dt(x);return S.intra?d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):span>1500?String(d.getUTCFullYear()):span>240?d.toLocaleDateString('es-ES',{month:'short',year:'2-digit',timeZone:'UTC'}):d.toLocaleDateString('es-ES',{day:'numeric',month:'short',timeZone:'UTC'})};
  let gr='';for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=Y(v);gr+=`<line x1="${pl}" x2="${W-pr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--bd)"/><text x="${pl-8}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mu)">${fy(v)}</text>`}
  for(let k=0;k<=5;k++){const i=Math.round(k*(pts.length-1)/5),x=X(i);gr+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pt}" y2="${Hh-pb}" stroke="var(--bd)" opacity=".6"/><text x="${x.toFixed(1)}" y="${Hh-8}" text-anchor="${k===0?'start':k===5?'end':'middle'}" font-size="11" fill="var(--mu)">${fx(pts[i][0])}</text>`}
- const up=val[val.length-1]>=val[0],col=up?'var(--up)':'var(--dn)',line=val.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+ const up=val[val.length-1]>=val[0],col=up?'var(--up)':'var(--dn)',ln=a=>a.map(([i,v],n)=>(n?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(''),pn=H.real0!=null&&!S.intra?pts.filter(x=>x[0]<H.real0).length:0;
+ const line=ln(val.map((v,i)=>[i,v])),dash=pn>1?ln(val.slice(0,pn+1).map((v,i)=>[i,v])):'',solid=pn>1?ln(val.slice(pn).map((v,i)=>[i+pn,v])):line;
  const E=H.e,e0=E[0][0],e1=E[E.length-1][0],fa=S.intra?0:(S.a-e0)/(e1-e0),fb=S.intra?1:(S.b-e0)/(e1-e0);
  const yrs=[];for(let y=new Date(e0*864e5).getUTCFullYear()+1;y<=new Date(e1*864e5).getUTCFullYear();y+=Math.max(1,Math.ceil((new Date(e1*864e5).getUTCFullYear()-new Date(e0*864e5).getUTCFullYear())/6))){const f=(Date.UTC(y,0,1)/864e5-e0)/(e1-e0);yrs.push(`<span style="left:${(f*100).toFixed(2)}%">${y}</span>`)}
  const chg=(pts[pts.length-1][1]/base-1)*100;
- box.innerHTML=`<div class="su-chbox"><svg id="suChSvg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Gráfico de precio"><defs><linearGradient id="suGrd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity=".22"/><stop offset="1" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity="0"/></linearGradient></defs>${gr}<path d="${line}L${X(pts.length-1).toFixed(1)} ${Hh-pb}L${pl} ${Hh-pb}Z" fill="url(#suGrd)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/><line id="suCx" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="var(--mu)" stroke-dasharray="4 4" visibility="hidden"/><circle id="suCd" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/></svg><div id="suTip" class="su-tip" hidden></div></div>
+ box.innerHTML=`<div class="su-chbox"><svg id="suChSvg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Gráfico de precio"><defs><linearGradient id="suGrd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity=".22"/><stop offset="1" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity="0"/></linearGradient></defs>${gr}<path d="${line}L${X(pts.length-1).toFixed(1)} ${Hh-pb}L${pl} ${Hh-pb}Z" fill="url(#suGrd)"/>${dash?`<path d="${dash}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="1 5" stroke-linecap="round" opacity=".8"/>`:''}<path d="${solid}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/><line id="suCx" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="var(--mu)" stroke-dasharray="4 4" visibility="hidden"/><circle id="suCd" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/></svg><div id="suTip" class="su-tip" hidden></div></div>
  <div class="su-rb">${SU_RB.map(r=>`<button type="button" class="${(g.k===r[0])?'on':''}" data-su="rg" data-k="${r[0]}">${r[1]}</button>`).join('')}<span class="su-chg ${chg>=0?'g':'r'}">${suS(chg,2)}</span>
  <div class="su-sl${S.intra?' off':''}" data-t="${esc(t)}"><i class="su-sb" style="left:${(fa*100).toFixed(2)}%;width:${((fb-fa)*100).toFixed(2)}%"></i><b class="su-sh" data-w="a" style="left:${(fa*100).toFixed(2)}%"></b><b class="su-sh" data-w="b" style="left:${(fb*100).toFixed(2)}%"></b><div class="su-sy">${yrs.join('')}</div></div></div>`;
- SU.cur={t,pts,val,rel,W,pl,pr,X,Y,fy,intra:S.intra,sym:sy};
+ SU.cur={t,pts,val,rel,W,pl,pr,X,Y,fy,intra:S.intra,sym:sy,real0:H.real0,pname:H.pname};
 }
 function suHover(e){
  const c=SU.cur,svg=document.getElementById('suChSvg');if(!c||!svg)return;
@@ -1787,7 +1799,7 @@ function suHover(e){
  const cx=svg.querySelector('#suCx'),cd=svg.querySelector('#suCd'),tip=document.getElementById('suTip');
  cx.setAttribute('x1',px);cx.setAttribute('x2',px);cx.setAttribute('visibility','visible');cd.setAttribute('cx',px);cd.setAttribute('cy',py);cd.setAttribute('visibility','visible');
  const p=c.pts[i],d=c.intra?new Date(p[0]*1000).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):suIso(p[0]);
- tip.innerHTML=`<b>${d}</b><br>${esc(c.t)}: <b>${c.rel?suS(c.val[i],2):suPrice(p[1],SU.hist[c.t].ccy)}</b>`;tip.hidden=false;
+ tip.innerHTML=`<b>${d}</b><br>${esc(c.t)}: <b>${c.rel?suS(c.val[i],2):suPrice(p[1],SU.hist[c.t].ccy)}</b>${!c.intra&&c.real0!=null&&p[0]<c.real0?`<br><small>estimado con ${esc(c.pname)}</small>`:''}`;tip.hidden=false;
  const bw=svg.parentElement.getBoundingClientRect().width,left=px/c.W*r.width;tip.style.left=Math.min(Math.max(left+12,0),bw-150)+'px';tip.style.top=Math.max(0,py/520*r.height-54)+'px';
 }
 function suHoverOff(){const svg=document.getElementById('suChSvg'),tip=document.getElementById('suTip');if(svg){svg.querySelectorAll('#suCx,#suCd').forEach(n=>n.setAttribute('visibility','hidden'))}if(tip)tip.hidden=true}
