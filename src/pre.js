@@ -42,8 +42,10 @@ function cleanName(s){return String(s||'').replace(/[<>&"'`\\]/g,'').replace(/\s
 function makeCustom(o){const t=cleanSym(o.t);if(!t)return null;return {t,n:cleanName(o.n)||t,u:Math.max(0,Number(o.u)||0),costEur:Math.max(0,Number(o.costEur)||0),custom:true,cc:'EUR',quote:t,get cost(){return this.costEur*fxRate()}}}
 function loadCustom(){try{const L=JSON.parse(localStorage.getItem(LS_CUSTOM)||'[]');if(Array.isArray(L))L.forEach(o=>{const a=makeCustom(o||{});if(a&&!D.assets.some(x=>x.t===a.t))D.assets.push(a)})}catch(e){}}
 function saveCustom(){try{localStorage.setItem(LS_CUSTOM,JSON.stringify(D.assets.filter(a=>a.custom).map(a=>({t:a.t,n:a.n,u:a.u,costEur:a.costEur}))))}catch(e){}}
+function realInv(){let r=null;try{r=realPos}catch(e){}return r?D.assets.reduce((s,a)=>s+usdToEur(a.cost||0),0):null}
+function investedEur(){const r=realInv();return r!=null?r:INVESTED_EUR+customCost()+dcaTotal()}
 function customCost(){return D.assets.reduce((s,a)=>s+(a.custom?a.costEur:0),0)}
-function syncInvested(){const el=document.getElementById('investedStart');if(el&&!el.dataset.touched)el.value=((INVESTED_EUR+customCost()+dcaTotal())*fxRate()).toFixed(2);simulate()}
+function syncInvested(){const el=document.getElementById('investedStart');if(el&&!el.dataset.touched)el.value=(investedEur()*fxRate()).toFixed(2);simulate()}
 async function toEURExtra(price,currency){const c=String(currency||'').toUpperCase();if(!/^[A-Z]{3}$/.test(c))return null;try{const m=await yahooChart(c+'EUR=X'),r=Number(m.regularMarketPrice);if(r>0){fxExtra[c]=r;return price*r}}catch(e){}return null}
 function afterAssetsChange(){syncInvested();renderPriceSummary();newsState='idle';loadNews()}
 function confirmAdd(){
@@ -70,7 +72,7 @@ function assetStats(a){
  return {a,q,v,cost,cl,pl:hasCost?v-cost:null,plPct:hasCost?(v-cost)/cost*100:null,day:Number.isFinite(q.dayPct)?q.dayPct:chg(1),week:chg(5),month,trend:month==null?'neutral':month>2?'up':month<-2?'down':'neutral',w:0};
 }
 function allStats(){
- const L=D.assets.map(assetStats),total=L.reduce((s,x)=>s+(x.v||0),0),cash=STATEMENT.cashEur,dca=dcaTotal(),est=total+cash+dcaCash(),inv=INVESTED_EUR+customCost()+dca,pl=est-inv;
+ const L=D.assets.map(assetStats),total=L.reduce((s,x)=>s+(x.v||0),0),cash=STATEMENT.cashEur,dca=dcaTotal(),est=total+cash+dcaCash(),inv=investedEur(),pl=est-inv;
  L.forEach(x=>{x.w=x.v&&total?x.v/total*100:0});
  return {L,total,cash,est,pl,plPct:pl/inv*100};
 }
