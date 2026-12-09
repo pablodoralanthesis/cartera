@@ -25,6 +25,8 @@ jobs:
         env:
           ETORO_API_KEY: ${{ secrets.ETORO_API_KEY }}
           ETORO_USER_KEY: ${{ secrets.ETORO_USER_KEY }}
+      - run: node src/stockunlock.js data
+        continue-on-error: true
       - name: Commit si hay cambios
         run: |
           git add data

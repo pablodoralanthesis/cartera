@@ -73,3 +73,9 @@ Ya no hace falta: `etoro.js` la descarga de la API de eToro dos veces al día (`
 - Las compras del día 2 se calculan en GitHub (`data/dca.json`) y en el navegador; con las posiciones reales de eToro (`data/posiciones.json`) no se suman dos veces.
 - Los datos de `data/` son públicos, como todo el repositorio.
 - Las cotizaciones vienen de Yahoo a través de un proxy CORS. Si dejan de cargar, lo más probable es que el proxy esté caído.
+
+### Fichas estilo Stock Unlock
+
+`su-core.js` (descarga y normaliza api.stockunlock.com), `stockunlock.js` (lo ejecuta el workflow y escribe `data/stockunlock.json`)
+y `su.js` (tabla «Métricas de tus activos» en Cartera y ficha completa en la página de cada activo; para tickers que no están
+en el JSON consulta la API en vivo a través del proxy CORS). Los datos que Stock Unlock bloquea (marcadores 420.69 / 42069) se descartan.
