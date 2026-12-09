@@ -120,7 +120,7 @@ function renderSuPort(){
  const tr=rows.map(d=>{const e=d.k==='etf',x=e?d.etf:d.stock;return `<tr data-go="#/t/${encodeURIComponent(d.t)}" style="cursor:pointer"><td><b>${esc(d.t)}</b><br><span class="muted">${esc(d.name)}</span></td><td>${suBadge(d.score)}</td><td>${suPrice(d.price.p,d.price.ccy)}</td><td class="${(d.price.pct||0)>=0?'g':'r'}">${suS(d.price.pct)}</td>
   <td>${e?(x.ter==null?'—':fmt(x.ter,2)+' % <span class="muted">TER</span>'):(x.divYield?suP(x.divYield)+' <span class="muted">div.</span>':'—')}</td><td>${suF(e?x.pe:x.pe)}</td><td>${suF(x.pb)}</td>
   <td>${e?suBig(x.aum,x.aumCcy):suBig(x.mcapUsd||x.mcap,x.mcapUsd?'USD':x.mcapCcy)}</td><td>${esc((e?x.segment:suSec(x.sector))||'—')}</td></tr>`}).join('');
- host.innerHTML=`<div class="card"><div class="su-ph"><h3>Métricas de tus activos</h3><span class="muted">${rows.length} de ${L.length}${wait?' · cargando '+wait+'…':''}${SU.updated?' · Stock Unlock, '+new Date(SU.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div>
+ host.innerHTML=`<div class="card"${wait?` style="min-height:${L.length*62+130}px"`:''}><div class="su-ph"><h3>Métricas de tus activos</h3><span class="muted">${rows.length} de ${L.length}${wait?' · cargando '+wait+'…':''}${SU.updated?' · Stock Unlock, '+new Date(SU.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div>
  ${rows.length?`<div class="sc"><table class="su-t"><tr>${th}</tr>${tr}</table></div><p class="muted" style="margin:10px 0 0;font-size:12.5px">Pulsa un activo para ver su ficha completa: perfil, puntuación, composición y posiciones principales.</p>`:'<p class="muted">Cargando métricas…</p>'}</div>`;
 }
 /* --- enganches --- */

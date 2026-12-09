@@ -171,8 +171,7 @@ function renderDaily(S){
  if(x.v!=null)why+=` Tienes ${fmt(x.a.u,4)} unidades valoradas en ${eur(x.v)}, el ${pct(x.w)} de tus posiciones`+(x.pl!=null?`, con un resultado de ${sgn(x.pl)}${eur(x.pl)} (${sgn(x.plPct)}${pct(x.plPct)}) sobre el coste de apertura.`:'.');
  const others=byDay.slice(1,4);
  body.innerHTML=`<div class="card stand"><div><div class="lbl gold" style="letter-spacing:0;text-transform:none;font-family:Inter,sans-serif;font-size:15px;margin-bottom:18px">Destacado del día</div><div class="tkx">${t}</div><div class="pcx ${x.day>=0?'g':'r'}">${sgn(x.day)}${pct(x.day)}</div><p class="muted" style="font-size:16px;margin:12px 0 6px">última sesión${x.q.price>0?' · '+fmt(suCv(x.q.price,x.q.currency||'USD'),2)+' $':''}</p><p class="muted" style="font-size:15px;margin:0">${esc(x.a.n)}</p><a class="btn-w" href="#/t/${encodeURIComponent(x.a.t)}">Ver ${t} →</a></div>
- <div><div class="lbl">Por qué destaca</div><p class="why">${why}</p><div class="facts"><b>${n}</b> activos de tu cartera revisados<br><b>${up}</b> suben y <b>${dn}</b> bajan en la última sesión<br><b>${t}</b> destaca<br><span style="font-size:13px">Texto calculado con tus datos y las cotizaciones; no es un análisis ni una recomendación.</span></div></div></div>`
- +(others.length?`<div class="lbl sec-lbl">También destacan</div><div class="hold-grid" style="display:grid">${others.map(o=>tileHTML(o.a)).join('')}</div>`:'');
+ <div><div class="lbl">Por qué destaca</div><p class="why">${why}</p><div class="facts"><b>${n}</b> activos de tu cartera revisados<br><b>${up}</b> suben y <b>${dn}</b> bajan en la última sesión<br><b>${t}</b> destaca<br><span style="font-size:13px">Texto calculado con tus datos y las cotizaciones; no es un análisis ni una recomendación.</span></div></div></div>`;
 }
 function bigChart(cl){
  if(cl.length<2)return '<p class="muted">Sin histórico todavía; actualiza los precios.</p>';
