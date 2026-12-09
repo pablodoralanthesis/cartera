@@ -308,3 +308,7 @@ td,th,.metric b,.su-m b,.tile .tv,.su-score,.su-score small,.help{font-family:In
 body,body *{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
 td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-numeric:tabular-nums}
 .su-t td{font-size:14px}.su-t td:first-child b{font-weight:600}.su-t td:first-child .muted{font-size:12.5px}
+/* Cabecera de la ficha: más aire y barra de pestañas como en Stock Unlock */
+.ahead{margin-bottom:22px}
+.su-tabs{margin:0 0 22px;padding:0 8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow-x:auto}
+.su-tabs button{padding:16px 16px 14px}
