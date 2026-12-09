@@ -65,7 +65,7 @@ function renderDca(){
  const now=new Date(),thisYm=ym2(now),due=new Date(now.getFullYear(),now.getMonth(),DCA_DAY),plan=planUsd()/fxRate(),last=dcaLast(),base=INVESTED_EUR+customCost();
  const e=dcaStore.list.find(x=>x.ym===thisYm),skipped=dcaStore.skip.includes(thisYm),inStatement=thisYm<=STATEMENT.ym;
  let next=due;if(now>=due&&(inStatement||e||skipped))next=new Date(now.getFullYear(),now.getMonth()+1,DCA_DAY);
- const legsHtml=x=>`<details class="dlegs"><summary>${x.legs.length} activos · ${x.usd} $ al cambio ${x.fx}</summary><div class="dleg-grid">${x.legs.map(l=>`<span><b>${esc(l.t)}</b> ${fmt(l.units,6)} u · ${fmt(l.price,2)} ${esc(l.cur)}${l.when!==x.day?' <small>('+l.when.slice(5).split('-').reverse().join('/')+')</small>':''} · ${l.usd} $</span>`).join('')}</div></details>`;
+ const legsHtml=x=>`<details class="dlegs"><summary>${x.legs.length} activos · ${x.usd} $ al cambio ${x.fx}</summary><div class="dleg-grid">${x.legs.map(l=>`<span><b>${esc(l.t)}</b> ${fmt(l.units,6)} u · ${fmt(suCv(l.price,l.cur),2)} $${l.when!==x.day?' <small>('+l.when.slice(5).split('-').reverse().join('/')+')</small>':''} · ${l.usd} $</span>`).join('')}</div></details>`;
  const invRow=x=>`<span>Capital invertido: ${eur(base+dcaTotal()-x.eur)} → <b>${eur(base+dcaTotal())}</b></span>`;
  let status;
  if(inStatement){const st=D.monthlyFlows.find(r=>r[0]===thisYm);status=`<div class="dcaok"><b>✓ ${monthName(thisYm)}: incluida en el extracto eToro del ${STATEMENT.dateEs}</b>${st&&st[1]>0?`<span>${eur(usdToEur(st[1]))} depositados (${fmt(st[1],2)} $)</span>`:''}</div>`}

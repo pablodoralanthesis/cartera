@@ -38,7 +38,7 @@ async function loadHist(t,range){
 let histCur=null;
 const HW=700,HH=220,HP={l:8,r:8,t:12,b:22};
 function histChart(h,cur){
- const c=h.closes,ts=h.times,W=HW,H=HH,p=HP,mn=Math.min(...c),mx=Math.max(...c),r=mx-mn||1,X=i=>p.l+i/(c.length-1)*(W-p.l-p.r),Y=v=>p.t+(1-(v-mn)/r)*(H-p.t-p.b),up=c[c.length-1]>=c[0],col=up?'var(--up)':'var(--dn)',line=c.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' '),pn=h.proxyN||0,pline=pn?c.slice(0,pn+1).map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' '):'',rline=pn?c.slice(pn).map((v,i)=>X(i+pn).toFixed(1)+','+Y(v).toFixed(1)).join(' '):line;
+ const k0=suRate(cur),c=h.closes.map(v=>v*k0);cur='USD';const ts=h.times,W=HW,H=HH,p=HP,mn=Math.min(...c),mx=Math.max(...c),r=mx-mn||1,X=i=>p.l+i/(c.length-1)*(W-p.l-p.r),Y=v=>p.t+(1-(v-mn)/r)*(H-p.t-p.b),up=c[c.length-1]>=c[0],col=up?'var(--up)':'var(--dn)',line=c.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' '),pn=h.proxyN||0,pline=pn?c.slice(0,pn+1).map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' '):'',rline=pn?c.slice(pn).map((v,i)=>X(i+pn).toFixed(1)+','+Y(v).toFixed(1)).join(' '):line;
  const fd=t=>new Date(t*1000).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'2-digit'}),n=Math.min(5,c.length),ticks=[];for(let i=0;i<n;i++)ticks.push(Math.round(i*(c.length-1)/(n-1||1)));
  histCur={c,ts,cur,xs:c.map((v,i)=>X(i)),ys:c.map(v=>Y(v)),col};
  const li=c.length-1;
@@ -61,7 +61,7 @@ function priceCard(x){
  const seg=`<div class="seg hseg" role="group" aria-label="Rango del historial">${HRANGES.map(r=>`<button type="button" data-act="priceRange" data-r="${r[0]}" class="${priceRange===r[0]?'on':''}">${r[1]}</button>`).join('')}</div>`;
  let body;
  if(h){const ch=(h.closes[h.closes.length-1]/h.closes[0]-1)*100,fd=t=>new Date(t*1000).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
-  body=`<div class="hsum"><span><b class="${ch>=0?'g':'r'}">${sgn(ch)}${pct(ch)}</b> del ${fd(h.times[0])} al ${fd(h.times[h.times.length-1])}</span><span class="muted">${h.closes.length} cierres · ${fmt(h.closes[0],2)} → ${fmt(h.closes[h.closes.length-1],2)} ${esc(cur)}</span></div>`+histChart(h,cur)+(h.proxyN?`<p class="muted" style="font-size:12px;margin:2px 0 0">Línea discontinua: antes del ${fd(h.times[h.proxyN])} el ETF no cotizaba; se muestra su índice de referencia (${esc(h.proxyName)}) escalado al primer precio real.</p>`:'')}
+  body=`<div class="hsum"><span><b class="${ch>=0?'g':'r'}">${sgn(ch)}${pct(ch)}</b> del ${fd(h.times[0])} al ${fd(h.times[h.times.length-1])}</span><span class="muted">${h.closes.length} cierres · ${fmt(suCv(h.closes[0],cur),2)} → ${fmt(suCv(h.closes[h.closes.length-1],cur),2)} $</span></div>`+histChart(h,cur)+(h.proxyN?`<p class="muted" style="font-size:12px;margin:2px 0 0">Línea discontinua: antes del ${fd(h.times[h.proxyN])} el ETF no cotizaba; se muestra su índice de referencia (${esc(h.proxyName)}) escalado al primer precio real.</p>`:'')}
  else if(histState[k]==='fail')body=`<p class="muted">No se pudo cargar este rango. <button type="button" class="chip" data-act="histRetry" data-r="${priceRange}">Reintentar</button></p>`;
  else body='<p class="muted" style="margin:14px 0">Cargando historial…</p>';
  return `<div class="card"><div class="card-head" style="margin-bottom:6px"><span class="lbl">Precio · historial</span>${seg}</div>${body}</div>`;

@@ -7,11 +7,15 @@ const suSym=c=>({USD:'$',EUR:'€',GBP:'£',JPY:'¥',CNY:'¥',KRW:'₩',INR:'₹
 const suF=(v,d=2)=>v==null?'—':fmt(v,d);
 const suP=(v,d=2)=>v==null?'—':fmt(v,d)+' %';
 const suS=(v,d=2)=>v==null?'—':(v>=0?'+':'')+fmt(v,d)+' %';
+const SUFX={usd:{EUR:0,GBP:1.27,TWD:0.0305,JPY:0.0066,CHF:1.12,HKD:0.128,CNY:0.138,CAD:0.72,AUD:0.65,KRW:0.00072,INR:0.012,SEK:0.095,DKK:0.15,NOK:0.093}};
+const suRate=c=>{c=String(c||'USD');if(c==='USD'||c==='')return 1;if(c==='GBp'||c==='GBX')return suRate('GBP')/100;if(c==='EUR')return fxRate();const k=fxExtra[c];if(k>0)return k*fxRate();return SUFX.usd[c]||1};
+fetch(DATA_URL+'fx.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.usd){Object.assign(SUFX.usd,j.usd);scheduleApp()}}).catch(()=>{});
+const suCv=(v,c)=>v==null?v:v*suRate(c);
 function suBig(v,c){
- if(v==null)return '—';const a=Math.abs(v);
- return (a>=1e12?fmt(v/1e12,2)+' B':a>=1e9?fmt(v/1e9,2)+' mil M':a>=1e6?fmt(v/1e6,2)+' M':a>=1e3?fmt(v/1e3,1)+' k':fmt(v,2))+(c?' '+suSym(c):'');
+ if(v==null)return '—';if(c)v=suCv(v,c);const a=Math.abs(v);
+ return (a>=1e12?fmt(v/1e12,2)+' B':a>=1e9?fmt(v/1e9,2)+' mil M':a>=1e6?fmt(v/1e6,2)+' M':a>=1e3?fmt(v/1e3,1)+' k':fmt(v,2))+(c?' $':'');
 }
-const suPrice=(v,c)=>v==null?'—':fmt(v,2)+(c?' '+suSym(c):'');
+const suPrice=(v,c)=>v==null?'—':fmt(c?suCv(v,c):v,2)+(c?' $':'');
 const suDate=s=>{if(!s)return '—';const d=new Date(s.length<=5?'2000-'+s:s);return isNaN(d)?esc(s):d.toLocaleDateString('es-ES',s.length<=5?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'})};
 const suBand=s=>s==null?'':s>=4.5?'a':s>=3.5?'b':s>=2.5?'c':s>=1.5?'d':'e';
 const suLab=s=>s==null?'Sin puntuación':s>=4.5?'Muy buena':s>=3.5?'Buena':s>=2.5?'Media':s>=1.5?'Mala':'Muy mala';
@@ -21,12 +25,12 @@ const SUH={
  nav:'Valor liquidativo por participación: lo que valen sus activos divididos entre las participaciones.',
  ter:'Gastos corrientes anuales que cobra el fondo. Cuanto más bajo, mejor: se descuentan de tu rentabilidad cada año.',
  pe:'Precio/Beneficio: cuántos años de beneficios pagas por la acción (o la media de las empresas del ETF).',
- pb:'Precio/Valor contable: cuánto pagas por cada euro de patrimonio de la empresa.',
+ pb:'Precio/Valor contable: cuánto pagas por cada dólar de patrimonio de la empresa.',
  yield:'Dividendos de los últimos 12 meses entre el precio. Los ETF de acumulación reinvierten y muestran 0 %.',
  mcap:'Capitalización: valor total de la empresa en bolsa (precio × acciones).',
  eps:'Beneficio por acción de los últimos 12 meses.',fpe:'PER calculado con el beneficio que esperan los analistas.',
  peg:'PER dividido entre el crecimiento esperado del beneficio. Por debajo de 1 suele considerarse barato respecto al crecimiento.',
- ps:'Precio/Ventas: cuánto pagas por cada euro de ingresos.',pfcf:'Precio/Flujo de caja libre.',
+ ps:'Precio/Ventas: cuánto pagas por cada dólar de ingresos.',pfcf:'Precio/Flujo de caja libre.',
  fcfy:'Flujo de caja libre entre capitalización: el «dividendo potencial» que genera la empresa.',
  ey:'Beneficio por acción entre precio (inverso del PER).',
  payout:'Porcentaje del beneficio que se reparte como dividendo.',fcfpay:'Porcentaje del flujo de caja libre que se reparte como dividendo.',
