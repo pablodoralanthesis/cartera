@@ -1,7 +1,7 @@
 // Descarga de Stock Unlock (api.stockunlock.com, pública y sin clave) para los activos de la cartera.
 // El navegador no puede llamarla directamente (CORS solo admite stockunlock.com), así que la lee el workflow
 // «Datos del panel» y la guarda en data/stockunlock.json: node src/stockunlock.js <carpeta data>
-const fs=require('fs'),path=require('path'),{suFetchAll,suNormalize}=require('./su-core.js');
+const fs=require('fs'),path=require('path'),{suFetchAll,suNormalize,suFetchDetail,suNormDetail}=require('./su-core.js');
 const out=process.argv[2]||'data',rd=f=>{try{return JSON.parse(fs.readFileSync(path.join(out,f),'utf8'))}catch(e){return null}};
 const API='https://api.stockunlock.com/',sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(u){
@@ -17,7 +17,8 @@ async function get(u){
  const tickers=[...new Set([...(pos&&pos.assets||[]).map(a=>a.symbol),...ST.assets.map(a=>a.t)].filter(Boolean))];
  const items={};let ok=0;
  for(const t of tickers){
-  try{const n=suNormalize(t,await suFetchAll(t,get));if(n){items[t]=n;ok++}else{console.error('sin datos:',t);if(prev.items[t])items[t]=prev.items[t]}}
+  try{const R=await suFetchAll(t,get),n=suNormalize(t,R);
+   if(n){items[t]=n;ok++;try{const dt=suNormDetail(t,await suFetchDetail(t,R.k,get,R));if(dt){fs.mkdirSync(path.join(out,'su'),{recursive:true});fs.writeFileSync(path.join(out,'su',t+'.json'),JSON.stringify(dt))}}catch(e){console.error('detalle',t,e.message)}}else{console.error('sin datos:',t);if(prev.items[t])items[t]=prev.items[t]}}
   catch(e){console.error(t,e.message);if(prev.items[t])items[t]=prev.items[t]}
   await sleep(400);
  }

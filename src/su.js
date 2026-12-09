@@ -172,7 +172,9 @@ renderAsset=function(S){
  const t=curAsset,el=document.getElementById('assetBody');if(!t||!el)return;
  const head=el.querySelector('.ahead');if(!head)return;
  suEnsure(t);const d=SU.data[t];
- head.insertAdjacentHTML('afterend',d?suPage(d):suWait(t));
+ head.insertAdjacentHTML('afterend',d?suTabbed(d):suWait(t));
+ const root=el.querySelector('#suRoot');
+ if(root&&(SU.tab[t]||'general')!=='general')for(let n=root.nextElementSibling;n;n=n.nextElementSibling)n.style.display='none';
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-su]');if(!b)return;

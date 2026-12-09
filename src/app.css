@@ -274,3 +274,12 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 .su-src{font-size:12px;margin:0}
 #suPort{margin:0 0 18px}#suPort .card{margin:0}
 .su-t td:first-child{max-width:260px}.su-t td:first-child .muted{display:block;overflow:hidden;text-overflow:ellipsis;max-width:260px;font-size:11.5px}.su-t{font-size:13px}.su-t th,.su-t td{padding:9px 8px}
+.su-tabs{margin:0 0 18px}.su-tabs button[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--ac)}
+.su-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.su-sp{flex:1}.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.su-fin td:first-child,.su-fin th:first-child{white-space:normal;min-width:220px}.su-fin td{font-variant-numeric:tabular-nums}.su-grp td{font-weight:700;background:rgba(99,102,241,.08);color:var(--tx)}.su-b td{font-weight:600}
+.su-pts{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7}.su-pts.g li::marker{color:var(--up)}.su-pts.r li::marker{color:var(--dn)}
+.su-bar{display:grid;grid-template-columns:90px 1fr 56px;gap:10px;align-items:center;font-size:13px;padding:5px 0}.su-bar>div{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}.su-bar i{display:block;height:100%;background:#69728a;border-radius:4px}.su-bar i.sa,.su-bar i.sb{background:var(--up)}.su-bar i.sc{background:#f59e0b}.su-bar i.sd,.su-bar i.se{background:var(--dn)}.su-bar b{text-align:right}
+td .su-bar{grid-template-columns:1fr;padding:0}
+.su-news{display:grid}.su-news a{display:grid;gap:3px;padding:12px 0;border-bottom:1px solid var(--bd);color:inherit;text-decoration:none}.su-news a:hover b{color:var(--ac)}.su-news span{font-size:12px}.su-news small{color:var(--mu);font-size:12.5px;line-height:1.45}
+.su-in{width:90px;margin-left:8px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font:inherit}
+.su-cl{max-width:340px;white-space:normal!important}.su-cl .muted{font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
