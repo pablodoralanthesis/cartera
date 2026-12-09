@@ -79,3 +79,7 @@ Ya no hace falta: `etoro.js` la descarga de la API de eToro dos veces al día (`
 `su-core.js` (descarga y normaliza api.stockunlock.com), `stockunlock.js` (lo ejecuta el workflow y escribe `data/stockunlock.json`)
 y `su.js` (tabla «Métricas de tus activos» en Cartera y ficha completa en la página de cada activo; para tickers que no están
 en el JSON consulta la API en vivo a través del proxy CORS). Los datos que Stock Unlock bloquea (marcadores 420.69 / 42069) se descartan.
+
+La ficha tiene pestañas como Stock Unlock (General, Puntuaciones, Financieros y KPIs, Valoración, Dividendos, Analistas, Insiders,
+Novedades, Previsiones; los ETF solo General, Puntuaciones y Dividendos). Sus datos pesados van en `data/su/<TICKER>.json`
+y se cargan al abrir la pestaña (`su-tabs.js`).

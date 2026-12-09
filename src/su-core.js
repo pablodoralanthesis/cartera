@@ -59,7 +59,7 @@ function suNormalize(t,R){
    fcfYield:suN(r.freeCashFlowYield),earnYield:suN(r.earningsYield),pe5:suN(r.avgPriceToEarnings5yr),dy5:suN(r.avgDividendYield5yr),
    revYoy:suN(r.revenueYoyChange),rev3:suN(r.revenueThreeYearCagr),eps3:suN(r.epsThreeYearCagr),fcf3:suN(r.fcfThreeYearCagr),
    divRate:suN(dv.rate),divYield:suN(dv.yield),payout:suN(dv.payoutRatio),fcfPayout:suN(dv.fcfPayoutRatio),freq:dv.frequency||'',exDiv:dv.exDividendDate||'',payDate:dv.payDate||'',
-   nextEarn:ss.nextEarningsDate||'',shares:suN(ss.dilutedAverageSharesOutstanding),
+   nextEarn:ss.nextEarningsDate||'',lp:suN(ss.currentPrice),shares:suN(ss.dilutedAverageSharesOutstanding),
    hi52:suN(ss.ttmStockPriceHigh),lo52:suN(ss.ttmStockPriceLow),ch1:suN(ss.priceChange1Y),ch3:suN(ss.priceChange3Y),ch5:suN(ss.priceChange5Y),ch10:suN(ss.priceChange10Y),
    employees:suN(cp.totalEmployees),ipo:cp.ipoDate||'',site:cp.companyUrl||'',desc:String(cp.description||'').slice(0,700),
    gm:suLast(M.grossMargin),om:suLast(M.operatingMargin),nm:suLast(M.netMargin),fm:suLast(M.freeCashFlowMargin),roe:suLast(M.returnOnEquity),roic:suLast(M.returnOnInvestedCapital),cr:suLast(M.currentRatio),de:suLast(M.debtToEquityRatio),
@@ -69,4 +69,69 @@ function suNormalize(t,R){
    peers:((R.peers&&R.peers.peers)||[]).slice(0,10).map(x=>[x.ticker,x.name,suN(x.currentPrice),x.currency||'',suN(x.pricePercentChange),suN(x.insightsScore)])}});
  return out;
 }
-if(typeof module!=='undefined')module.exports={suFetchAll,suNormalize};
+
+
+/* ---------- Detalle para las pestañas (financieros, valoración, dividendos, analistas, insiders, novedades, previsiones) ---------- */
+const SU_EP2={
+ div:t=>'stockDetails/getTickerDividendsNoAuth?ticker='+t,edv:t=>'etfDetails/getEtfDividendsNoAuth?etf='+t,
+ ratios:t=>'freeForm/getDailyRatiosNoAuthFreemium?ticker='+t,ins:t=>'stockDetails/getTickerInsiderNoAuth?ticker='+t,
+ news:t=>'stockDetails/getNews?ticker='+t,pr:t=>'stockDetails/getTickerPressReleases?ticker='+t,fil:t=>'stockDetails/getTickerFilings?ticker='+t
+};
+async function suFetchDetail(t,k,get,R0){
+ const e=encodeURIComponent(t);
+ if(k==='etf')return {k,div:await get(SU_EP2.edv(e))};
+ const [div,ratios,ins,news,pr,fil]=await Promise.all([get(SU_EP2.div(e)),get(SU_EP2.ratios(e)),get(SU_EP2.ins(e)),get(SU_EP2.news(e)),get(SU_EP2.pr(e)),get(SU_EP2.fil(e))]);
+ const g=R0||{};
+ return {k,div,ratios,ins,news,pr,fil,ov:g.ov||await get(SU_EP.ov(e)),an:g.an||await get(SU_EP.an(e)),fin:g.fin||await get(SU_EP.fin(e))};
+}
+const SU_CP={8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159};
+const suFix=s=>{s=String(s==null?'':s);if(!/[\u00c2\u00c3]/.test(s))return s;try{return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(s,c=>{const k=c.charCodeAt(0);return SU_CP[k]||k}))}catch(e){return s}};
+const suR=(v,d)=>v==null?null:Number(v.toPrecision(d||7));
+const suSer=(m,key,n)=>{const s=m&&m[key];return s?Object.keys(s).sort().reverse().map(d=>[d,suN(s[d])]).filter(x=>x[1]!=null).slice(0,n).map(x=>[x[0],suR(x[1])]):[]};
+function suFlat(nodes,data,dep,out){nodes.forEach(n=>{const m=data[n.kpi]||{},y=suSer(m,'yearly',5),q=suSer(m,'quarterly',6),t=suSer(m,'ttm',5);
+ if(n.format==='displayOnly'||y.length||q.length||t.length)out.push([n.kpi,n.displayName,dep,n.bold?1:0,n.format,y,q,t]);suFlat(n.nestedKpis||[],data,dep+1,out)})}
+const SU_VAL=['priceToEarnings','priceToEbitda','priceToFreeCashFlow','priceToOperatingCashFlow','priceToOperatingIncome','priceToSales','priceToBook','evToEarnings','evToEbit','evToEbitda','evToFreeCashFlow','evToOperatingCashFlow','evToSales','forwardPe'];
+const SU_AVG5={priceToEarnings:'avgPriceToEarnings5yr',priceToEbitda:'avgPriceToEbitda5yr',priceToFreeCashFlow:'avgPriceToFcf5yr',priceToOperatingCashFlow:'avgPriceToOcf5yr',priceToOperatingIncome:'avgPriceToOi5yr',priceToSales:'avgPriceToSales5yr'};
+const suTrim=a=>{if(a.length<3)return a;const i=a.findIndex(x=>x[1]!==a[0][1]);return i<0?a:a.slice(Math.max(0,i-1))};
+function suNormDiv(D){
+ if(!D||!(D.allDividendPayments||[]).length&&!D.currentDividendData)return null;
+ const c=D.currentDividendData;
+ return {cur:c?{yield:suN(c.yield),rate:suN(c.rate),freq:c.frequency||'',exDiv:c.exDividendDate||'',payDate:c.payDate||'',payout:suN(c.payoutRatio),fcfPayout:suN(c.fcfPayoutRatio),ocfPayout:suN(c.ocfPayoutRatio),ebitdaPayout:suN(c.ebitdaPayoutRatio)}:null,
+  cagr:(D.cagrs||[]).map(x=>[x.years,suR(suN(x.value),5)]).filter(x=>x[1]!=null),
+  pay:(D.allDividendPayments||[]).map(x=>[x.payDate||'',x.exDividendDate||'',suR(suN(x.amount),6),x.currency||'',x.frequencyLabel||'']).slice(-60),
+  dps:suTrim((D.historicalDividendPerShare||[]).map(x=>[x.date,suR(suN(x.value),5)]).filter(x=>x[1]!=null)),
+  yld:suTrim((D.historicalDividendYields||[]).filter((x,i,a)=>i%3===0||i===a.length-1).map(x=>[x.date,suR(suN(x.value),4)]).filter(x=>x[1]!=null))};
+}
+function suNormDetail(t,R){
+ if(!R)return null;const out={t,k:R.k,at:new Date().toISOString(),div:suNormDiv(R.div)};
+ if(R.k==='etf')return out;
+ const F=(R.fin&&R.fin.financials)||{},D=F.data||{},M=F.kpiMetadata||{},fin={ccy:F.reportedCurrency||'',sec:{}};
+ [['incomeStatement','is'],['balanceSheet','bs'],['cashFlow','cf'],['metrics','mt']].forEach(([a,b])=>{const o=[];suFlat(M[a]||[],D[a]||{},0,o);fin.sec[b]=o});
+ out.fin=fin;
+ const RT=R.ratios;
+ if(RT&&RT.seriesByKpi&&RT.dates){
+  const S=RT.seriesByKpi,ref=S.priceToEarnings||S.priceToSales||[],i0=Math.max(0,ref.findIndex(x=>suN(x)!=null)),idx=[];
+  for(let i=i0;i<RT.dates.length;i+=5)idx.push(i);if(idx[idx.length-1]!==RT.dates.length-1)idx.push(RT.dates.length-1);
+  const ser={},avg={};
+  SU_VAL.forEach(k=>{const a=S[k];if(!a)return;const v=idx.map(i=>suR(suN(a[i]),5));if(v.some(x=>x!=null)){ser[k]=v;const w=v.filter(x=>x!=null);avg[k]=suR(w.reduce((x,y)=>x+y,0)/w.length,5)}});
+  const pr=(R.ov&&R.ov.priceRatios)||{};Object.keys(SU_AVG5).forEach(k=>{const v=suN(pr[SU_AVG5[k]]);if(v!=null)avg[k+'5']=suR(v,5)});
+  out.val={dates:idx.map(i=>RT.dates[i]),s:ser,avg};
+ }
+ const an=R.an||{},g=((an.recommendationTrendsGraph||{}).data)||[];
+ const est={};['eps','revenue','netIncome','ebitda','ebit','fcf','ocf','dps','capex','grossIncome'].forEach(k=>{const e=an.estimates&&an.estimates[k];if(!e)return;
+  const a=(e.annual||[]).filter(x=>!x.locked&&suN(x.avg)!=null).map(x=>[x.period.slice(0,4),suR(suN(x.avg)),suR(suN(x.high)),suR(suN(x.low)),x.numberAnalysts||null,suR(suN(x.actual))]);if(a.length)est[k]=a});
+ const epsRow=(fin.sec.is||[]).find(r=>r[0]==='dilutedEps'),epsY=Object.fromEntries(((epsRow&&epsRow[5])||[]).map(x=>[x[0].slice(0,4),x[1]]));
+ if(est.eps)est.eps.forEach(x=>{x[5]=epsY[x[0]]!=null?epsY[x[0]]:null});if(est.dps)est.dps.forEach(x=>{x[5]=null});
+ out.an={ccy:an.reportedCurrency||'',tr:g.slice(-36).map(x=>[x.date,x.numStrongBuys||0,x.numBuys||0,x.numHolds||0,x.numSells||0,x.numStrongSells||0]),
+  gr:(an.gradeChanges||[]).slice(0,30).map(x=>[x.date,x.institution||'',x.actionLabel||'',x.previousGrade||'',x.newGrade||'']),est};
+ const I=R.ins||{},seen=new Set(),hold=[];
+ (I.ownership||[]).slice().sort((a,b)=>(b.shareCount||0)-(a.shareCount||0)).forEach(x=>{const n=x.owner&&x.owner.name;if(!n||seen.has(n)||hold.length>=15)return;seen.add(n);hold.push([suFix(n),x.shareCount||0,x.change||0,suR(suN(x.percentChangeShares),4),x.transactionTypeLabel||'',x.filingDate||''])});
+ out.ins={cur:I.symbolPriceCurrency||'',own:(I.ownershipBreakdown||[]).map(x=>[x.label,suR(suN(x.percentOwned),5),suN(x.marketValue)]),
+  ex:(I.companyExecutives||[]).slice().sort((a,b)=>(b.compensation||0)-(a.compensation||0)).slice(0,12).map(x=>[suFix(String(x.name||'').trim()),suFix(x.position||''),x.compensation||null,x.compensationCurrency||'',x.yearAppointed||'',x.age||null]),
+  hold,tx:(I.transactions||[]).slice(0,40).map(x=>[x.date,suFix((x.officer&&x.officer.name)||''),suFix((x.officer&&x.officer.positionTitle)||''),(x.transactionType&&x.transactionType.label)||'',(x.transactionType&&x.transactionType.isSale)?1:0,x.numShares||null,suN(x.price),suN(x.amount),x.currency||''])};
+ out.up={news:((R.news&&R.news.news)||[]).slice(0,30).map(x=>[x.datetime,suFix(x.title),x.source||'',x.url||'',suFix(String(x.summary||'').slice(0,240))]),
+  pr:(((R.pr&&R.pr.pressRelease)||{}).releases||[]).slice(0,25).map(x=>[x.datetime,suFix(x.title),x.url||'']),
+  fil:(((R.fil&&R.fil.secFilings)||{}).filings||[]).slice(0,25).map(x=>[x.filedDate||x.date||x.datetime||'',x.form||x.type||'',x.url||x.reportUrl||''])};
+ return out;
+}
+if(typeof module!=='undefined')module.exports={suFetchAll,suNormalize,suFetchDetail,suNormDetail};

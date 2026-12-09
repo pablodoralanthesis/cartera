@@ -1,0 +1,176 @@
+/* ===== Pestañas de la ficha (como Stock Unlock): General, Puntuaciones, Financieros, Valoración, Dividendos, Analistas, Insiders, Novedades, Previsiones =====
+   Los datos pesados (data/su/<TICKER>.json) se cargan solo al abrir una pestaña; si el ticker no está, se piden en vivo. */
+SU.tab={};SU.det={};SU.dstate={};SU.fsec='is';SU.fper='y';SU.vkey='priceToEarnings';
+const SU_TABS={stock:[['general','General'],['scores','Puntuaciones'],['fin','Financieros y KPIs'],['val','Valoración'],['div','Dividendos'],['an','Analistas'],['ins','Insiders'],['up','Novedades'],['fc','Previsiones']],etf:[['general','General'],['scores','Puntuaciones'],['div','Dividendos']]};
+const SU_ES={revenue:'Ingresos totales',costOfGoodsSold:'Coste de ventas',grossIncome:'Beneficio bruto',totalOperatingExpense:'Gastos operativos',researchDevelopment:'I+D',sgaExpense:'Ventas, generales y administración',operatingIncome:'Resultado operativo',interestExpense:'Gastos por intereses',netInterestExpense:'Resultado financiero neto',nonRecurringItems:'Partidas no recurrentes',totalOtherIncomeExpenseNet:'Otros ingresos/gastos',pretaxIncome:'Beneficio antes de impuestos',provisionforIncomeTaxes:'Impuesto sobre beneficios',netIncome:'Beneficio neto',adjustedNetIncome:'Beneficio neto ajustado',netIncomeAfterTaxes:'Beneficio tras impuestos',dilutedAverageSharesOutstanding:'Acciones diluidas',dilutedEps:'BPA diluido',dilutedEpsWithoutNri:'BPA sin no recurrentes',ebit:'EBIT',ebitda:'EBITDA',
+ totalAssets:'Activos totales',currentAssets:'Activo corriente',cashOnHand:'Efectivo',shortTermInvestments:'Inversiones a corto plazo',cashShortTermInvestments:'Total caja',accountsReceivables:'Cuentas a cobrar',otherReceivables:'Otras cuentas a cobrar',totalReceivables:'Total a cobrar',inventory:'Existencias',otherCurrentAssets:'Otros activos corrientes',totalNonCurrentAssets:'Activo no corriente',propertyPlantEquipment:'Inmovilizado material',longTermInvestments:'Inversiones a largo plazo',goodwill:'Fondo de comercio',intangiblesAssets:'Intangibles',minorityInterest:'Intereses minoritarios',otherLongTermAssets:'Otros activos a largo plazo',totalLiabilities:'Pasivos totales',currentLiabilities:'Pasivo corriente',currentPortionLongTermDebt:'Parte corriente de deuda LP',shortTermDebt:'Deuda a corto plazo',accruedLiability:'Pasivos acumulados',accountsPayable:'Cuentas a pagar',otherCurrentliabilities:'Otros pasivos corrientes',totalNonCurrentLiabilities:'Pasivo no corriente',longTermDebt:'Deuda a largo plazo',otherLiabilities:'Otros pasivos',bookValue:'Patrimonio neto',retainedEarnings:'Beneficios acumulados',tangibleAssets:'Activos tangibles',totalIntangibleAssets:'Total intangibles',tangibleBookValue:'Patrimonio tangible',liabilitiesShareholdersEquity:'Pasivo + patrimonio',
+ netOperatingCashFlow:'Flujo de caja operativo',netIncomeStartingLine:'Beneficio neto (punto de partida)',stockBasedCompensation:'Remuneración en acciones',depreciationAmortization:'Amortizaciones',deferredTaxesInvestmentTaxCredit:'Impuestos diferidos',changesinWorkingCapital:'Variación del capital circulante',cashInterestPaid:'Intereses pagados',cashTaxesPaid:'Impuestos pagados',otherFundsNonCashItems:'Otras partidas sin caja',netInvestingCashFlow:'Flujo de inversión',capex:'Inversiones (capex)',otherInvestingCashFlowItemsTotal:'Otros flujos de inversión',netCashFinancingActivities:'Flujo de financiación',issuanceReductionDebtNet:'Emisión/reducción de deuda',netCommonStockIssuance:'Emisión/recompra de acciones',dividendsPaid:'Dividendos pagados',changeInCash:'Variación de caja',freeCashFlow:'Flujo de caja libre',ocfExcludingSbc:'Flujo operativo sin remuneración en acciones',fcfExcludingSbc:'FCF sin remuneración en acciones',sbcFcfMargin:'Remuneración en acciones / FCF',
+ margins:'Márgenes',grossMargin:'Margen bruto',sgaMargin:'Margen de gastos generales',operatingMargin:'Margen operativo',ebitdaMargin:'Margen EBITDA',netMargin:'Margen neto',freeCashFlowMargin:'Margen de flujo de caja libre',operatingCashFlowMargin:'Margen de flujo operativo',valuationRatios:'Valoración',marketCap:'Capitalización',enterpriseValue:'Valor de empresa',priceToBook:'Precio / valor contable',priceToTangibleBook:'Precio / contable tangible',priceToSales:'Precio / ventas',priceToGross:'Precio / beneficio bruto',priceToOperatingCashFlow:'Precio / flujo operativo',priceToOperatingCashFlowExcludingSbc:'Precio / flujo operativo sin SBC',priceToOperatingIncome:'Precio / resultado operativo',priceToEbitda:'Precio / EBITDA',priceToEarnings:'PER',priceToFreeCashFlow:'Precio / FCF',priceToFreeCashFlowExcludingSbc:'Precio / FCF sin SBC',management:'Gestión',returnOnAssets:'ROA',returnOnCapitalEmployed:'ROCE',returnOnEquity:'ROE',returnOnInvestedCapital:'ROIC',dividends:'Dividendos',dividendPerShare:'Dividendo por acción',fcfPayoutRatio:'Payout sobre FCF',payoutRatio:'Payout',stockBasedCompensationMargins:'Remuneración en acciones',sbcOcfMargin:'SBC / flujo operativo',sbcRevenueMargin:'SBC / ingresos',fcfExcludingSbcYield:'Rend. FCF sin SBC',ocfExcludingSbcYield:'Rend. flujo operativo sin SBC',perShare:'Por acción',bookValuePerShare:'Valor contable por acción',cashPerShare:'Caja por acción',freeCashFlowPerShare:'FCF por acción',operatingCashFlowPerShare:'Flujo operativo por acción',revenuePerShare:'Ingresos por acción',employeeData:'Empleados',employeeCount:'Nº de empleados',revenuePerEmployee:'Ingresos por empleado',ebitPerEmployee:'EBIT por empleado',netIncomePerEmployee:'Beneficio neto por empleado',operatingCashFlowPerEmployee:'Flujo operativo por empleado',freeCashFlowPerEmployee:'FCF por empleado',financialHealth:'Salud financiera',currentRatio:'Ratio corriente',debtToEbitdaRatio:'Deuda / EBITDA',debtToEquityRatio:'Deuda / capital',interestCoverageRatio:'Cobertura de intereses',netDebt:'Deuda neta',totalDebt:'Deuda total'};
+const SU_VN={priceToEarnings:'PER',priceToEbitda:'P/EBITDA',priceToFreeCashFlow:'P/FCF',priceToOperatingCashFlow:'P/OCF',priceToOperatingIncome:'P/RO',priceToSales:'P/Ventas',priceToBook:'P/B',evToEarnings:'EV/Beneficio',evToEbit:'EV/EBIT',evToEbitda:'EV/EBITDA',evToFreeCashFlow:'EV/FCF',evToOperatingCashFlow:'EV/OCF',evToSales:'EV/Ventas',forwardPe:'PER futuro'};
+const SU_FQ={Quarterly:'Trimestral',Annually:'Anual','Semi-Annually':'Semestral',Monthly:'Mensual',Irregular:'Irregular'};
+const SU_ACT={Init:'Inicia cobertura',Upgrade:'Mejora',Downgrade:'Rebaja',Maintain:'Mantiene',Reiterate:'Reitera',Initiate:'Inicia cobertura'};
+const suYM=s=>s?String(s).slice(0,7):'—';
+const suAgo=ts=>{if(!ts)return '';const h=(Date.now()/1000-ts)/3600;return h<1?'hace minutos':h<24?'hace '+Math.floor(h)+' h':h<48?'ayer':'hace '+Math.floor(h/24)+' d'};
+const suOk=u=>/^https:\/\//.test(u||'')?esc(u):'#';
+const suMsg=t=>`<div class="card"><p class="muted" style="margin:0">${t}</p></div>`;
+const suTbl=(head,rows,cls)=>`<div class="sc"><table class="su-t ${cls||''}"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
+/* --- gráficos --- */
+function suLine(pts,o){
+ o=o||{};const v=pts.map(p=>p[1]).filter(x=>x!=null);if(v.length<2)return '<p class="muted">Sin datos suficientes.</p>';
+ const W=700,H=230,pl=52,pr=10,pt=12,pb=24,all=o.avg!=null?v.concat(o.avg):v;let mn=Math.min(...all),mx=Math.max(...all);if(mn===mx){mn-=1;mx+=1}const pad=(mx-mn)*.06;mn-=pad;mx+=pad;
+ const X=i=>pl+i/(pts.length-1)*(W-pl-pr),Y=x=>pt+(1-(x-mn)/(mx-mn))*(H-pt-pb),f=o.fmt||(x=>fmt(x,2));
+ let g='',d='',pen=false;[0,.5,1].forEach(k=>{const y=pt+k*(H-pt-pb);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mu)">${f(mx-k*(mx-mn))}</text>`});
+ pts.forEach((p,i)=>{if(p[1]==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1);pen=true});
+ [0,Math.floor((pts.length-1)/2),pts.length-1].forEach((i,j)=>{g+=`<text x="${X(i)}" y="${H-6}" text-anchor="${j===0?'start':j===2?'end':'middle'}" font-size="11" fill="var(--mu)">${suYM(pts[i][0])}</text>`});
+ if(o.avg!=null)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(o.avg)}" y2="${Y(o.avg)}" stroke="var(--gold)" stroke-dasharray="5 4"/><text x="${pl+6}" y="${Y(o.avg)-5}" text-anchor="start" font-size="11" fill="var(--gold)">media ${f(o.avg)}</text>`;
+ const dots=pts.map((p,i)=>p[1]==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="5" fill="transparent"><title>${suYM(p[0])}: ${f(p[1])}</title></circle>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" class="su-bars" role="img" aria-label="${esc(o.label||'Serie')}">${g}<path d="${d}" fill="none" stroke="${o.color||'var(--ac)'}" stroke-width="2" stroke-linejoin="round"/>${dots}</svg>`;
+}
+function suCols(items,fm,col){ // [[etiqueta, valor, estimado?]]
+ const v=items.map(x=>x[1]).filter(x=>x!=null);if(!v.length)return '';const W=700,H=210,pl=56,pb=24,pt=14,mx=Math.max(...v,0),mn=Math.min(...v,0),r=(mx-mn)||1,gw=(W-pl)/items.length,bw=Math.min(54,gw*.6),Z=pt+(mx/r)*(H-pt-pb);
+ let g=`<line x1="${pl}" x2="${W}" y1="${Z}" y2="${Z}" stroke="var(--bd)"/>`;
+ items.forEach((x,i)=>{if(x[1]==null)return;const h=Math.abs(x[1])/r*(H-pt-pb),cx=pl+gw*i+gw/2,y=x[1]>=0?Z-h:Z;g+=`<rect x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(1,h)}" rx="4" fill="${x[2]?'var(--ac)':col||'#10b981'}" opacity="${x[2]?.55:1}"><title>${x[0]}: ${fm(x[1])}${x[2]?' (estimado)':''}</title></rect><text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mu)">${x[0]}</text><text x="${cx}" y="${(x[1]>=0?y-4:y+h+11)}" text-anchor="middle" font-size="11" fill="var(--tx)">${fm(x[1])}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" class="su-bars" role="img">${g}</svg>`;
+}
+const SU_RC=['#15803d','#4ade80','#f59e0b','#f97316','#ef4444'],SU_RN=['Compra fuerte','Compra','Mantener','Venta','Venta fuerte'];
+function suStackCols(tr){
+ const W=700,H=200,pl=8,pb=22,gw=(W-pl)/tr.length,bw=Math.max(3,gw*.7),mx=Math.max(...tr.map(r=>r.slice(1).reduce((a,b)=>a+b,0)),1);let g='';
+ tr.forEach((r,i)=>{let y=H-pb;const x=pl+gw*i+(gw-bw)/2;for(let k=1;k<=5;k++){const h=r[k]/mx*(H-pb-8);y-=h;if(h>0)g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${SU_RC[k-1]}"><title>${suYM(r[0])} · ${SU_RN[k-1]}: ${r[k]}</title></rect>`}});
+ [0,Math.floor(tr.length/2),tr.length-1].forEach((i,j)=>{g+=`<text x="${pl+gw*i+gw/2}" y="${H-6}" text-anchor="${j===0?'start':j===2?'end':'middle'}" font-size="11" fill="var(--mu)">${suYM(tr[i][0])}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" class="su-bars" role="img" aria-label="Recomendaciones por mes">${g}</svg><div class="su-leg">${SU_RN.map((n,i)=>`<span><i style="background:${SU_RC[i]}"></i>${n}</span>`).join('')}</div>`;
+}
+/* --- carga del detalle --- */
+async function suEnsureDet(t,k){
+ if(SU.det[t]||SU.dstate[t]==='loading')return;SU.dstate[t]='loading';
+ let d=null;
+ try{const r=await fetch(DATA_URL+'su/'+encodeURIComponent(t)+'.json',{cache:'no-cache'});if(r.ok)d=await r.json()}catch(e){}
+ if(!d){
+  const key='carteraSUD:'+t;try{const c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&Date.now()-c.ts<216e5)d=c.d}catch(e){}
+  if(!d){const get=async u=>{try{const r=await fetch(YF_PROXY+SU_API+u,{credentials:'omit'});return r.ok?await r.json():null}catch(e){return null}};
+   try{d=suNormDetail(t,await suFetchDetail(t,k,get));if(d)try{sessionStorage.setItem(key,JSON.stringify({ts:Date.now(),d}))}catch(e){}}catch(e){}}
+ }
+ if(d)SU.det[t]=d;SU.dstate[t]=d?'ok':'fail';scheduleApp();
+}
+/* --- General (lo que ya había) + barra de pestañas --- */
+function suTabBar(d){const cur=SU.tab[d.t]||'general';return `<div class="tabs su-tabs" role="tablist" aria-label="Secciones de la ficha">${SU_TABS[d.k].map(x=>`<button type="button" role="tab" aria-selected="${cur===x[0]}" class="${cur===x[0]?'on':''}" data-su="tab" data-t="${esc(d.t)}" data-k="${x[0]}">${x[1]}</button>`).join('')}</div>`}
+function suTabbed(d){
+ const tab=SU.tab[d.t]||'general';let body;
+ if(tab==='general')body=suPage(d);
+ else if(tab==='scores')body=suScores(d);
+ else{
+  suEnsureDet(d.t,d.k);const D=SU.det[d.t];
+  body=!D?suMsg(SU.dstate[d.t]==='fail'?'No se pudieron cargar los datos de esta sección.':'Cargando datos…'):({fin:suFin,val:suVal,div:suDiv,an:suAn,ins:suIns,up:suUp,fc:suFc}[tab]||suPage)(d,D);
+ }
+ return `<div id="suRoot">${suTabBar(d)}${tab==='general'?body:`<div class="su-wrap">${body}</div>`}</div>`;
+}
+/* --- Puntuaciones --- */
+function suReading(d){
+ const s=d.stock,ok=[],ko=[],f=suF;
+ if(s.revYoy!=null)(s.revYoy>=15?ok:s.revYoy<0?ko:[]).push(`Ingresos ${s.revYoy>=0?'creciendo':'cayendo'} un ${fmt(Math.abs(s.revYoy),1)} % en 12 meses.`);
+ if(s.eps3!=null&&s.eps3>=15)ok.push(`El beneficio por acción crece un ${fmt(s.eps3,1)} % anual en 3 años.`);
+ if(s.roe!=null)(s.roe>=15?ok:s.roe<5?ko:[]).push(`ROE del ${fmt(s.roe,1)} %.`);
+ if(s.om!=null)(s.om>=20?ok:s.om<5?ko:[]).push(`Margen operativo del ${fmt(s.om,1)} %.`);
+ if(s.de!=null)(s.de<=.6?ok:s.de>=1.5?ko:[]).push(`Deuda sobre capital de ${f(s.de)}.`);
+ if(s.cr!=null)(s.cr>=1.5?ok:s.cr<1?ko:[]).push(`Ratio corriente de ${f(s.cr)}${s.cr<1?': liquidez ajustada a corto plazo':''}.`);
+ if(s.pe!=null&&s.pe5!=null)(s.pe<=s.pe5*.9?ok:s.pe>=s.pe5*1.15?ko:[]).push(`PER de ${f(s.pe,1)} frente a su media de 5 años (${f(s.pe5,1)}).`);
+ if(s.fcfYield!=null&&s.fcfYield<2)ko.push(`Rendimiento de flujo de caja bajo (${fmt(s.fcfYield,1)} %).`);else if(s.fcfYield>=5)ok.push(`Rendimiento de flujo de caja alto (${fmt(s.fcfYield,1)} %).`);
+ if(s.payout!=null&&s.payout>=90)ko.push(`Reparte el ${fmt(s.payout,0)} % de su beneficio: poco margen.`);
+ if(s.an&&s.an.mean&&s.an.cur){const u=(s.an.mean/s.an.cur-1)*100;(u>=15?ok:u<=-5?ko:[]).push(`Objetivo medio de analistas ${u>=0?'un '+fmt(u,0)+' % por encima':'un '+fmt(-u,0)+' % por debajo'} del precio.`)}
+ return {ok,ko};
+}
+function suScores(d){
+ let h=`<div class="su-top">${suScoreCard(d)}`;
+ if(d.k==='stock'){const R=suReading(d);
+  h+=`<div class="card"><div class="su-ph"><h3>Lectura rápida</h3><span class="muted">Cálculo propio con sus métricas</span></div>${R.ok.length?`<div class="lbl g" style="margin-bottom:6px">A favor</div><ul class="su-pts g">${R.ok.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${R.ko.length?`<div class="lbl r" style="margin:12px 0 6px">A vigilar</div><ul class="su-pts r">${R.ko.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${!R.ok.length&&!R.ko.length?'<p class="muted">Sin datos suficientes.</p>':''}</div></div>`;
+  h+=`<p class="muted su-src">Stock Unlock solo da gratis la puntuación global; las subpuntuaciones (valoración, crecimiento, rentabilidad, salud financiera, dividendos, analistas…) las bloquea sin cuenta y no se muestran aquí.</p>`;
+  return `<div class="su-wrap">${h}</div>`;
+ }
+ const H=d.etf.holdings.filter(x=>x[2]!=null&&x[3]!=null),bands=[['Muy buena',4.5,9],['Buena',3.5,4.5],['Media',2.5,3.5],['Mala',1.5,2.5],['Muy mala',0,1.5]],cls=['a','b','c','d','e'],tot=H.reduce((a,x)=>a+x[3],0)||1;
+ h+=`<div class="card"><div class="su-ph"><h3>Calidad de lo que contiene</h3><span class="muted">${fmt(tot,1)} % del ETF con puntuación (top 100)</span></div>${bands.map((b,i)=>{const w=H.filter(x=>x[2]>=b[1]&&x[2]<b[2]).reduce((a,x)=>a+x[3],0)/tot*100;return `<div class="su-bar"><span>${b[0]}</span><div><i class="s${cls[i]}" style="width:${w}%"></i></div><b>${fmt(w,1)} %</b></div>`}).join('')}</div></div>`;
+ h+=`<div class="card"><div class="su-ph"><h3>Peso frente a calidad</h3><span class="muted">Mayores posiciones</span></div>${suTbl(['Empresa','Peso','','Puntuación'],d.etf.holdings.slice(0,15).map(x=>`<tr><td><b>${esc(x[0]||'—')}</b> <span class="muted">${esc(x[1])}</span></td><td>${suP(x[3])}</td><td style="min-width:120px"><div class="su-bar"><div><i style="width:${Math.min(100,(x[3]||0)*8)}%;background:var(--ac)"></i></div></div></td><td>${suBadge(x[2])}</td></tr>`))}</div>`;
+ return `<div class="su-wrap">${h}</div>`;
+}
+/* --- Financieros y KPIs --- */
+const suFv=(f,v,c)=>v==null?'—':f==='currency'?suBig(v*1e6,c):f==='percent'?suP(v,1):Math.abs(v)>=1e5?suBig(v,''):fmt(v,Math.abs(v)<10?2:1);
+function suFin(d,D){
+ const F=D.fin,secs=[['is','Cuenta de resultados'],['bs','Balance'],['cf','Flujo de caja'],['mt','Métricas']],per=[['y','Anual'],['q','Trimestral'],['t','12 meses (TTM)']],pi={y:4,q:5,t:4}[SU.fper],ix={y:5,q:6,t:7}[SU.fper];
+ const rows=F.sec[SU.fsec]||[],dates=[...new Set(rows.flatMap(r=>r[ix].map(x=>x[0])))].sort().reverse().slice(0,pi);
+ const body=rows.map(r=>{
+  const nm=SU_ES[r[0]]||r[1];if(r[4]==='displayOnly')return `<tr class="su-grp"><td colspan="${dates.length+2}">${esc(nm)}</td></tr>`;
+  const m=Object.fromEntries(r[ix]),v0=m[dates[0]],v1=m[dates[1]],ch=v0!=null&&v1!=null&&v1!==0?(r[4]==='percent'?v0-v1:(v0/Math.abs(v1)-1)*100):null;
+  return `<tr class="${r[3]?'su-b':''}"><td style="padding-left:${10+r[2]*14}px">${esc(nm)}</td>${dates.map(x=>`<td>${suFv(r[4],m[x],F.ccy)}</td>`).join('')}<td class="${ch==null?'':ch>=0?'g':'r'}">${ch==null?'—':(r[4]==='percent'?(ch>=0?'+':'')+fmt(ch,1)+' pp':suS(ch,1))}</td></tr>`}).join('');
+ return `<div class="card"><div class="su-ph"><h3>Financieros</h3><span class="muted">Moneda de reporte: ${esc(F.ccy||'—')} · cifras en millones salvo ratios</span></div>
+ <div class="su-chips">${secs.map(s=>`<button type="button" class="chip${SU.fsec===s[0]?' on':''}" data-su="fsec" data-k="${s[0]}">${s[1]}</button>`).join('')}<span class="su-sp"></span>${per.map(s=>`<button type="button" class="chip${SU.fper===s[0]?' on':''}" data-su="fper" data-k="${s[0]}">${s[1]}</button>`).join('')}</div>
+ ${dates.length?`<div class="sc"><table class="su-t su-fin"><tr><th></th>${dates.map(x=>`<th>${suYM(x)}</th>`).join('')}<th>Var.</th></tr>${body}</table></div>`:'<p class="muted">Sin datos para este periodo.</p>'}
+ <p class="muted su-src" style="margin-top:10px">Stock Unlock solo muestra gratis los últimos 4 años / trimestres. Los KPI propios de cada empresa (por segmento o región) no se incluyen.</p></div>`;
+}
+/* --- Valoración --- */
+function suVal(d,D){
+ const V=D.val;if(!V||!Object.keys(V.s).length)return suMsg('No hay histórico de ratios de valoración para este activo.');
+ const k=V.s[SU.vkey]?SU.vkey:Object.keys(V.s)[0],pts=V.dates.map((x,i)=>[x,V.s[k][i]]),f=x=>fmt(x,2);
+ const last=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null};
+ const rows=Object.keys(V.s).map(q=>{const c=last(V.s[q]),a=V.avg[q+'5']!=null?V.avg[q+'5']:V.avg[q],ap=V.avg[q+'5']!=null,df=c!=null&&a?(c/a-1)*100:null;return `<tr><td>${SU_VN[q]||q}</td><td>${suF(c)}</td><td>${suF(a)}${ap?'':' <span class="muted" title="Media del periodo mostrado (~2 años)">*</span>'}</td><td class="${df==null?'':df<=0?'g':'r'}">${df==null?'—':suS(df,1)}</td></tr>`});
+ return `<div class="card"><div class="su-ph"><h3>Ratios de valoración históricos</h3><span class="muted">${suYM(V.dates[0])} → ${suYM(V.dates[V.dates.length-1])}</span></div>
+ <div class="su-chips">${Object.keys(V.s).map(q=>`<button type="button" class="chip${q===k?' on':''}" data-su="vkey" data-k="${q}">${SU_VN[q]||q}</button>`).join('')}</div>
+ ${suLine(pts,{avg:V.avg[k+'5']!=null?V.avg[k+'5']:V.avg[k],fmt:f,label:SU_VN[k]})}</div>
+ <div class="card"><div class="su-ph"><h3>Ratios actuales frente a su media</h3><span class="muted">Verde: por debajo de su media (más barato)</span></div>${suTbl(['Ratio','Actual','Media','Frente a la media'],rows)}<p class="muted su-src" style="margin-top:10px">Media de 5 años cuando Stock Unlock la ofrece; * = media del periodo mostrado (~2 años). Stock Unlock bloquea el histórico más antiguo sin cuenta.</p></div>`;
+}
+/* --- Dividendos --- */
+function suDiv(d,D){
+ const v=D.div;if(!v||!v.cur)return suMsg(d.k==='etf'?'Este ETF no reparte dividendos (acumula): reinvierte el dinero dentro del fondo.':'Este activo no reparte dividendos.');
+ const c=v.cur,cg=y=>{const x=v.cagr.find(z=>z[0]===y);return x?suP(x[1],1):'—'},ccy=(v.pay[v.pay.length-1]||[])[3]||'';
+ const today=new Date().toISOString().slice(0,10);
+ return `<div class="card"><div class="su-ph"><h3>Dividendo actual</h3>${d.k==='stock'&&d.stock.primary&&d.stock.primary!==d.t?`<span class="muted">Datos de ${esc(d.stock.primary)}</span>`:''}</div><div class="su-mg">
+  ${suM('Rentabilidad por dividendo',suP(c.yield),'yield')}${suM('Dividendo por acción (12 m)',c.rate==null?'—':suPrice(c.rate,ccy))}${suM('CAGR 3 años',cg(3))}${suM('CAGR 5 años',cg(5))}${suM('CAGR 10 años',cg(10))}${suM('Frecuencia',esc(SU_FQ[c.freq]||c.freq||'—'))}
+  ${suM('Ex-dividendo',suDate(c.exDiv))}${suM('Fecha de pago',suDate(c.payDate))}${suM('Payout',suP(c.payout),'payout')}${suM('Payout sobre FCF',suP(c.fcfPayout),'fcfpay')}${suM('Payout sobre flujo operativo',suP(c.ocfPayout))}${suM('Payout sobre EBITDA',suP(c.ebitdaPayout))}</div></div>
+ <div class="su-two"><div class="card"><div class="su-ph"><h3>Rentabilidad por dividendo histórica</h3></div>${suLine(v.yld,{fmt:x=>fmt(x,2)+' %',label:'Rentabilidad por dividendo',avg:d.k==='stock'?d.stock.dy5:null})}</div>
+ <div class="card"><div class="su-ph"><h3>Dividendo por acción (acumulado 12 m)</h3></div>${suLine(v.dps,{fmt:x=>fmt(x,2),color:'#10b981',label:'Dividendo por acción'})}</div></div>
+ <div class="card"><div class="su-ph"><h3>Pagos de dividendos</h3><span class="muted">${v.pay.length} más recientes</span></div>${suTbl(['Fecha de pago','Ex-dividendo','Importe','Frecuencia'],v.pay.slice().reverse().slice(0,20).map(p=>`<tr><td>${suDate(p[0])}${p[0]>today?' <span class="su-score sc">próximo</span>':''}</td><td>${suDate(p[1])}</td><td>${p[2]==null?'—':fmt(p[2],4)+' '+esc(p[3])}</td><td>${esc(SU_FQ[p[4]]||p[4]||'—')}</td></tr>`))}</div>`;
+}
+/* --- Analistas --- */
+function suAn(d,D){
+ const A=D.an,s=d.stock,rows=A.gr||[];let h='';
+ h+=`<div class="su-two">${suAnalyst(s,d.price.p)||suMsg('Sin objetivos de analistas.')}<div class="card"><div class="su-ph"><h3>Recomendaciones en el tiempo</h3><span class="muted">Últimos ${A.tr.length} meses</span></div>${A.tr.length?suStackCols(A.tr):'<p class="muted">Sin datos.</p>'}</div></div>`;
+ if(rows.length)h+=`<div class="card"><div class="su-ph"><h3>Cambios de recomendación</h3></div>${suTbl(['Fecha','Entidad','Acción','Antes','Ahora'],rows.map(r=>`<tr><td>${suDate(r[0])}</td><td>${esc(r[1])}</td><td>${esc(SU_ACT[r[2]]||r[2])}</td><td>${esc(r[3]||'—')}</td><td><b>${esc(r[4])}</b></td></tr>`))}</div>`;
+ return h;
+}
+/* --- Insiders --- */
+function suIns(d,D){
+ const I=D.ins;let h='';const c=I.cur;
+ h+=`<div class="su-two"><div class="card"><div class="su-ph"><h3>Quién posee la empresa</h3></div>${I.own.length?suTbl(['Tipo','% del capital','Valor de mercado'],I.own.map(o=>`<tr><td>${esc({Insider:'Insiders',Institutional:'Instituciones','Common & Other':'Resto'}[o[0]]||o[0])}</td><td>${suP(o[1])}</td><td>${suBig(o[2],c)}</td></tr>`)):'<p class="muted">Sin datos.</p>'}</div>
+ <div class="card"><div class="su-ph"><h3>Operaciones de insiders</h3><span class="muted">${I.tx.length} más recientes</span></div>${I.tx.length?suTbl(['Fecha','Quién','Operación','Acciones','Precio','Importe'],I.tx.map(t=>`<tr><td>${suDate(t[0])}</td><td class="su-cl">${esc(t[1])}<br><span class="muted">${esc(t[2])}</span></td><td class="${t[4]?'r':'g'}">${esc({Buy:'Compra',Sell:'Venta',Grant:'Concesión'}[t[3]]||t[3])}</td><td>${t[5]==null?'—':fmt(t[5],0)}</td><td>${t[6]==null?'—':suPrice(t[6],t[8])}</td><td>${t[7]==null?'—':suBig(t[7],t[8])}</td></tr>`)):'<p class="muted">No hay operaciones de insiders registradas.</p>'}</div>`;
+ if(I.hold.length)h+=`<div class="card"><div class="su-ph"><h3>Mayores accionistas</h3></div>${suTbl(['Accionista','Acciones','Último movimiento','Fecha'],I.hold.map(x=>`<tr><td>${esc(x[0])}</td><td>${fmt(x[1],0)}</td><td class="${x[2]>0?'g':x[2]<0?'r':''}">${x[2]?(x[2]>0?'+':'')+fmt(x[2],0)+(x[3]!=null?' ('+suS(x[3],1)+')':''):esc({Hold:'Sin cambios'}[x[4]]||x[4]||'—')}</td><td>${suDate(x[5])}</td></tr>`))}</div>`;
+ if(I.ex.length)h+=`<div class="card"><div class="su-ph"><h3>Directivos y remuneración</h3></div>${suTbl(['Nombre','Cargo','Remuneración','Desde'],I.ex.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td>${x[2]?suBig(x[2],x[3]):'—'}</td><td>${esc(x[4]||'—')}</td></tr>`))}</div>`;
+ return h;
+}
+/* --- Novedades --- */
+function suUp(d,D){
+ const U=D.up;
+ const news=U.news.length?`<div class="su-news">${U.news.map(n=>`<a href="${suOk(n[3])}" target="_blank" rel="noopener noreferrer"><span class="muted">${esc(n[2])} · ${suAgo(n[0])}</span><b>${esc(n[1])}</b>${n[4]?`<small>${esc(n[4])}</small>`:''}</a>`).join('')}</div>`:'<p class="muted">Sin noticias.</p>';
+ return `<div class="su-two"><div class="card"><div class="su-ph"><h3>Noticias</h3><span class="muted">${U.news.length}</span></div>${news}</div>
+ <div style="display:grid;gap:16px;align-content:start"><div class="card"><div class="su-ph"><h3>Comunicados de prensa</h3><span class="muted">${U.pr.length}</span></div>${U.pr.length?`<div class="su-news">${U.pr.map(n=>`<a href="${suOk(n[2])}" target="_blank" rel="noopener noreferrer"><span class="muted">${suDate(new Date(n[0]*1000).toISOString().slice(0,10))}</span><b>${esc(n[1])}</b></a>`).join('')}</div>`:'<p class="muted">Sin comunicados.</p>'}</div>
+ <div class="card"><div class="su-ph"><h3>Registros oficiales (SEC)</h3></div>${U.fil.length?`<div class="su-news">${U.fil.map(n=>`<a href="${suOk(n[2])}" target="_blank" rel="noopener noreferrer"><span class="muted">${suDate(n[0])}</span><b>${esc(n[1])}</b></a>`).join('')}</div>`:'<p class="muted">No hay registros de la SEC para este valor.</p>'}</div></div></div>`;
+}
+/* --- Previsiones --- */
+function suFc(d,D){
+ const A=D.an,E=A.est,s=d.stock,ccy=A.ccy||s.repCcy;if(!E||!Object.keys(E).length)return suMsg('No hay previsiones de analistas para este activo.');
+ const NM={eps:'BPA',revenue:'Ingresos',netIncome:'Beneficio neto',ebitda:'EBITDA',fcf:'Flujo de caja libre',dps:'Dividendo por acción'},big=k=>k==='eps'||k==='dps'?x=>fmt(x,2):x=>suBig(x,'');
+ const yrs=[...new Set(Object.values(E).flatMap(a=>a.map(x=>x[0])))].sort(),now=String(new Date().getFullYear());
+ const row=k=>{const m=Object.fromEntries((E[k]||[]).map(x=>[x[0],x]));return `<tr><td><b>${NM[k]}</b></td>${yrs.map(y=>{const x=m[y];if(!x)return '<td>—</td>';const real=x[5]!=null&&y<now,fut=y>=now;return `<td>${big(k)(real?x[5]:x[1])}${!fut?'':' <span class="muted" title="Estimación media de analistas">e</span>'}${fut&&x[2]!=null?`<br><small class="muted">${big(k)(x[3])} – ${big(k)(x[2])}</small>`:''}</td>`}).join('')}</tr>`};
+ const eps=(E.eps||[]).map(x=>[x[0],x[5]!=null&&x[0]<now?x[5]:x[1],x[0]>=now]);
+ const e1=(E.eps||[]).filter(x=>x[0]>=now).map(x=>x),pe0=s.pe5||s.pe||15,lp=s.lp;
+ return `<div class="su-two"><div class="card"><div class="su-ph"><h3>BPA: real y previsto</h3><span class="muted">${esc(ccy)} por acción</span></div>${suCols(eps,x=>fmt(x,2))}<p class="muted su-src">Barras tenues = estimación media de analistas.</p></div>
+ <div class="card"><div class="su-ph"><h3>Claves</h3></div><div class="su-mg one">${suM('PER actual',suF(s.pe),'pe')}${suM('PER futuro',suF(s.fpe),'fpe')}${suM('PER medio 5 años',suF(s.pe5))}${suM('Rend. beneficios',suP(s.earnYield),'ey')}${suM('CAGR BPA 3 años',suP(s.eps3))}${suM('Rentab. dividendo',suP(s.divYield))}${suM('Rentab. dividendo media 5 años',suP(s.dy5))}</div></div></div>
+ <div class="card"><div class="su-ph"><h3>Estimaciones de analistas</h3><span class="muted">${esc(ccy)} · «e» = estimación (media, con rango mín–máx)</span></div>${suTbl([''].concat(yrs),Object.keys(NM).filter(k=>E[k]).map(row))}</div>
+ ${e1.length&&lp?`<div class="card" id="suPeBox"><div class="su-ph"><h3>¿Qué precio saldría con tu PER?</h3><span class="muted">Precio local ${suPrice(lp,s.mcapCcy||ccy)}</span></div>
+ <label class="muted">PER objetivo <input type="number" step="0.5" min="1" value="${fmt(pe0,1).replace(',','.')}" data-su="pe" class="su-in"></label>
+ ${suTbl(['Año','BPA estimado','Precio implícito','Frente al precio actual'],e1.map(x=>`<tr data-eps="${x[1]}" data-lp="${lp}"><td>${x[0]}</td><td>${fmt(x[1],2)}</td><td class="su-pi"></td><td class="su-pu"></td></tr>`))}</div>`:''}`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-su]');if(!b)return;const a=b.dataset.su;
+ if(a==='tab'){SU.tab[b.dataset.t]=b.dataset.k;scheduleApp()}
+ else if(a==='fsec'){SU.fsec=b.dataset.k;scheduleApp()}else if(a==='fper'){SU.fper=b.dataset.k;scheduleApp()}else if(a==='vkey'){SU.vkey=b.dataset.k;scheduleApp()}
+});
+function suPeCalc(){document.querySelectorAll('#suPeBox tr[data-eps]').forEach(tr=>{const i=document.querySelector('#suPeBox input[data-su="pe"]'),pe=Number(i&&i.value),eps=Number(tr.dataset.eps),lp=Number(tr.dataset.lp);if(!(pe>0)){tr.querySelector('.su-pi').textContent='—';tr.querySelector('.su-pu').textContent='—';return}const p=pe*eps,u=(p/lp-1)*100;tr.querySelector('.su-pi').textContent=fmt(p,2);const c=tr.querySelector('.su-pu');c.textContent=(u>=0?'+':'')+fmt(u,1)+' %';c.className='su-pu '+(u>=0?'g':'r')})}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-su="pe"]'))suPeCalc()});
+const _renderAssetTabs=renderAsset;renderAsset=function(S){_renderAssetTabs(S);suPeCalc()};
