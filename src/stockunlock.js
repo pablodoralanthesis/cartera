@@ -1,0 +1,27 @@
+// Descarga de Stock Unlock (api.stockunlock.com, pública y sin clave) para los activos de la cartera.
+// El navegador no puede llamarla directamente (CORS solo admite stockunlock.com), así que la lee el workflow
+// «Datos del panel» y la guarda en data/stockunlock.json: node src/stockunlock.js <carpeta data>
+const fs=require('fs'),path=require('path'),{suFetchAll,suNormalize}=require('./su-core.js');
+const out=process.argv[2]||'data',rd=f=>{try{return JSON.parse(fs.readFileSync(path.join(out,f),'utf8'))}catch(e){return null}};
+const API='https://api.stockunlock.com/',sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function get(u){
+ for(let i=0;i<3;i++){
+  try{const r=await fetch(API+u,{headers:{'user-agent':'Mozilla/5.0','accept':'application/json'}});if(r.ok)return await r.json();if(r.status>=400&&r.status<500)return null}catch(e){}
+  await sleep(1500*(i+1));
+ }
+ return null;
+}
+(async()=>{
+ const ST=JSON.parse(fs.readFileSync(path.join(__dirname,'statement.json'),'utf8'));
+ const pos=rd('posiciones.json'),prev=rd('stockunlock.json')||{items:{}};
+ const tickers=[...new Set([...(pos&&pos.assets||[]).map(a=>a.symbol),...ST.assets.map(a=>a.t)].filter(Boolean))];
+ const items={};let ok=0;
+ for(const t of tickers){
+  try{const n=suNormalize(t,await suFetchAll(t,get));if(n){items[t]=n;ok++}else{console.error('sin datos:',t);if(prev.items[t])items[t]=prev.items[t]}}
+  catch(e){console.error(t,e.message);if(prev.items[t])items[t]=prev.items[t]}
+  await sleep(400);
+ }
+ if(!ok){console.error('Stock Unlock no respondió; se conserva el archivo anterior.');return}
+ fs.writeFileSync(path.join(out,'stockunlock.json'),JSON.stringify({updated:new Date().toISOString(),items}));
+ console.log('stockunlock.json:',ok+'/'+tickers.length,'activos');
+})();
