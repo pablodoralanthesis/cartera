@@ -312,3 +312,11 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .ahead{margin-bottom:22px}
 .su-tabs{margin:0 0 22px;padding:0 8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow-x:auto}
 .su-tabs button{padding:16px 16px 14px}
+/* Pestaña Dividendos (como Stock Unlock) */
+.su-dl{margin-top:6px}.su-dr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px solid var(--bd);font-size:14px}
+.su-dr:nth-child(odd){background:rgba(99,102,241,.06)}.su-dr span{color:var(--mu)}.su-dr b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.su-dr i{font-style:normal;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#ffffff1f;font-size:10px;margin-left:4px;cursor:help}
+.su-dtop{align-items:stretch}.su-dtop .su-bars{height:auto}
+.su-ph .su-rr{margin:0;margin-left:auto}.su-rr>button.on{background:#ffffff14;color:var(--tx)}
+.su-retleg{margin-top:10px;gap:10px 20px}.su-retleg b{color:var(--tx);font-variant-numeric:tabular-nums}
+.su-scroll{max-height:460px;overflow:auto}
