@@ -130,7 +130,7 @@ function suDiv(d,D){
 /* --- Analistas --- */
 function suAn(d,D){
  const A=D.an,s=d.stock,rows=A.gr||[];let h='';
- h+=`<div class="su-two">${suAnalyst(s,d.price.p)||suMsg('Sin objetivos de analistas.')}<div class="card"><div class="su-ph"><h3>Recomendaciones en el tiempo</h3><span class="muted">Últimos ${A.tr.length} meses</span></div>${A.tr.length?suStackCols(A.tr):'<p class="muted">Sin datos.</p>'}</div></div>`;
+ h+=`<div class="su-two">${suAnalyst(s,suCurPx(d))||suMsg('Sin objetivos de analistas.')}<div class="card"><div class="su-ph"><h3>Recomendaciones en el tiempo</h3><span class="muted">Últimos ${A.tr.length} meses</span></div>${A.tr.length?suStackCols(A.tr):'<p class="muted">Sin datos.</p>'}</div></div>`;
  if(rows.length)h+=`<div class="card"><div class="su-ph"><h3>Cambios de recomendación</h3></div>${suTbl(['Fecha','Entidad','Acción','Antes','Ahora'],rows.map(r=>`<tr><td>${suDate(r[0])}</td><td>${esc(r[1])}</td><td>${esc(SU_ACT[r[2]]||r[2])}</td><td>${esc(r[3]||'—')}</td><td><b>${esc(r[4])}</b></td></tr>`))}</div>`;
  return h;
 }
