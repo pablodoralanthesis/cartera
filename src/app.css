@@ -379,3 +379,8 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .dash-r1>.card:first-child .briefrow small{font-size:10.5px}
 .dash-r1>.card:first-child .lbl-row .lbl{font-size:15px}
 .dash-r1>.card:first-child .lbl-row .more{font-size:12.5px}
+.gsearch{margin:0 0 18px}
+.topsearch{display:flex;align-items:center;gap:12px;width:100%;max-width:420px;padding:11px 14px;background:var(--card);border:1px solid var(--bd);border-radius:14px;color:var(--mu);font:500 14.5px inherit;font-family:inherit;cursor:pointer;text-align:left;transition:border-color .2s,color .2s}
+.topsearch .ico{color:var(--bl);flex:none}.topsearch span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topsearch kbd{font:600 11px "JetBrains Mono",monospace;padding:3px 7px;border:1px solid var(--bd);border-radius:6px;color:var(--mu)}
+.topsearch:hover{border-color:color-mix(in srgb,var(--bl) 55%,var(--bd));color:var(--tx)}
