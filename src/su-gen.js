@@ -32,9 +32,33 @@ function suEff(t,H){
 function suLiveQ(d){const q=typeof priceCache!=='undefined'?priceCache[d.t]:null;return q&&q.fresh&&q.price>0&&q.mtime>0?q:null}
 function suCurPx(d){const q=suLiveQ(d),p=d.price;if(!q||!p||!(p.p>0))return p?p.p:null;const r=suRate(q.currency||p.ccy)/suRate(p.ccy),v=q.price*r;return r>0&&Math.abs(v/p.p-1)<=.25?v:p.p}
 function suCurPct(d){const q=suLiveQ(d);return q&&q.dayPct!=null?q.dayPct:d.price.pct}
+const SUD1={};
+function suD1Load(t,H){
+ const old=SUD1[t]&&SUD1[t].pts;SUD1[t]={s:'loading',pts:old,at:Date.now()};
+ (async()=>{try{
+  const sym=typeof YF!=='undefined'&&YF[t]||t,r=await fetch(YF_PROXY+'https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=1d&interval=5m',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),res=j.chart.result[0],ts=res.timestamp,cl=res.indicators.quote[0].close,rate=suRate(res.meta.currency||H.ccy)/suRate(H.ccy),pts=[];
+  if(!(rate>0))throw new Error('divisa');ts.forEach((x,i)=>{const v=Number(cl[i]);if(v>0)pts.push([x,v*rate])});
+  if(pts.length<3)throw new Error('pocos puntos');SUD1[t]={s:'ok',pts,at:Date.now()};
+ }catch(e){SUD1[t]={s:'fail',pts:old,at:Date.now()}}
+ if(typeof curView!=='undefined'&&curView==='asset')scheduleApp();})();
+}
 function suSeriesFor(t){
  const H=SU.hist[t],g=SU.rg[t]||(SU.rg[t]={k:'1y',m:'p'}),E=suEff(t,H),last=E[E.length-1][0];
- if(g.k==='1d'&&H.d1.length>2)return {pts:H.d1,intra:true,a:E[0][0],b:last};
+ if(g.k==='1d'){
+  // 1 día: sesión intradía de Yahoo (la misma del precio de la cabecera). Si aún no ha llegado o falla, la foto de Stock Unlock más el último precio.
+  const d=SUD1[t];if(!d||(d.s!=='loading'&&Date.now()-d.at>6e5))suD1Load(t,H);
+  if(SUD1[t]&&SUD1[t].pts){
+   let pts=SUD1[t].pts.slice();const q=typeof priceCache!=='undefined'?priceCache[t]:null,l=pts[pts.length-1];
+   if(q&&q.fresh&&q.price>0&&q.mtime>=l[0]&&H.ccy){const v=q.price*suRate(q.currency||H.ccy)/suRate(H.ccy);if(Math.abs(v/l[1]-1)<=.05){if(q.mtime-l[0]<600)pts[pts.length-1]=[l[0],v];else pts.push([q.mtime,v])}}
+   return {pts,intra:true,a:E[0][0],b:last};
+  }
+ }
+ if(g.k==='1d'&&H.d1.length>2){
+  let pts=H.d1;const q=typeof priceCache!=='undefined'?priceCache[t]:null,l=pts[pts.length-1];
+  if(q&&q.fresh&&q.price>0&&q.mtime>l[0]&&q.mtime-l[0]<18*3600&&H.ccy){const r=suRate(q.currency||H.ccy)/suRate(H.ccy),v=q.price*r;if(r>0&&Math.abs(v/l[1]-1)<=.25)pts=pts.concat([[q.mtime,v]])}
+  return {pts,intra:true,a:E[0][0],b:last};
+ }
  let a=E[0][0],b=last;
  if(g.k==='custom'){a=g.a;b=g.b}else if(g.k==='ytd')a=Math.floor(Date.UTC(new Date().getUTCFullYear(),0,1)/864e5);else if(g.k!=='max')a=last-({'1m':30,'1y':365,'3y':1095,'5y':1826}[g.k]||365);
  let pts=E.filter(x=>x[0]>=a&&x[0]<=b);if(pts.length<2)pts=E.slice(-2);
