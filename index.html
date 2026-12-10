@@ -428,6 +428,26 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .status .pbar i,#status .pbar i{background:var(--bl)}
 .done .dot{border-color:var(--bl);color:var(--bl)}
 .card>.lbl-row .more,.card>.lbl-row>:not(.lbl):not(:first-child){color:var(--bl)}
+/* Subrayado de sección en azul + pulido del Panel */
+.tabs button.on,.tabs button[aria-selected="true"]{border-bottom-color:var(--bl)!important;color:var(--tx)}
+.su-tabs button.on,.su-tabs .on,.su-tabs [aria-selected="true"]{border-bottom-color:var(--bl)!important}
+.tabs button:hover{color:var(--tx)}
+.dash .card{border-radius:20px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -18px rgba(0,0,0,.55);transition:border-color .2s,transform .2s,box-shadow .2s;position:relative;overflow:hidden}
+.dash .card::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--bl),transparent 70%);opacity:.55}
+.dash .card:hover{border-color:color-mix(in srgb,var(--bl) 45%,var(--bd));box-shadow:0 14px 34px -18px rgba(0,0,0,.65)}
+.dash .card:hover::before{opacity:1}
+.dash .brief{font-size:19px}
+.news a{padding:13px 10px;margin:0 -10px;border-radius:12px;transition:background .15s}
+.news a:hover{background:color-mix(in srgb,var(--bl) 8%,transparent)}
+.news a:hover .ti{text-decoration:none;color:var(--bl)}
+.prow{padding:9px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:12px;transition:background .15s}
+.prow:hover{background:color-mix(in srgb,var(--bl) 8%,transparent)}
+.moodrow{padding:4px 6px;margin:0 -6px;border-radius:8px}
+.moodrow:hover{background:color-mix(in srgb,var(--bl) 8%,transparent)}
+.moodbar{height:7px;border-radius:5px}
+.sq i{border-radius:5px}
+.steps span{border-radius:999px}
+.pbar{border-radius:999px;overflow:hidden}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
 </head><body>
