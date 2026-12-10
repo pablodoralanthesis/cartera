@@ -25,6 +25,7 @@ const dateRules=s=>{let m;const M='('+Object.keys(MES).join('|')+')',W='('+Objec
 const head=(h)=>{const k=nk(h);return D[k]!=null?D[k]:null};
 const rules=[
  [/^(\S+) (con reinversión \(DRIP\)|retorno total|solo precio)(:?)(.*)$/,m=>m[1]+' '+({'con reinversión (DRIP)':'DRIP','retorno total':'total return','solo precio':'price only'})[m[2]]+m[3]+m[4]],
+ [/^Dividendos (\d+)\/(\d+) · (.+)$/,m=>'Dividends '+m[1]+'/'+m[2]+' · '+m[3]],[/^hace (\d+) (h|d|min) · (.+)$/,m=>m[1]+' '+m[2]+' ago · '+m[3]],[/^hace minutos · (.+)$/,m=>'minutes ago · '+m[1]],[/^ayer · (.+)$/,m=>'yesterday · '+m[1]],
  [/^Ver noticias de (.+)$/,m=>'News for '+m[1]],[/^Resaltar (.+)$/,m=>'Highlight '+m[1]],[/^Ver (.+) en Yahoo Finance$/,m=>'View '+m[1]+' on Yahoo Finance'],
  [/^Añadir (.+)$/,m=>'Add '+m[1]],[/^Sobre (.+)$/,m=>'About '+m[1]],[/^Datos de (.+)$/,m=>'Data from '+m[1]],[/^Quitar (.+)$/,m=>'Remove '+m[1]],
  [/^(.+?): (\d[^]*)$/,m=>{const h=head(m[1]);return h?h+': '+fin(m[2],1):null}],
