@@ -50,7 +50,7 @@ function suYearTotals(v,ccyTo){
  return Object.keys(m).sort().map(y=>[y,+m[y].toFixed(4)]);
 }
 suDiv=function(d,D){
- const v=D.div;if(!v||!v.cur)return suMsg(d.k==='etf'?'Este ETF no reparte dividendos (acumula): reinvierte el dinero dentro del fondo.':'Este activo no reparte dividendos.');
+ const v=D.div;if(!v||!v.cur)return suNoDiv(d,d.k==='etf'?'No se han encontrado pagos de dividendos para este ETF (acumula: reinvierte dentro del fondo).':'');
  const t=d.t;suEnsureHist(t);suSpy();
  const c=v.cur,cg=y=>{const x=v.cagr.find(z=>z[0]===y);return x?suP(x[1],1):'—'},ccy=(v.pay[v.pay.length-1]||[])[3]||'',today=new Date().toISOString().slice(0,10),k=SU.rr[t]||'5y';
  const cur=`<div class="card su-dcur"><div class="su-ph"><h3>Datos de dividendo actuales</h3>${d.k==='stock'&&d.stock.primary&&d.stock.primary!==d.t?`<span class="muted">Datos de ${esc(d.stock.primary)}</span>`:''}</div>${suDl([

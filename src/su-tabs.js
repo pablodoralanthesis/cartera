@@ -12,6 +12,8 @@ const SU_ACT={Init:'Inicia cobertura',Upgrade:'Mejora',Downgrade:'Rebaja',Mainta
 const suYM=s=>s?String(s).slice(0,7):'—';
 const suAgo=ts=>{if(!ts)return '';const h=(Date.now()/1000-ts)/3600;return h<1?'hace minutos':h<24?'hace '+Math.floor(h)+' h':h<48?'ayer':'hace '+Math.floor(h/24)+' d'};
 const suOk=u=>/^https:\/\//.test(u||'')?esc(u):'#';
+const suNoDiv=(d,why)=>{const e=d.k==='etf',w=e?'este ETF':'esta acción';
+ return `<div class="su-banner">${why||'No se han encontrado pagos de dividendos para '+w+'.'}</div>`+['Datos de dividendo actuales','Rentabilidad por dividendo histórica','Dividendos pagados por año','Retornos totales y con reinversión (DRIP)','Pagos de dividendos'].map(h=>`<div class="card"><div class="su-ph"><h3>${h}</h3></div><p class="muted" style="margin:0">Sin datos suficientes.</p></div>`).join('')};
 const suMsg=t=>`<div class="card"><p class="muted" style="margin:0">${t}</p></div>`;
 const suTbl=(head,rows,cls)=>`<div class="sc"><table class="su-t ${cls||''}"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
 /* --- gráficos --- */
@@ -117,7 +119,7 @@ function suVal(d,D){
 }
 /* --- Dividendos --- */
 function suDiv(d,D){
- const v=D.div;if(!v||!v.cur)return suMsg(d.k==='etf'?'Este ETF no reparte dividendos (acumula): reinvierte el dinero dentro del fondo.':'Este activo no reparte dividendos.');
+ const v=D.div;if(!v||!v.cur)return suNoDiv(d,d.k==='etf'?'No se han encontrado pagos de dividendos para este ETF (acumula: reinvierte dentro del fondo).':'');
  const c=v.cur,cg=y=>{const x=v.cagr.find(z=>z[0]===y);return x?suP(x[1],1):'—'},ccy=(v.pay[v.pay.length-1]||[])[3]||'';
  const today=new Date().toISOString().slice(0,10);
  return `<div class="card"><div class="su-ph"><h3>Dividendo actual</h3>${d.k==='stock'&&d.stock.primary&&d.stock.primary!==d.t?`<span class="muted">Datos de ${esc(d.stock.primary)}</span>`:''}</div><div class="su-mg">
