@@ -119,7 +119,7 @@ function suVal(d,D){
 }
 /* --- Dividendos --- */
 function suDiv(d,D){
- const v=D.div;if(!v||!v.cur)return suNoDiv(d,d.k==='etf'?'No se han encontrado pagos de dividendos para este ETF (acumula: reinvierte dentro del fondo).':'');
+ const v=D.div;if(!v||!v.cur||(!(v.pay&&v.pay.length)&&!(v.cur.yield>0)))return suNoDiv(d,d.k==='etf'?'No se han encontrado pagos de dividendos para este ETF (acumula: reinvierte dentro del fondo).':'');
  const c=v.cur,cg=y=>{const x=v.cagr.find(z=>z[0]===y);return x?suP(x[1],1):'—'},ccy=(v.pay[v.pay.length-1]||[])[3]||'';
  const today=new Date().toISOString().slice(0,10);
  return `<div class="card"><div class="su-ph"><h3>Dividendo actual</h3>${d.k==='stock'&&d.stock.primary&&d.stock.primary!==d.t?`<span class="muted">Datos de ${esc(d.stock.primary)}</span>`:''}</div><div class="su-mg">
