@@ -401,6 +401,21 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .su-ph .su-rr{margin:0;margin-left:auto}.su-rr>button.on{background:#ffffff14;color:var(--tx)}
 .su-retleg{margin-top:10px;gap:10px 20px}.su-retleg b{color:var(--tx);font-variant-numeric:tabular-nums}
 .su-scroll{max-height:460px;overflow:auto}
+
+/* ===== Tema único (el de la ficha de activo) en Panel, Edición diaria y resto de vistas ===== */
+.tabs{margin:0 0 22px;padding:0 8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow-x:auto}
+.tabs button{padding:16px 16px 14px;color:var(--mu)}
+.tabs button.on,.tabs button[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--ac)}
+:root[data-theme="light"] .tabs button.on{border-bottom-color:var(--ac)}
+/* título de tarjeta como en la ficha: 17px, negrita, sin mayúsculas */
+.card>.lbl:first-child,.card>.lbl-row>.lbl,.card>.lbl-row{font-size:17px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--tx)}
+.card>.lbl-row{margin-bottom:14px}.card>.lbl-row .more,.card>.lbl-row>:not(.lbl):not(:first-child){font-size:13.5px;font-weight:500;color:var(--mu)}
+.card>.lbl.gold:first-child{color:var(--gold)}
+/* etiquetas de las métricas: minúscula y gris, como las filas de la ficha */
+.metric>.muted{font-size:14px;text-transform:none;letter-spacing:0;font-weight:500}
+.newscard .ninner>.lbl,#status>.lbl{display:block;font-size:17px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--tx);margin-bottom:6px}
+#status>.lbl span{font-weight:500;font-size:14px!important;color:var(--mu)}
+.card>.lbl-row>.lbl.gold{color:var(--gold)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
 </head><body>
