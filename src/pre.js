@@ -141,7 +141,7 @@ function renderDash(S){
   return `<a class="moodrow" href="#/t/${encodeURIComponent(x.a.t)}" title="Semana actual, de lunes a domingo"><span>${esc(x.a.t)}</span><span class="sq">${sq.map(s=>`<i class="${s}"></i>`).join('')}</span><span class="${x.week==null?'':x.week>=0?'g':'r'}">${x.week==null?'—':sgn(x.week)+fmt(x.week,1)+'%'}</span></a>`}).join('');
  el('moodMore').textContent='Los '+n+' activos →';
  const held=S.L.filter(x=>x.pl!=null),pos=held.filter(x=>x.pl>=0).length;
- el('portCard').innerHTML=`<div class="bign"><b>${pos}</b>de ${held.length} posiciones en positivo</div><div class="pbar ac" style="margin:16px 0 12px"><i style="width:${held.length?pos/held.length*100:0}%"></i></div>
+ el('portCard').innerHTML=`<div class="bign"><b>${pos}</b>de <b style="font-size:inherit;font-weight:inherit;margin:0;color:var(--bl)">${held.length}</b> posiciones en positivo</div><div class="pbar ac" style="margin:16px 0 12px"><i style="width:${held.length?pos/held.length*100:0}%"></i></div>
  <a class="prow" href="#/portfolio">${ICO.brief}<span><b>Abrir cartera</b><small>Cada activo con su tendencia</small></span><span>→</span></a>
  <button class="prow" type="button" data-act="add">${ICO.plus}<span><b>Añadir activo</b><small>Busca por nombre o ticker</small></span><span>→</span></button>
  <a class="prow" href="#/proyeccion">${ICO.trend}<span><b>Proyección</b><small>${lastProj?eur(lastProj.end.nom)+' en '+lastProj.finalYear:'Hasta 2062'}</small></span><span>→</span></a>

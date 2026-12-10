@@ -371,3 +371,11 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .sq i{border-radius:5px}
 .steps span{border-radius:999px}
 .pbar{border-radius:999px;overflow:hidden}
+#kpiTop .metric{position:relative;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -18px rgba(0,0,0,.55);transition:border-color .2s}
+#kpiTop .metric::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--bl),transparent 70%);opacity:.55}
+#kpiTop .metric:hover{border-color:color-mix(in srgb,var(--bl) 45%,var(--bd))}#kpiTop .metric:hover::before{opacity:1}
+.dash-r1>.card:first-child .brief{font-size:16px;line-height:1.4}
+.dash-r1>.card:first-child .briefrow b{font-size:13px}
+.dash-r1>.card:first-child .briefrow small{font-size:10.5px}
+.dash-r1>.card:first-child .lbl-row .lbl{font-size:15px}
+.dash-r1>.card:first-child .lbl-row .more{font-size:12.5px}
