@@ -38,7 +38,7 @@ const on=(h,day)=>{for(let i=0;i<h.t.length;i++)if(dk(h.t[i])>=day)return {price
  // EURUSD=X se guarda igual para poder pasar todo a euros en el panel.
  const IDX={URTH:'MSCI World',SPY:'S&P 500'},I={updated:now.toISOString(),names:IDX,m:{}};
  for(const sym of Object.keys(IDX).concat('EURUSD=X')){try{
-  const r=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=5y&interval=1d',{headers:{'user-agent':'Mozilla/5.0'}});if(!r.ok)throw new Error(sym+' '+r.status);
+  const r=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=10y&interval=1d',{headers:{'user-agent':'Mozilla/5.0'}});if(!r.ok)throw new Error(sym+' '+r.status);
   const res=(await r.json()).chart.result[0],adj=(res.indicators.adjclose&&res.indicators.adjclose[0].adjclose)||res.indicators.quote[0].close,last={};
   res.timestamp.forEach((ts,i)=>{const v=Number(adj[i]);if(v>0)last[new Date(ts*1000).toISOString().slice(0,7)]=v});
   const ks=Object.keys(last).sort(),M={};

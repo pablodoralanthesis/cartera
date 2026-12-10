@@ -226,7 +226,7 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 /* ===== Legibilidad: etiquetas y pestaña Proyección con la misma fuente que el resto ===== */
 .lbl{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:11.5px;font-weight:600;letter-spacing:.07em}
 #v-proyeccion .metric b,#v-proyeccion td,#v-proyeccion .tier-card,#v-proyeccion .chart-tip{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-.mrt td,.mrt th{text-align:right;white-space:nowrap}.mrt td:first-child,.mrt th:first-child{text-align:left}.mrt .mry{border-left:1px solid var(--bd)}
+.mrt{table-layout:fixed;width:100%;min-width:900px}.mrt td,.mrt th{text-align:right;white-space:nowrap;padding-left:4px;padding-right:4px}.mrt td:nth-child(2),.mrt th:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis}.mrt td:first-child,.mrt th:first-child{text-align:left}.mrt .mry{border-left:1px solid var(--bd)}
 
 /* Ideas de moneyheap: ficha, eventos, noticias agrupadas, archivo */
 .shortans{border-left:3px solid var(--ac)}
