@@ -342,3 +342,12 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 
 .su-banner{margin:0 0 16px;padding:34px 24px;text-align:center;font-size:21px;font-weight:500;color:#9bd1ff;background:color-mix(in srgb,#3b82f6 8%,var(--card));border:1px solid #3b82f6;border-radius:12px}
 :root[data-theme="light"] .su-banner{color:#1d4ed8}
+
+/* ===== Tema azul: acento azul en cifras, enlaces y estados (los colores de ganancia/pérdida se mantienen) ===== */
+:root{--bl:#7cb7ff}:root[data-theme="light"]{--bl:#2563eb}
+.metric b:not([style*="color"]):not(.g):not(.r),.bign b,.stand .tkx{color:var(--bl)}
+.lbl.gold,.card>.lbl-row>.lbl.gold,.card>.lbl.gold:first-child{color:var(--bl)}
+.more,.lbl-row .more{color:var(--bl)}.more:hover{color:var(--tx)}
+.status .pbar i,#status .pbar i{background:var(--bl)}
+.done .dot{border-color:var(--bl);color:var(--bl)}
+.card>.lbl-row .more,.card>.lbl-row>:not(.lbl):not(:first-child){color:var(--bl)}
