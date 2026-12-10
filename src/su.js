@@ -57,8 +57,9 @@ async function suLive(t){
 }
 async function suEnsure(t){
  if(!t||SU.data[t]||SU.busy[t])return;SU.busy[t]=1;SU.state[t]='loading';
+ const to=setTimeout(()=>{if(SU.busy[t]&&!SU.data[t]){SU.state[t]='fail';scheduleApp()}},12000);   // si tarda demasiado, se enseña la vista de respaldo en vez de esperar sin fin
  try{await suLoadFile();if(!SU.data[t]){const d=await suLive(t);if(d)SU.data[t]=d}}catch(e){}
- SU.state[t]=SU.data[t]?'ok':'fail';SU.busy[t]=0;scheduleApp();
+ clearTimeout(to);SU.state[t]=SU.data[t]?'ok':'fail';SU.busy[t]=0;scheduleApp();
 }
 /* --- gráficos --- */
 function suDonut(items){
@@ -133,6 +134,7 @@ renderAsset=function(S){
  const head=el.querySelector('.ahead');if(!head)return;
  suEnsure(t);const d=SU.data[t];
  head.insertAdjacentHTML('afterend',d?suTabbed(d):suWait(t));
+ if(!d&&SU.state[t]!=='fail'){const w=head.nextElementSibling;if(w)for(let n=w.nextElementSibling;n;n=n.nextElementSibling)n.style.display='none'}   // cargando: solo cabecera y aviso, sin la vista antigua debajo
  const root=el.querySelector('#suRoot');
  if(root&&(SU.tab[t]||'general')!=='general')for(let n=root.nextElementSibling;n;n=n.nextElementSibling)n.style.display='none';
 };
