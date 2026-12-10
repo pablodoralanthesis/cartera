@@ -27,6 +27,8 @@ jobs:
           ETORO_USER_KEY: ${{ secrets.ETORO_USER_KEY }}
       - run: node src/stockunlock.js data
         continue-on-error: true
+      - run: node src/divcheck.js data
+        continue-on-error: true
       - name: Commit si hay cambios
         run: |
           git add data
