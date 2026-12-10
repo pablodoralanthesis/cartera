@@ -143,7 +143,7 @@ function renderDash(S){
  const held=S.L.filter(x=>x.pl!=null),pos=held.filter(x=>x.pl>=0).length;
  el('portCard').innerHTML=`<div class="bign"><b>${pos}</b>de <b style="font-size:inherit;font-weight:inherit;margin:0;color:var(--bl)">${held.length}</b> posiciones en positivo</div><div class="pbar ac" style="margin:16px 0 12px"><i style="width:${held.length?pos/held.length*100:0}%"></i></div>
  <a class="prow" href="#/portfolio">${ICO.brief}<span><b>Abrir cartera</b><small>Cada activo con su tendencia</small></span><span>→</span></a>
- <button class="prow" type="button" data-act="add">${ICO.plus}<span><b>Añadir activo</b><small>Busca por nombre o ticker</small></span><span>→</span></button>
+ <button class="prow" type="button" data-act="search">${ICO.plus}<span><b>Añadir activo</b><small>Busca por nombre o ticker</small></span><span>→</span></button>
  <a class="prow" href="#/proyeccion">${ICO.trend}<span><b>Proyección</b><small>${lastProj?eur(lastProj.end.nom)+' en '+lastProj.finalYear:'Hasta 2062'}</small></span><span>→</span></a>
  <button class="prow" type="button" data-act="refresh">${ICO.refresh}<span><b>Actualizar precios</b><small>Yahoo Finance · automático cada 10 min</small></span><span>→</span></button>`;
  el('newsList').innerHTML=newsState==='ok'?newsHTML(newsItems,40):newsState==='fail'?newsFallback(D.assets):'<p class="muted">Cargando noticias…</p>';
@@ -215,7 +215,7 @@ function buildPal(q){
  const m=s=>!q||s.toLowerCase().includes(q),out=[],filt=q.length>=2&&(palType!=='all'||palExc);
  if(palMode==='all'&&!filt){
   [['#/dashboard','Panel','dash'],['#/portfolio','Cartera','brief'],['#/daily','Edición diaria','news'],['#/proyeccion','Proyección','trend'],['#/extracto','Extracto eToro','file']].forEach(p=>{if(m(p[1]))out.push({sec:'',ico:ICO[p[2]],label:p[1],go:p[0]})});
-  [['add','Añadir activo','plus'],['theme','Cambiar tema','sun'],['view',holdView==='grid'?'Mostrar cartera como lista':'Mostrar cartera como tarjetas','list'],['refresh','Actualizar precios','refresh']].forEach(a=>{if(m(a[1]))out.push({sec:'Acciones',ico:ICO[a[2]],label:a[1],act:a[0]})});
+  [['add','Añadir activo','plus'],['theme','Cambiar tema','sun'],['refresh','Actualizar precios','refresh']].forEach(a=>{if(m(a[1]))out.push({sec:'Acciones',ico:ICO[a[2]],label:a[1],act:a[0]})});
   D.assets.forEach(a=>{if(m(a.t+' '+a.n))out.push({sec:'Tus activos',tk:a.t,label:a.n,flag:flagOf(a.t),right:a.u>0?'En cartera':'Seguimiento',go:'#/t/'+encodeURIComponent(a.t)})});
  }
  if(filt&&palMode==='all')D.assets.forEach(a=>{if(!palExc&&(palType==='all'||ownType(a)===palType)&&m(a.t+' '+a.n))out.push({sec:'Tus activos',tk:a.t,label:a.n,flag:flagOf(a.t),right:a.u>0?'En cartera':'Seguimiento',go:'#/t/'+encodeURIComponent(a.t)})});
@@ -240,7 +240,7 @@ function fillSearch(q){
  let html='',sec=null,note='';
  palItems.forEach((it,i)=>{
   if(it.sec!==sec){sec=it.sec;if(sec)html+=`<div class="lbl psec">${sec}</div>`}
-  html+=`<button type="button" class="pitem${i===palSel?' sel':''}" data-act="pal" data-i="${i}">${it.tk?`<span class="ptk">${esc(it.tk)}</span>`:it.ico}<span class="plab">${esc(it.label)}</span>${it.right||it.flag?`<small>${it.flag?`<span class="pflag">${it.flag}</span> `:''}${esc(it.right||'')}</small>`:''}<span class="pent" aria-hidden="true">↵</span></button>`;
+  html+=`<button type="button" class="pitem${i===palSel?' sel':''}" data-act="pal" data-i="${i}">${it.tk?`<span class="ptk">${esc(it.tk)}</span>`:it.ico}<span class="plab">${esc(it.label)}</span>${it.right||it.flag?`<small>${it.flag?`<span class="pflag">${it.flag}</span> `:''}${esc(it.right||'')}</small>`:''}${it.pick?`<span class="padd" role="button" tabindex="0" data-act="palAdd" data-i="${i}" title="Añadir a la cartera" aria-label="Añadir a la cartera">+</span>`:''}<span class="pent" aria-hidden="true">↵</span></button>`;
  });
  if(q.length<2){if(palMode==='add')note='Escribe un nombre o ticker (por ejemplo «Apple» o «VWCE») para buscar activos nuevos.'}
  else if(remoteQ!==q||remoteState==='loading')note='Buscando en el mercado…';
@@ -273,7 +273,7 @@ async function searchRemote(q){
 }
 function showAddForm(r){
  if(!r)return;pendingAdd=r;
- document.getElementById('palHead').hidden=true;document.getElementById('searchRes').hidden=true;
+ document.getElementById('palHead').hidden=true;document.getElementById('searchRes').hidden=true;{const pf=document.getElementById('palFilt');if(pf)pf.hidden=true}
  const f=document.getElementById('addForm');f.hidden=false;
  f.innerHTML=`<div class="addf"><div class="lbl">Añadir activo</div><div><div style="font-size:26px;font-weight:650;letter-spacing:-.02em">${esc(r.t)}</div><div class="muted">${esc(r.n)}${r.ex?' · '+esc(r.ex):''}</div></div>
  <label>Unidades (opcional)<input id="addU" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>

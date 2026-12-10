@@ -389,3 +389,11 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .gtools{display:flex;gap:8px;margin-left:auto}
 .gbtn{display:grid;place-items:center;min-width:42px;height:42px;padding:0 10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;color:var(--tx);cursor:pointer;font:700 12px Inter,system-ui,sans-serif;letter-spacing:.04em;transition:border-color .2s}
 .gbtn:hover{border-color:color-mix(in srgb,var(--bl) 55%,var(--bd))}
+/* Cartera: solo lista; el botón de añadir usa el estilo del buscador */
+#holdingsGrid,#viewGrid,#viewList,.seg[aria-label="Vista de posiciones"]{display:none!important}
+#holdingsTableWrap{display:block!important}
+.topsearch.addbtn{width:auto;max-width:none;flex:none;gap:10px;color:var(--tx);font-weight:600}
+.topsearch.addbtn .ico{color:var(--bl)}
+.padd{display:grid;place-items:center;width:26px;height:26px;margin-left:8px;border-radius:8px;border:1px solid var(--bd);color:var(--bl);font:700 16px/1 Inter,sans-serif;flex:none;cursor:pointer;transition:background .15s,border-color .15s}
+.padd:hover{background:color-mix(in srgb,var(--bl) 14%,transparent);border-color:var(--bl)}
+#s-posiciones .addbtn{display:none}
