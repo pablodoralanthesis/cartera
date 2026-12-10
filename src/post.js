@@ -38,6 +38,7 @@ document.addEventListener('click',e=>{
   else if(act==='addPick'){const t=b.dataset.t;showAddForm2(addRes.find(r=>r.t===t)||POPULAR.find(r=>r.t===t))}
   else if(act==='insRange'){insRange=Number(b.dataset.r)===7?7:30;renderApp()}
   else if(act==='pal')runPal(Number(b.dataset.i));
+  else if(act==='palType'){palType=['stock','etf'].includes(b.dataset.v)?b.dataset.v:'all';palSel=0;fillSearch(document.getElementById('searchInput').value);document.getElementById('searchInput').focus()}
   else if(act==='closeSearch')closeSearch();
   else if(act==='addOk')confirmAdd();
   else if(act==='addCancel'){hideAddForm();document.getElementById('searchInput').focus()}
@@ -56,6 +57,7 @@ document.getElementById('searchInput').addEventListener('input',e=>{
  const v=e.target.value;palSel=0;fillSearch(v);clearTimeout(remoteT);
  if(v.trim().length>=2)remoteT=setTimeout(()=>searchRemote(v),350);
 });
+document.getElementById('palFilt').addEventListener('change',e=>{if(e.target.id==='palExch'){palExc=e.target.value;palSel=0;fillSearch(document.getElementById('searchInput').value);document.getElementById('searchInput').focus()}});
 document.getElementById('searchInput').addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(palItems.length){palSel=(palSel+(e.key==='ArrowDown'?1:-1)+palItems.length)%palItems.length;fillSearch(e.target.value)}}
  else if(e.key==='Enter'){e.preventDefault();runPal(palSel)}

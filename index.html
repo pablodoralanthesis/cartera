@@ -193,6 +193,10 @@ main{max-width:1320px;margin:0;padding:24px 16px 96px}
 .pesc{background:none;border:1px solid var(--bd);color:var(--mu);border-radius:7px;padding:2px 8px;font:600 11px "JetBrains Mono",ui-monospace,monospace;cursor:pointer}
 .sres{padding:8px;max-height:min(60vh,560px)}
 .psec{padding:12px 12px 6px}
+.pfilt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--bd)}.pfilt[hidden]{display:none}
+.pchip{border:1px solid var(--bd);background:none;color:var(--mu);border-radius:12px;padding:6px 14px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}.pchip:hover{color:var(--tx)}.pchip.on{color:var(--tx);border-color:var(--tx);background:var(--card2,rgba(255,255,255,.06))}
+.pflag{font-size:15px;margin-right:2px}.psep{width:1px;height:22px;background:var(--bd);margin:0 2px}
+.pfilt select{border:1px solid var(--bd);background:none;color:var(--tx);border-radius:12px;padding:6px 10px;font:inherit;font-size:13.5px;max-width:220px;cursor:pointer}.pfilt select option{background:var(--card);color:var(--tx)}
 .pitem{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:12px;background:none;border:0;color:var(--tx);font:inherit;font-weight:400;font-size:15px;text-align:left;cursor:pointer}
 .pitem .ico{width:18px;height:18px;color:var(--mu)}
 .pitem .ptk{font:700 12px "JetBrains Mono",ui-monospace,monospace;min-width:66px}
@@ -486,7 +490,7 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 </section>
 
 </main>
-<div id="searchOverlay" hidden><div class="sbox" role="dialog" aria-label="Buscar"><div class="phead" id="palHead"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="text" id="searchInput" placeholder="Buscar páginas, acciones y activos…" autocomplete="off" spellcheck="false" aria-label="Buscar"><button type="button" class="pesc" data-act="closeSearch" aria-label="Cerrar">Esc</button></div><div class="sres" id="searchRes"></div><div id="addForm" hidden></div></div></div>
+<div id="searchOverlay" hidden><div class="sbox" role="dialog" aria-label="Buscar"><div class="phead" id="palHead"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="text" id="searchInput" placeholder="Buscar páginas, acciones y activos…" autocomplete="off" spellcheck="false" aria-label="Buscar"><button type="button" class="pesc" data-act="closeSearch" aria-label="Cerrar">Esc</button></div><div class="pfilt" id="palFilt" data-noi18n hidden></div><div class="sres" id="searchRes"></div><div id="addForm" hidden></div></div></div>
 <div id="addOverlay" hidden><div class="adlg" role="dialog" aria-label="Añadir activo">
  <div class="adhead"><h2>Añadir activo</h2><span class="muted" id="addCount"></span><button type="button" class="adx" data-act="addClose" aria-label="Cerrar">✕</button></div>
  <div id="addMain">
@@ -694,29 +698,49 @@ function route(){
  closeSearch();renderApp();window.scrollTo(0,0);
 }
 /* --- Paleta de búsqueda: páginas, acciones, tus activos y mercado --- */
-let palItems=[],palSel=0,palMode='all',mvSort=null;
+let palItems=[],palSel=0,palMode='all',mvSort=null,palType='all',palExc='';
+/* Banderas: país del mercado según el código de bolsa de Yahoo; si no, según el sufijo del ticker. */
+const EXC_CC={NMS:'US',NGM:'US',NCM:'US',NYQ:'US',PCX:'US',ASE:'US',BTS:'US',NAS:'US',NYS:'US',OEM:'US',OBB:'US',PNK:'US',CXI:'US',GER:'DE',FRA:'DE',STU:'DE',BER:'DE',MUN:'DE',DUS:'DE',HAM:'DE',HAN:'DE',LSE:'GB',IOB:'GB',PAR:'FR',AMS:'NL',BRU:'BE',LIS:'PT',MIL:'IT',MCE:'ES',EBS:'CH',VIE:'AT',STO:'SE',CPH:'DK',HEL:'FI',OSL:'NO',ISE:'IE',ICE:'IS',TOR:'CA',VAN:'CA',CNQ:'CA',NEO:'CA',JPX:'JP',OSA:'JP',TYO:'JP',HKG:'HK',SHH:'CN',SHZ:'CN',KSC:'KR',KOE:'KR',TAI:'TW',TWO:'TW',ASX:'AU',NZE:'NZ',SES:'SG',BSE:'IN',NSI:'IN',SAO:'BR',MEX:'MX',BUE:'AR',JNB:'ZA',IST:'TR',TLV:'IL',WSE:'PL',PRA:'CZ',BUD:'HU',ATH:'GR',SAU:'SA'};
+const SUF_CC={DE:'DE',F:'DE',SG:'DE',BE:'DE',MU:'DE',DU:'DE',HM:'DE',HA:'DE',L:'GB',IL:'GB',PA:'FR',AS:'NL',BR:'BE',LS:'PT',MI:'IT',MC:'ES',SW:'CH',VI:'AT',ST:'SE',CO:'DK',HE:'FI',OL:'NO',IR:'IE',IC:'IS',TO:'CA',V:'CA',CN:'CA',NE:'CA',T:'JP',OS:'JP',HK:'HK',SS:'CN',SZ:'CN',KS:'KR',KQ:'KR',TW:'TW',TWO:'TW',AX:'AU',NZ:'NZ',SI:'SG',BO:'IN',NS:'IN',SA:'BR',MX:'MX',BA:'AR',JO:'ZA',IS:'TR',TA:'IL',WA:'PL',PR:'CZ',BD:'HU',AT:'GR',SR:'SA'};
+function flagOf(sym,exc){
+ let cc=EXC_CC[String(exc||'').toUpperCase()];
+ if(!cc){const s=String(sym||'').toUpperCase();if(/-USD$|=X$|=F$|^\^/.test(s))return '';const m=s.match(/\.([A-Z]{1,3})$/);cc=m?SUF_CC[m[1]]:(/^[A-Z0-9]{1,6}$/.test(s)?'US':'')}
+ return cc?String.fromCodePoint(...[...cc].map(c=>0x1F1E6+c.charCodeAt(0)-65)):'';
+}
+const palTypeOf=r=>/^(ETF|MUTUALFUND)$/.test(r.qt)?'etf':r.qt==='EQUITY'?'stock':'other';
 function toggleTheme(){const r=document.documentElement,light=r.dataset.theme==='light';if(light)delete r.dataset.theme;else r.dataset.theme='light';try{localStorage.setItem('carteraTheme',light?'dark':'light')}catch(e){}}
-function setPalMode(mode){palMode=mode==='add'?'add':'all';palSel=0;const i=document.getElementById('searchInput');i.value='';i.placeholder=palMode==='add'?'Busca un activo para añadir…':'Buscar páginas, acciones y activos…';fillSearch('');i.focus()}
+function setPalMode(mode){palMode=mode==='add'?'add':'all';palSel=0;palType='all';palExc='';const i=document.getElementById('searchInput');i.value='';i.placeholder=palMode==='add'?'Busca un activo para añadir…':'Buscar páginas, acciones y activos…';fillSearch('');i.focus()}
+function ownType(a){const s=typeof SU!=='undefined'&&SU.data&&SU.data[a.t];if(s&&s.k)return s.k==='etf'?'etf':'stock';return /ETF|UCITS|ETC\b|ETP|ISHARES|AMUNDI|WISDOMTREE/i.test(a.n+' '+a.t)?'etf':'stock'}
 function buildPal(q){
- const m=s=>!q||s.toLowerCase().includes(q),out=[];
- if(palMode==='all'){
+ const m=s=>!q||s.toLowerCase().includes(q),out=[],filt=q.length>=2&&(palType!=='all'||palExc);
+ if(palMode==='all'&&!filt){
   [['#/dashboard','Panel','dash'],['#/portfolio','Cartera','brief'],['#/daily','Edición diaria','news'],['#/proyeccion','Proyección','trend'],['#/extracto','Extracto eToro','file']].forEach(p=>{if(m(p[1]))out.push({sec:'',ico:ICO[p[2]],label:p[1],go:p[0]})});
   [['add','Añadir activo','plus'],['theme','Cambiar tema','sun'],['view',holdView==='grid'?'Mostrar cartera como lista':'Mostrar cartera como tarjetas','list'],['refresh','Actualizar precios','refresh']].forEach(a=>{if(m(a[1]))out.push({sec:'Acciones',ico:ICO[a[2]],label:a[1],act:a[0]})});
-  D.assets.forEach(a=>{if(m(a.t+' '+a.n))out.push({sec:'Tus activos',tk:a.t,label:a.n,right:a.u>0?'En cartera':'Seguimiento',go:'#/t/'+encodeURIComponent(a.t)})});
+  D.assets.forEach(a=>{if(m(a.t+' '+a.n))out.push({sec:'Tus activos',tk:a.t,label:a.n,flag:flagOf(a.t),right:a.u>0?'En cartera':'Seguimiento',go:'#/t/'+encodeURIComponent(a.t)})});
  }
- if(q.length>=2&&remoteQ===q&&remoteState==='ok')remoteRes.forEach(r=>{
+ if(filt&&palMode==='all')D.assets.forEach(a=>{if(!palExc&&(palType==='all'||ownType(a)===palType)&&m(a.t+' '+a.n))out.push({sec:'Tus activos',tk:a.t,label:a.n,flag:flagOf(a.t),right:a.u>0?'En cartera':'Seguimiento',go:'#/t/'+encodeURIComponent(a.t)})});
+ if(q.length>=2&&remoteQ===q&&remoteState==='ok')remoteRes.filter(r=>(palType==='all'||palTypeOf(r)===palType)&&(!palExc||r.exk===palExc)).forEach(r=>{
   const own=D.assets.some(a=>a.t===r.t);
-  if(!own)out.push({sec:'Mercado · solo ver',tk:r.t,label:r.n,right:r.ex+(r.ty?' · '+r.ty:''),pick:r});
+  if(!own)out.push({sec:'Mercado · solo ver',tk:r.t,label:r.n,flag:flagOf(r.t,r.exc),right:r.ex+(r.ty?' · '+r.ty:''),pick:r});
   else if(palMode==='add')out.push({sec:'Mercado · solo ver',tk:r.t,label:r.n,right:'Ya en cartera',go:'#/t/'+encodeURIComponent(r.t)});
  });
  return out;
 }
+function palFilters(q){
+ const el=document.getElementById('palFilt');if(!el)return;
+ if(q.length<2||remoteQ!==q||remoteState!=='ok'||!remoteRes.length){el.hidden=true;el.innerHTML='';return}
+ const en=LANG==='en',T=[['all',en?'All':'Todo'],['stock',en?'Stocks':'Acciones'],['etf','ETFs']],ex=new Map();
+ remoteRes.filter(r=>palType==='all'||palTypeOf(r)===palType).forEach(r=>{if(r.exk&&!ex.has(r.exk))ex.set(r.exk,(flagOf(r.t,r.exc)+' '+r.exk).trim())});
+ if(palExc&&!ex.has(palExc))palExc='';
+ el.hidden=false;
+ el.innerHTML=T.map(t=>`<button type="button" class="pchip${palType===t[0]?' on':''}" data-act="palType" data-v="${t[0]}">${t[1]}</button>`).join('')+`<span class="psep"></span><select id="palExch" aria-label="${en?'Exchange':'Mercado'}"><option value="">${en?'Exchange':'Mercado'}: ${en?'all':'todos'}</option>${[...ex].map(([k,l])=>`<option value="${esc(k)}"${palExc===k?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+}
 function fillSearch(q){
- q=q.trim().toLowerCase();palItems=buildPal(q);palSel=Math.max(0,Math.min(palSel,palItems.length-1));
+ q=q.trim().toLowerCase();palFilters(q);palItems=buildPal(q);palSel=Math.max(0,Math.min(palSel,palItems.length-1));
  let html='',sec=null,note='';
  palItems.forEach((it,i)=>{
   if(it.sec!==sec){sec=it.sec;if(sec)html+=`<div class="lbl psec">${sec}</div>`}
-  html+=`<button type="button" class="pitem${i===palSel?' sel':''}" data-act="pal" data-i="${i}">${it.tk?`<span class="ptk">${esc(it.tk)}</span>`:it.ico}<span class="plab">${esc(it.label)}</span>${it.right?`<small>${esc(it.right)}</small>`:''}<span class="pent" aria-hidden="true">↵</span></button>`;
+  html+=`<button type="button" class="pitem${i===palSel?' sel':''}" data-act="pal" data-i="${i}">${it.tk?`<span class="ptk">${esc(it.tk)}</span>`:it.ico}<span class="plab">${esc(it.label)}</span>${it.right||it.flag?`<small>${it.flag?`<span class="pflag">${it.flag}</span> `:''}${esc(it.right||'')}</small>`:''}<span class="pent" aria-hidden="true">↵</span></button>`;
  });
  if(q.length<2){if(palMode==='add')note='Escribe un nombre o ticker (por ejemplo «Apple» o «VWCE») para buscar activos nuevos.'}
  else if(remoteQ!==q||remoteState==='loading')note='Buscando en el mercado…';
@@ -740,9 +764,9 @@ function runPal(i){
 async function searchRemote(q){
  const key=q.trim().toLowerCase();remoteQ=key;remoteState='loading';remoteRes=[];
  try{
-  const url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q.trim())+'&quotesCount=8&newsCount=0';
+  const url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q.trim())+'&quotesCount=20&newsCount=0';
   const r=await fetch(YF_PROXY+url,{credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);
-  const j=await r.json(),res=(j&&Array.isArray(j.quotes)?j.quotes:[]).filter(x=>['EQUITY','ETF','MUTUALFUND','INDEX','CRYPTOCURRENCY'].includes(String(x.quoteType||'').toUpperCase())).map(x=>({t:cleanSym(x.symbol),n:cleanName(x.shortname||x.longname||x.symbol),ex:cleanName(x.exchDisp||x.exchange||''),ty:cleanName(x.typeDisp||x.quoteType||'')})).filter(x=>x.t);
+  const j=await r.json(),res=(j&&Array.isArray(j.quotes)?j.quotes:[]).filter(x=>['EQUITY','ETF','MUTUALFUND','INDEX','CRYPTOCURRENCY'].includes(String(x.quoteType||'').toUpperCase())).map(x=>({t:cleanSym(x.symbol),n:cleanName(x.shortname||x.longname||x.symbol),ex:cleanName(x.exchDisp||x.exchange||''),ty:cleanName(x.typeDisp||x.quoteType||''),qt:String(x.quoteType||'').toUpperCase(),exc:String(x.exchange||''),exk:cleanName(x.exchDisp||x.exchange||'')})).filter(x=>x.t);
   if(remoteQ!==key)return;remoteRes=res;remoteState='ok';
  }catch(e){if(remoteQ!==key)return;remoteState='fail'}
  if(!document.getElementById('searchOverlay').hidden&&!pendingAdd)fillSearch(document.getElementById('searchInput').value);
@@ -2338,6 +2362,7 @@ document.addEventListener('click',e=>{
   else if(act==='addPick'){const t=b.dataset.t;showAddForm2(addRes.find(r=>r.t===t)||POPULAR.find(r=>r.t===t))}
   else if(act==='insRange'){insRange=Number(b.dataset.r)===7?7:30;renderApp()}
   else if(act==='pal')runPal(Number(b.dataset.i));
+  else if(act==='palType'){palType=['stock','etf'].includes(b.dataset.v)?b.dataset.v:'all';palSel=0;fillSearch(document.getElementById('searchInput').value);document.getElementById('searchInput').focus()}
   else if(act==='closeSearch')closeSearch();
   else if(act==='addOk')confirmAdd();
   else if(act==='addCancel'){hideAddForm();document.getElementById('searchInput').focus()}
@@ -2356,6 +2381,7 @@ document.getElementById('searchInput').addEventListener('input',e=>{
  const v=e.target.value;palSel=0;fillSearch(v);clearTimeout(remoteT);
  if(v.trim().length>=2)remoteT=setTimeout(()=>searchRemote(v),350);
 });
+document.getElementById('palFilt').addEventListener('change',e=>{if(e.target.id==='palExch'){palExc=e.target.value;palSel=0;fillSearch(document.getElementById('searchInput').value);document.getElementById('searchInput').focus()}});
 document.getElementById('searchInput').addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(palItems.length){palSel=(palSel+(e.key==='ArrowDown'?1:-1)+palItems.length)%palItems.length;fillSearch(e.target.value)}}
  else if(e.key==='Enter'){e.preventDefault();runPal(palSel)}
