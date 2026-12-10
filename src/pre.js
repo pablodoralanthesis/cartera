@@ -96,7 +96,7 @@ async function loadNews(){
  const Q=newsQueries(),sig=Q.map(x=>x.t).join(',');
  try{const c=JSON.parse(sessionStorage.getItem('carteraNews3')||'null');if(c&&c.sig===sig&&Array.isArray(c.items)&&c.items.length&&Date.now()-c.ts<18e5){newsItems=c.items;newsState='ok';scheduleApp();return}}catch(e){}
  const res=await Promise.allSettled(Q.map(async x=>{
-  const url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(x.q)+'&newsCount=12&quotesCount=0';
+  const url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(x.q)+'&newsCount=12&quotesCount=0&lang=es-US&region=US';
   const r=await fetch(YF_PROXY+url,{credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
   // Solo se aceptan titulares que nombran el activo: la relación por tickers de la fuente resultó demasiado laxa.

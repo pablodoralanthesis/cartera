@@ -665,7 +665,7 @@ async function loadNews(){
  const Q=newsQueries(),sig=Q.map(x=>x.t).join(',');
  try{const c=JSON.parse(sessionStorage.getItem('carteraNews3')||'null');if(c&&c.sig===sig&&Array.isArray(c.items)&&c.items.length&&Date.now()-c.ts<18e5){newsItems=c.items;newsState='ok';scheduleApp();return}}catch(e){}
  const res=await Promise.allSettled(Q.map(async x=>{
-  const url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(x.q)+'&newsCount=12&quotesCount=0';
+  const url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(x.q)+'&newsCount=12&quotesCount=0&lang=es-US&region=US';
   const r=await fetch(YF_PROXY+url,{credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
   // Solo se aceptan titulares que nombran el activo: la relación por tickers de la fuente resultó demasiado laxa.
@@ -1245,8 +1245,8 @@ renderAsset=function(S){
 // --- Próximos eventos (fechas fijas confirmadas + reglas mensuales orientativas) ---
 // Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
 // Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
-const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNews=null,remEvents=null,remArc=null,remIdx=null;
-(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
+const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNewsEs=null,remNews=null,remEvents=null,remArc=null,remIdx=null;
+(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['noticias-es.json',j=>{remNewsEs=j.items;try{if(curView==='asset')renderApp()}catch(e){}}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
 // Posiciones reales de eToro (API, leídas en GitHub cada 3 h): sustituyen unidades y coste del extracto + compras simuladas.
 let realPos=null;
 const _applyLegs=applyLegs;applyLegs=function(e,sign){if(realPos)return;_applyLegs(e,sign)};
@@ -1818,8 +1818,10 @@ function suIns(d,D){
  return h;
 }
 /* --- Novedades --- */
+/* Noticias: primero las de Yahoo Finanzas en español (si hay al menos 2); si no, las de Stock Unlock */
+function suNewsList(D){const y=typeof remNewsEs!=='undefined'&&remNewsEs&&remNewsEs[D.t];return y&&y.length>=2?y.map(n=>[n[0],n[1],n[2],n[3],'']):D.up.news}
 function suUp(d,D){
- const U=D.up;
+ const U=Object.assign({},D.up,{news:suNewsList(D)});
  const news=U.news.length?`<div class="su-news">${U.news.map(n=>`<a href="${suOk(n[3])}" target="_blank" rel="noopener noreferrer"><span class="muted">${esc(n[2])} · ${suAgo(n[0])}</span><b>${esc(n[1])}</b>${n[4]?`<small>${esc(n[4])}</small>`:''}</a>`).join('')}</div>`:'<p class="muted">Sin noticias.</p>';
  return `<div class="su-two"><div class="card"><div class="su-ph"><h3>Noticias</h3><span class="muted">${U.news.length}</span></div>${news}</div>
  <div style="display:grid;gap:16px;align-content:start"><div class="card"><div class="su-ph"><h3>Comunicados de prensa</h3><span class="muted">${U.pr.length}</span></div>${U.pr.length?`<div class="su-news">${U.pr.map(n=>`<a href="${suOk(n[2])}" target="_blank" rel="noopener noreferrer"><span class="muted">${suDate(new Date(n[0]*1000).toISOString().slice(0,10))}</span><b>${esc(n[1])}</b></a>`).join('')}</div>`:'<p class="muted">Sin comunicados.</p>'}</div>
@@ -2044,7 +2046,7 @@ function suInsMini(D){
 }
 function suNewsMini(D){
  if(!D)return `<div class="card"><div class="su-ph"><h3>Noticias</h3></div><p class="muted">Cargando…</p></div>`;
- return `<div class="card"><div class="su-ph"><h3>Noticias</h3><a href="#" class="more" style="margin:0" data-su="tab" data-t="${esc(D.t)}" data-k="up">Ver Novedades ›</a></div><div class="su-news su-scroll">${D.up.news.slice(0,12).map(n=>`<a href="${suOk(n[3])}" target="_blank" rel="noopener noreferrer"><b>${esc(n[1])}</b><span class="muted">${suAgo(n[0])} · ${esc(n[2])}</span></a>`).join('')||'<p class="muted">Sin noticias.</p>'}</div></div>`;
+ return `<div class="card"><div class="su-ph"><h3>Noticias</h3><a href="#" class="more" style="margin:0" data-su="tab" data-t="${esc(D.t)}" data-k="up">Ver Novedades ›</a></div><div class="su-news su-scroll">${suNewsList(D).slice(0,12).map(n=>`<a href="${suOk(n[3])}" target="_blank" rel="noopener noreferrer"><b>${esc(n[1])}</b><span class="muted">${suAgo(n[0])} · ${esc(n[2])}</span></a>`).join('')||'<p class="muted">Sin noticias.</p>'}</div></div>`;
 }
 function suAbout(d){
  const s=d.stock;if(!s.desc)return '';

@@ -193,7 +193,7 @@ function suInsMini(D){
 }
 function suNewsMini(D){
  if(!D)return `<div class="card"><div class="su-ph"><h3>Noticias</h3></div><p class="muted">Cargando…</p></div>`;
- return `<div class="card"><div class="su-ph"><h3>Noticias</h3><a href="#" class="more" style="margin:0" data-su="tab" data-t="${esc(D.t)}" data-k="up">Ver Novedades ›</a></div><div class="su-news su-scroll">${D.up.news.slice(0,12).map(n=>`<a href="${suOk(n[3])}" target="_blank" rel="noopener noreferrer"><b>${esc(n[1])}</b><span class="muted">${suAgo(n[0])} · ${esc(n[2])}</span></a>`).join('')||'<p class="muted">Sin noticias.</p>'}</div></div>`;
+ return `<div class="card"><div class="su-ph"><h3>Noticias</h3><a href="#" class="more" style="margin:0" data-su="tab" data-t="${esc(D.t)}" data-k="up">Ver Novedades ›</a></div><div class="su-news su-scroll">${suNewsList(D).slice(0,12).map(n=>`<a href="${suOk(n[3])}" target="_blank" rel="noopener noreferrer"><b>${esc(n[1])}</b><span class="muted">${suAgo(n[0])} · ${esc(n[2])}</span></a>`).join('')||'<p class="muted">Sin noticias.</p>'}</div></div>`;
 }
 function suAbout(d){
  const s=d.stock;if(!s.desc)return '';

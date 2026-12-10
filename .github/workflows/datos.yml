@@ -29,6 +29,8 @@ jobs:
         continue-on-error: true
       - run: node src/divcheck.js data
         continue-on-error: true
+      - run: node src/noticias-es.js data
+        continue-on-error: true
       - name: Commit si hay cambios
         run: |
           git add data
