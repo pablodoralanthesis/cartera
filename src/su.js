@@ -92,7 +92,7 @@ function suHoldings(d){
  <label class="muted">Filas <select data-su="rows" data-t="${esc(d.t)}">${[10,25,50,100].map(n=>`<option${n===rows?' selected':''}>${n}</option>`).join('')}</select></label></div></div>`;
 }
 function suAnalyst(s,price){
- const a=s.an;if(!a)return '';const cur=a.cur||price,vs=v=>cur>0&&v!=null?` <span class="${v>=cur?'g':'r'}">${suS((v/cur-1)*100,1)}</span>`:'';
+ const a=s.an;if(!a)return '';const cur=price>0?price:a.cur,vs=v=>cur>0&&v!=null?` <span class="${v>=cur?'g':'r'}">${suS((v/cur-1)*100,1)}</span>`:'';
  const T=a.tr,tot=T?T.reduce((x,y)=>x+y,0):0,names=['Compra fuerte','Compra','Mantener','Venta','Venta fuerte'],cols=['#15803d','#4ade80','#f59e0b','#f97316','#ef4444'];
  return `<div class="card"><div class="su-ph"><h3>Objetivos y recomendaciones</h3><span class="muted">A 1 año${a.date?', hasta '+suDate(a.date):''}</span></div>
  <div class="su-mg one">${suM('Precio actual',suPrice(cur,a.ccy))}${suM('Objetivo alto',suPrice(a.hi,a.ccy)+vs(a.hi))}${suM('Objetivo medio',suPrice(a.mean,a.ccy)+vs(a.mean))}${suM('Objetivo bajo',suPrice(a.lo,a.ccy)+vs(a.lo))}</div>
@@ -106,7 +106,7 @@ function suPeers(s){
 const suWait=t=>`<div class="card su-wrap"><p class="muted" style="margin:0">${SU.state[t]==='fail'?'No hay ficha de Stock Unlock para '+esc(t)+' (o no se pudo cargar).':'Cargando métricas de Stock Unlock…'}</p></div>`;
 /* --- Cartera: tabla comparativa con las métricas de todos tus activos --- */
 const SU_COLS=[
- ['name','Activo',d=>d.t,0],['score','Puntuación',d=>d.score,1],['px','Precio',d=>d.price.p,1],['day','Hoy',d=>d.price.pct,1],
+ ['name','Activo',d=>d.t,0],['score','Puntuación',d=>d.score,1],['px','Precio',d=>suCurPx(d),1],['day','Hoy',d=>suCurPct(d),1],
  ['cost','TER / Dividendo',d=>d.k==='etf'?d.etf.ter:d.stock.divYield,1],['pe','PER',d=>d.k==='etf'?d.etf.pe:d.stock.pe,1],['pb','P/B',d=>d.k==='etf'?d.etf.pb:d.stock.pb,1],
  ['size','Tamaño',d=>d.k==='etf'?d.etf.aum:d.stock.mcapUsd||d.stock.mcap,1],['seg','Segmento / sector',d=>d.k==='etf'?d.etf.segment:d.stock.sector,0]
 ];
@@ -117,7 +117,7 @@ function renderSuPort(){
  const col=SU_COLS.find(c=>c[0]===SU.sort.k)||SU_COLS[1],s=SU.sort.d;
  rows.sort((a,b)=>{const x=col[2](a),y=col[2](b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*s});
  const th=SU_COLS.map(c=>`<th aria-sort="${c[0]===SU.sort.k?(s>0?'ascending':'descending'):'none'}"><button type="button" class="thb" data-su="sort" data-k="${c[0]}">${c[1]} <span>${c[0]===SU.sort.k?(s>0?'▲':'▼'):'↕'}</span></button></th>`).join('');
- const tr=rows.map(d=>{const e=d.k==='etf',x=e?d.etf:d.stock;return `<tr data-go="#/t/${encodeURIComponent(d.t)}" style="cursor:pointer"><td><b>${esc(d.t)}</b><br><span class="muted">${esc(d.name)}</span></td><td>${suBadge(d.score)}</td><td>${suPrice(d.price.p,d.price.ccy)}</td><td class="${(d.price.pct||0)>=0?'g':'r'}">${suS(d.price.pct)}</td>
+ const tr=rows.map(d=>{const e=d.k==='etf',x=e?d.etf:d.stock;return `<tr data-go="#/t/${encodeURIComponent(d.t)}" style="cursor:pointer"><td><b>${esc(d.t)}</b><br><span class="muted">${esc(d.name)}</span></td><td>${suBadge(d.score)}</td><td>${suPrice(suCurPx(d),d.price.ccy)}</td><td class="${(suCurPct(d)||0)>=0?'g':'r'}">${suS(suCurPct(d))}</td>
   <td>${e?(x.ter==null?'—':fmt(x.ter,2)+' % <span class="muted">TER</span>'):(x.divYield?suP(x.divYield)+' <span class="muted">div.</span>':'—')}</td><td>${suF(e?x.pe:x.pe)}</td><td>${suF(x.pb)}</td>
   <td>${e?suBig(x.aum,x.aumCcy):suBig(x.mcapUsd||x.mcap,x.mcapUsd?'USD':x.mcapCcy)}</td><td>${esc((e?x.segment:suSec(x.sector))||'—')}</td></tr>`}).join('');
  host.innerHTML=`<div class="card"${wait?` style="min-height:${L.length*62+130}px"`:''}><div class="su-ph"><h3>Métricas de tus activos</h3><span class="muted">${rows.length} de ${L.length}${wait?' · cargando '+wait+'…':''}${SU.updated?' · Stock Unlock, '+new Date(SU.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div>

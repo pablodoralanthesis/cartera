@@ -20,8 +20,20 @@ async function suProxy(t){
 /* --- gráfico --- */
 const SU_RB=[['1d','1D'],['1m','1M'],['ytd','YTD'],['1y','1A'],['3y','3A'],['5y','5A'],['max','Máx.']];
 const suIso=d=>new Date(d*864e5).toISOString().slice(0,10);
+// Último punto del gráfico = precio de Yahoo (el mismo de la cabecera) y no la foto de Stock Unlock, que puede ser de media sesión.
+function suEff(t,H){
+ const E=H.e,q=typeof priceCache!=='undefined'?priceCache[t]:null;
+ if(!q||!q.fresh||!(q.price>0)||!(q.mtime>0)||!H.ccy||!E.length)return E;
+ const r=suRate(q.currency||H.ccy)/suRate(H.ccy),v=q.price*r,l=E[E.length-1][1];
+ if(!(r>0)||!(l>0)||Math.abs(v/l-1)>.25)return E;
+ const day=Math.floor(q.mtime/86400),o=E.filter(x=>x[0]<day);o.push([day,v]);return o.length>1?o:E;
+}
+// Precio y variación del día: Yahoo (el que ya refresca el panel) si está fresco; si no, la foto de Stock Unlock.
+function suLiveQ(d){const q=typeof priceCache!=='undefined'?priceCache[d.t]:null;return q&&q.fresh&&q.price>0&&q.mtime>0?q:null}
+function suCurPx(d){const q=suLiveQ(d),p=d.price;if(!q||!p||!(p.p>0))return p?p.p:null;const r=suRate(q.currency||p.ccy)/suRate(p.ccy),v=q.price*r;return r>0&&Math.abs(v/p.p-1)<=.25?v:p.p}
+function suCurPct(d){const q=suLiveQ(d);return q&&q.dayPct!=null?q.dayPct:d.price.pct}
 function suSeriesFor(t){
- const H=SU.hist[t],g=SU.rg[t]||(SU.rg[t]={k:'1y',m:'p'}),E=H.e,last=E[E.length-1][0];
+ const H=SU.hist[t],g=SU.rg[t]||(SU.rg[t]={k:'1y',m:'p'}),E=suEff(t,H),last=E[E.length-1][0];
  if(g.k==='1d'&&H.d1.length>2)return {pts:H.d1,intra:true,a:E[0][0],b:last};
  let a=E[0][0],b=last;
  if(g.k==='custom'){a=g.a;b=g.b}else if(g.k==='ytd')a=Math.floor(Date.UTC(new Date().getUTCFullYear(),0,1)/864e5);else if(g.k!=='max')a=last-({'1m':30,'1y':365,'3y':1095,'5y':1826}[g.k]||365);
@@ -41,7 +53,7 @@ function suDrawChart(t){
  for(let k=0;k<=5;k++){const i=Math.round(k*(pts.length-1)/5),x=X(i);gr+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pt}" y2="${Hh-pb}" stroke="var(--bd)" opacity=".6"/><text x="${x.toFixed(1)}" y="${Hh-8}" text-anchor="${k===0?'start':k===5?'end':'middle'}" font-size="11" fill="var(--mu)">${fx(pts[i][0])}</text>`}
  const up=val[val.length-1]>=val[0],col=up?'var(--up)':'var(--dn)',ln=a=>a.map(([i,v],n)=>(n?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(''),pn=H.real0!=null&&!S.intra?pts.filter(x=>x[0]<H.real0).length:0;
  const line=ln(val.map((v,i)=>[i,v])),dash=pn>1?ln(val.slice(0,pn+1).map((v,i)=>[i,v])):'',solid=pn>1?ln(val.slice(pn).map((v,i)=>[i+pn,v])):line;
- const E=H.e,e0=E[0][0],e1=E[E.length-1][0],fa=S.intra?0:(S.a-e0)/(e1-e0),fb=S.intra?1:(S.b-e0)/(e1-e0);
+ const E=suEff(t,H),e0=E[0][0],e1=E[E.length-1][0],fa=S.intra?0:(S.a-e0)/(e1-e0),fb=S.intra?1:(S.b-e0)/(e1-e0);
  const yrs=[];for(let y=new Date(e0*864e5).getUTCFullYear()+1;y<=new Date(e1*864e5).getUTCFullYear();y+=Math.max(1,Math.ceil((new Date(e1*864e5).getUTCFullYear()-new Date(e0*864e5).getUTCFullYear())/6))){const f=(Date.UTC(y,0,1)/864e5-e0)/(e1-e0);yrs.push(`<span style="left:${(f*100).toFixed(2)}%">${y}</span>`)}
  const chg=(pts[pts.length-1][1]/base-1)*100;
  box.innerHTML=`<div class="su-chbox"><svg id="suChSvg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Gráfico de precio"><defs><linearGradient id="suGrd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity=".22"/><stop offset="1" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity="0"/></linearGradient></defs>${gr}<path d="${line}L${X(pts.length-1).toFixed(1)} ${Hh-pb}L${pl} ${Hh-pb}Z" fill="url(#suGrd)"/>${dash?`<path d="${dash}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="1 5" stroke-linecap="round" opacity=".8"/>`:''}<path d="${solid}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/><line id="suCx" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="var(--mu)" stroke-dasharray="4 4" visibility="hidden"/><circle id="suCd" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/></svg><div id="suTip" class="su-tip" hidden></div></div>
@@ -62,7 +74,7 @@ function suHover(e){
 }
 function suHoverOff(){const svg=document.getElementById('suChSvg'),tip=document.getElementById('suTip');if(svg){svg.querySelectorAll('#suCx,#suCd').forEach(n=>n.setAttribute('visibility','hidden'))}if(tip)tip.hidden=true}
 function suDragMove(e){
- const d=SU.drag;if(!d)return;const sl=document.querySelector('.su-sl');if(!sl)return;const H=SU.hist[d.t],E=H.e,e0=E[0][0],e1=E[E.length-1][0],r=sl.getBoundingClientRect();
+ const d=SU.drag;if(!d)return;const sl=document.querySelector('.su-sl');if(!sl)return;const H=SU.hist[d.t],E=suEff(d.t,H),e0=E[0][0],e1=E[E.length-1][0],r=sl.getBoundingClientRect();
  const day=Math.round(e0+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(e1-e0)),g=SU.rg[d.t],S=suSeriesFor(d.t);let a=g.k==='custom'?g.a:S.a,b=g.k==='custom'?g.b:S.b;
  if(d.w==='a')a=Math.min(day,b-7);else b=Math.max(day,a+7);SU.rg[d.t]={k:'custom',a,b,m:g.m};suDrawChart(d.t);
 }
@@ -173,7 +185,7 @@ function suPage(d){
  }else{
   const s=d.stock;h+=suScoreSec(d);
   h+=`<div class="su-two">${s.fin.rev.length||s.fin.ni.length?`<div class="card"><div class="su-ph"><h3>Cuentas anuales</h3><span class="muted">USD</span></div>${suBars(s.fin)}</div>`:''}${suInsMini(D)}</div>`+suPeers(s);
-  h+=`<div class="su-three">${suAnalyst(s,d.price.p)||''}${suAbout(d)}${suNewsMini(D)}</div>`+suMore(d);
+  h+=`<div class="su-three">${suAnalyst(s,suCurPx(d))||''}${suAbout(d)}${suNewsMini(D)}</div>`+suMore(d);
  }
  return h+`<p class="muted su-src">Fuente: Stock Unlock${d.at?' · datos del '+new Date(d.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}. Informativo, no es asesoramiento de inversión.</p></div>`;
 }
