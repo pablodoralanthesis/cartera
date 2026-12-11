@@ -1931,9 +1931,18 @@ function suCmpLoad(sym){
  if(SU.cmpD[sym]&&(SU.cmpD[sym].s==='ok'||SU.cmpD[sym].s==='loading'))return;
  SU.cmpD[sym]={s:'loading'};
  (async()=>{try{
-  const g=await yahooRange(sym,'max'),e=[];
-  g.times.forEach((x,i)=>{const d=Math.floor(x/86400),v=g.closes[i];if(v>0&&(!e.length||d>e[e.length-1][0]))e.push([d,v])});
-  SU.cmpD[sym]=e.length>2?{s:'ok',e}:{s:'fail'};
+  // Cierres diarios de toda la historia: con datos mensuales la línea salía escalonada.
+  let times,closes,ccy='';
+  try{
+   const r=await fetch(YF_PROXY+'https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=max&interval=1d',{credentials:'omit'});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0],cl=res&&res.indicators&&res.indicators.quote&&res.indicators.quote[0]&&res.indicators.quote[0].close;
+   if(!cl||!res.timestamp)throw new Error('sin datos');
+   times=res.timestamp;closes=cl;ccy=(res.meta&&res.meta.currency)||'';
+  }catch(e1){const g=await yahooRange(sym,'max');times=g.times;closes=g.closes}
+  const e=[];
+  times.forEach((x,i)=>{const d=Math.floor(x/86400),v=Number(closes[i]);if(v>0&&(!e.length||d>e[e.length-1][0]))e.push([d,v])});
+  SU.cmpD[sym]=e.length>2?{s:'ok',e,ccy}:{s:'fail'};
  }catch(err){SU.cmpD[sym]={s:'fail'}}
  scheduleApp();})();
 }
@@ -2019,11 +2028,11 @@ function suDrawChart(t){
  const g=SU.rg[t]||(SU.rg[t]={k:'1y',m:'p'}),S=suSeriesFor(t),pts=S.pts;
  // Comparación: al añadir otro activo el gráfico pasa a variación %, que es lo único comparable entre precios distintos.
  const cmps=S.intra?[]:suCmpList(t).filter(sym=>{suCmpLoad(sym);return SU.cmpD[sym]&&SU.cmpD[sym].s==='ok'});
- const rel=g.m==='r'||cmps.length>0,base=pts[0][1];
+ const rel=g.m==='r',base=pts[0][1];
  const kc=suRate(H.ccy),val=pts.map(x=>rel?(x[1]/base-1)*100:x[1]*kc),W=900,Hh=520,pl=64,pr=12,pt=12,pb=28;
  const days=pts.map(x=>x[0]);
- const CM=cmps.map((sym,i)=>{const raw=suCmpAt(SU.cmpD[sym].e,days),b0=raw.find(v=>v!=null);
-  return {sym,col:SU_CMPC[i%SU_CMPC.length],val:raw.map(v=>v==null||!b0?null:(v/b0-1)*100)}});
+ const CM=cmps.map((sym,i)=>{const raw=suCmpAt(SU.cmpD[sym].e,days),b0=raw.find(v=>v!=null),kr=suRate(SU.cmpD[sym].ccy||H.ccy);
+  return {sym,col:SU_CMPC[i%SU_CMPC.length],val:raw.map(v=>v==null?null:rel?(b0?(v/b0-1)*100:null):v*kr)}});
  const allv=val.concat(...CM.map(c=>c.val.filter(v=>v!=null)));
  let mn=Math.min(...allv),mx=Math.max(...allv);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.08;mn-=pd;mx+=pd;
  const X=i=>pl+i/(pts.length-1)*(W-pl-pr),Y=v=>pt+(1-(v-mn)/(mx-mn))*(Hh-pt-pb),sy='$';
@@ -2039,7 +2048,7 @@ function suDrawChart(t){
  const E=suEff(t,H),e0=E[0][0],e1=E[E.length-1][0],fa=S.intra?0:(S.a-e0)/(e1-e0),fb=S.intra?1:(S.b-e0)/(e1-e0);
  const yrs=[];for(let y=new Date(e0*864e5).getUTCFullYear()+1;y<=new Date(e1*864e5).getUTCFullYear();y+=Math.max(1,Math.ceil((new Date(e1*864e5).getUTCFullYear()-new Date(e0*864e5).getUTCFullYear())/6))){const f=(Date.UTC(y,0,1)/864e5-e0)/(e1-e0);yrs.push(`<span style="left:${(f*100).toFixed(2)}%">${y}</span>`)}
  const chg=(pts[pts.length-1][1]/base-1)*100;
- box.innerHTML=`<div class="su-chbox"><svg id="suChSvg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Gráfico de precio"><defs><linearGradient id="suGrd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity=".22"/><stop offset="1" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity="0"/></linearGradient></defs>${gr}${CM.length?'':`<path d="${line}L${X(pts.length-1).toFixed(1)} ${Hh-pb}L${pl} ${Hh-pb}Z" fill="url(#suGrd)"/>`}${dash?`<path d="${dash}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="1 5" stroke-linecap="round" opacity=".8"/>`:''}<path d="${solid}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>${cmpP}<line id="suCx" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="var(--mu)" stroke-dasharray="4 4" visibility="hidden"/><circle id="suCd" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/></svg><div id="suTip" class="su-tip" hidden></div></div>
+ box.innerHTML=`<div class="su-chbox"><svg id="suChSvg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Gráfico de precio"><defs><linearGradient id="suGrd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity=".22"/><stop offset="1" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity="0"/></linearGradient></defs>${gr}${CM.length&&rel?'':`<path d="${line}L${X(pts.length-1).toFixed(1)} ${Hh-pb}L${pl} ${Hh-pb}Z" fill="url(#suGrd)"/>`}${dash?`<path d="${dash}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="1 5" stroke-linecap="round" opacity=".8"/>`:''}<path d="${solid}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>${cmpP}<line id="suCx" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="var(--mu)" stroke-dasharray="4 4" visibility="hidden"/><circle id="suCd" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/></svg><div id="suTip" class="su-tip" hidden></div></div>
  <div class="su-rb">${SU_RB.map(r=>`<button type="button" class="${(g.k===r[0])?'on':''}" data-su="rg" data-k="${r[0]}">${r[1]}</button>`).join('')}<span class="su-chg ${chg>=0?'g':'r'}">${suS(chg,2)}</span>
  <div class="su-sl${S.intra?' off':''}" data-t="${esc(t)}"><i class="su-sb" style="left:${(fa*100).toFixed(2)}%;width:${((fb-fa)*100).toFixed(2)}%"></i><b class="su-sh" data-w="a" style="left:${(fa*100).toFixed(2)}%"></b><b class="su-sh" data-w="b" style="left:${(fb*100).toFixed(2)}%"></b><div class="su-sy">${yrs.join('')}</div></div></div>`;
  SU.cur={t,pts,val,rel,W,pl,pr,X,Y,fy,intra:S.intra,sym:sy,real0:H.real0,pname:H.pname,CM};
@@ -2055,7 +2064,7 @@ function suHover(e){
   if(v==null){n.setAttribute('visibility','hidden')}else{n.setAttribute('cx',px);n.setAttribute('cy',c.Y(v));n.setAttribute('visibility','visible')}});
  const p=c.pts[i],d=c.intra?new Date(p[0]*1000).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):suIso(p[0]);
  tip.innerHTML=`<b>${d}</b><br><span style="color:${c.val[c.val.length-1]>=c.val[0]?'var(--up)':'var(--dn)'}">●</span> ${esc(c.t)}: <b>${c.rel?suS(c.val[i],2):suPrice(p[1],SU.hist[c.t].ccy)}</b>`
- +(c.CM||[]).map(c2=>c2.val[i]==null?'':`<br><span style="color:${c2.col}">●</span> ${esc(c2.sym)}: <b>${suS(c2.val[i],2)}</b>`).join('')
+ +(c.CM||[]).map(c2=>c2.val[i]==null?'':`<br><span style="color:${c2.col}">●</span> ${esc(c2.sym)}: <b>${c.rel?suS(c2.val[i],2):fmt(c2.val[i],2)+' $'}</b>`).join('')
  +(!c.intra&&c.real0!=null&&p[0]<c.real0?`<br><small>estimado con ${esc(c.pname)}</small>`:'');tip.hidden=false;
  const bw=svg.parentElement.getBoundingClientRect().width,left=px/c.W*r.width;tip.style.left=Math.min(Math.max(left+12,0),bw-150)+'px';tip.style.top=Math.max(0,py/520*r.height-54)+'px';
 }
@@ -2088,12 +2097,12 @@ document.addEventListener('change',e=>{const b=e.target.closest&&e.target.closes
 function suChartCard(d){
  const H=SU.hist[d.t];
  if(!H)return `<div class="card su-chc"><p class="muted" style="margin:0">${SU.hs[d.t]==='fail'?'No se pudo cargar el gráfico.':'Cargando gráfico…'}</p></div>`;
- const g=SU.rg[d.t]||{m:'p'},L=suCmpList(d.t),intra=g.k==='1d',relNow=g.m==='r'||(L.length>0&&!intra);
+ const g=SU.rg[d.t]||{m:'p'},L=suCmpList(d.t),intra=g.k==='1d',relNow=g.m==='r';
  const chips=L.map((sym,i)=>{const st=SU.cmpD[sym]&&SU.cmpD[sym].s;
   return `<span class="su-chip${st==='fail'?' bad':''}"><i style="background:${SU_CMPC[i%SU_CMPC.length]}"></i>${esc(sym)}${st==='loading'?' …':st==='fail'?' ✕':''}<button type="button" data-su="cmpDel" data-sym="${esc(sym)}" aria-label="Quitar ${esc(sym)}">×</button></span>`}).join('');
  return `<div class="card su-chc"><div class="su-ct"><div class="su-ctl">
  <button type="button" class="su-cmpb${L.length?' on':''}" data-su="cmpOpen">Comparar${L.length?` <b>${L.length}</b>`:''}</button>
- <label class="su-sel"><select data-su="mode" aria-label="Tipo de gráfico"${L.length&&!intra?' disabled':''}><option value="p"${!relNow?' selected':''}>Precio</option><option value="r"${relNow?' selected':''}>Variación %</option></select></label>
+ <label class="su-sel"><select data-su="mode" aria-label="Tipo de gráfico"><option value="p"${!relNow?' selected':''}>Precio</option><option value="r"${relNow?' selected':''}>Variación %</option></select></label>
  ${chips}</div><button type="button" class="su-ic" data-su="csv" title="Descargar CSV" aria-label="Descargar CSV">⭳</button></div>
  ${SU.cmpOpen?`<div class="su-cmpp"><input id="suCmpQ" type="search" placeholder="Compara con otra acción o ETF…" value="${esc(SU.cmpQ||'')}" autocomplete="off"><div id="suCmpR"></div></div>`:''}
  ${L.length&&intra?'<p class="muted su-cmpn">La comparación no se dibuja en el rango de 1 día.</p>':''}
