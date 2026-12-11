@@ -49,15 +49,42 @@ function suYearTotals(v,ccyTo){
  const today=new Date().toISOString().slice(0,10),m={};v.pay.forEach(p=>{if(!p[1]||!(p[2]>0)||p[1]>today)return;const y=p[1].slice(0,4);m[y]=(m[y]||0)+suCv(p[2],p[3])});
  return Object.keys(m).sort().map(y=>[y,+m[y].toFixed(4)]);
 }
+
+/* Rentabilidad por dividendo de todo el historial: pagos (ex-dividendo, últimos 12 meses) / precio de cierre, sin depender del límite de Stock Unlock */
+function suYieldFull(t,v){
+ const H=SU.hist[t];if(!H||!v.pay||!v.pay.length)return null;const E=H.real0!=null?H.e.filter(x=>x[0]>=H.real0):H.e;if(E.length<60)return null;
+ if(v.pay.some(p=>p[3]&&p[3]!==H.ccy))return null;   // pagos en otra divisa (p. ej. ADR): sin tipo de cambio histórico no se calcula
+ const last=E[E.length-1][0];
+ const divs=v.pay.filter(p=>p[1]&&p[2]>0).map(p=>[Math.floor(Date.parse(p[1])/864e5),+p[2]]).filter(d=>d[0]<=last).sort((a,b)=>a[0]-b[0]);
+ if(!divs.length)return null;
+ // Suma de los últimos k pagos (k = pagos por año habituales): evita saltos cuando un pago anual se retrasa unos días
+ const cnt={};divs.forEach(d=>{const y=new Date(d[0]*864e5).getUTCFullYear();cnt[y]=(cnt[y]||0)+1});
+ const ys=Object.keys(cnt).map(Number).sort((a,b)=>a-b),cy=new Date(last*864e5).getUTCFullYear(),hist=ys.filter(y=>y<cy).slice(-8).map(y=>cnt[y]).sort((a,b)=>a-b);
+ const k=hist.length?hist[Math.floor(hist.length/2)]:1;if(!(k>=1&&k<=12)||divs.length<k+1)return null;
+ const out=[],start=divs[k-1][0];let hi=0,lastM='';
+ E.forEach(x=>{if(x[0]<start)return;const m=new Date(x[0]*864e5).toISOString().slice(0,7);if(m===lastM&&x!==E[E.length-1])return;lastM=m;
+  while(hi<divs.length&&divs[hi][0]<=x[0])hi++;if(hi<k||!(x[1]>0))return;
+  let sum=0;for(let q=hi-k;q<hi;q++)sum+=divs[q][1];const y=sum/x[1]*100;if(y>=0&&y<40)out.push([new Date(x[0]*864e5).toISOString().slice(0,10),+y.toFixed(3)])});
+ return out.length>=24?out:null;
+}
+/* Nota propia de dividendos (0-5): cobertura, crecimiento, constancia y rentabilidad. No es la «Dividend Insight Score» de Stock Unlock. */
+function suDivScore(v,d){
+ const c=v.cur||{},yt=suYearTotals(v),y0=new Date().getUTCFullYear(),full=yt.filter(x=>+x[0]<y0).slice(-10),parts=[];
+ const po=[c.payout,c.fcfPayout].filter(x=>x>0);if(po.length){const p=Math.min(...po);parts.push(p<=40?5:p<=60?4:p<=80?3:p<=100?2:1)}
+ const g=(v.cagr.find(z=>z[0]===5)||v.cagr.find(z=>z[0]===3)||[])[1];if(g!=null)parts.push(g>=10?5:g>=6?4:g>=3?3:g>=0?2:1);
+ if(full.length>=4){let ok=0;for(let i=1;i<full.length;i++)if(full[i][1]>=full[i-1][1]*.95)ok++;parts.push(1+4*ok/(full.length-1))}
+ if(c.yield!=null)parts.push(c.yield>=4?5:c.yield>=2.5?4:c.yield>=1.5?3:c.yield>=.5?2:1);
+ return parts.length>=3?+(parts.reduce((a,b)=>a+b,0)/parts.length).toFixed(1):null;
+}
 suDiv=function(d,D){
  const v=D.div;if(!v||!v.cur||(!(v.pay&&v.pay.length)&&!(v.cur.yield>0)))return suNoDiv(d,d.k==='etf'?'No se han encontrado pagos de dividendos para este ETF (acumula: reinvierte dentro del fondo).':'');
- const t=d.t;suEnsureHist(t);suSpy();
+ const t=d.t;suEnsureHist(t);suSpy();const yFull=suYieldFull(t,v),sc=suDivScore(v,d);
  const c=v.cur,cg=y=>{const x=v.cagr.find(z=>z[0]===y);return x?suP(x[1],1):'—'},ccy=(v.pay[v.pay.length-1]||[])[3]||'',today=new Date().toISOString().slice(0,10),k=SU.rr[t]||'5y';
  const cur=`<div class="card su-dcur"><div class="su-ph"><h3>Datos de dividendo actuales</h3>${d.k==='stock'&&d.stock.primary&&d.stock.primary!==d.t?`<span class="muted">Datos de ${esc(d.stock.primary)}</span>`:''}</div>${suDl([
   ['Rentabilidad por dividendo',suP(c.yield),'yield'],['Dividendo por acción (12 m)',c.rate==null?'—':suPrice(c.rate,ccy)],['CAGR del dividendo 3 años',cg(3)],['CAGR del dividendo 5 años',cg(5)],['CAGR del dividendo 10 años',cg(10)],
   ['Payout',suP(c.payout),'payout'],['Payout sobre FCF',suP(c.fcfPayout),'fcfpay'],['Payout sobre flujo operativo',suP(c.ocfPayout)],['Payout sobre EBITDA',suP(c.ebitdaPayout)],
-  ['Frecuencia',esc(SU_FQ[c.freq]||c.freq||'—')],['Ex-dividendo',suDate(c.exDiv)],['Fecha de pago',suDate(c.payDate)]])}</div>`;
- const yl=`<div class="card"><div class="su-ph"><h3>Rentabilidad por dividendo histórica</h3></div>${suLine(v.yld,{fmt:x=>fmt(x,2)+' %',H:440,label:'Rentabilidad por dividendo',avg:d.k==='stock'?d.stock.dy5:null})}</div>`;
+  ['Frecuencia',esc(SU_FQ[c.freq]||c.freq||'—')],['Ex-dividendo',suDate(c.exDiv)],['Fecha de pago',suDate(c.payDate)],...(sc!=null?[['Nota de dividendos (propia)',`<b style="color:var(--bl)">${fmt(sc,1)}</b><span class="muted"> /5</span>`,'Nota propia de 0 a 5: media de cobertura del pago (payout), crecimiento del dividendo (CAGR 5 años), constancia (años sin recorte en la última década) y rentabilidad actual. No es la nota de Stock Unlock.']]:[])])}</div>`;
+ const yl=`<div class="card"><div class="su-ph"><h3>Rentabilidad por dividendo histórica</h3>${yFull?`<span class="muted">desde ${yFull[0][0].slice(0,4)} · calculada con pagos y precios</span>`:''}</div>${suLine(yFull||v.yld,{fmt:x=>fmt(x,2)+' %',H:440,label:'Rentabilidad por dividendo',avg:d.k==='stock'?d.stock.dy5:null})}</div>`;
  const yt=suYearTotals(v),tot=yt.reduce((s,x)=>s+x[1],0);
  const yearly=yt.length?`<div class="card"><div class="su-ph"><h3>Dividendos pagados por año</h3><span class="muted">por acción · ${yt[0][0]}–${yt[yt.length-1][0]} · suma total ${fmt(tot,2)} $</span></div>${suCols(yt.map(x=>[x[0].slice(2),x[1]]),x=>fmt(x,2),'#10b981')}</div>`:'';
  const ret=`<div class="card"><div class="su-ph"><h3>Retornos totales y con reinversión (DRIP)</h3><div class="su-rb su-rr">${SU_RR.map(r=>`<button type="button" class="${k===r[0]?'on':''}" data-su="rr" data-t="${esc(t)}" data-k="${r[0]}">${r[1]}</button>`).join('')}</div></div><div id="suRet"></div><p class="muted su-src">Retorno total = precio + dividendos cobrados sin reinvertir. DRIP = dividendos reinvertidos en el activo el día ex-dividendo. Cálculo propio con precios de Stock Unlock${SU.spy===false?'':' y SPY (Yahoo)'}; sin impuestos ni comisiones.</p></div>`;
