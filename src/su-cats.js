@@ -28,7 +28,7 @@ const SU_ORD=['Valuation','Returns','Growth','Financial Health','Profitability',
     for(let i=0;i<20&&!got[t];i++)await p.waitForTimeout(1000);
     await p.waitForTimeout(6000);
     console.log('su-cats',t,'respuestas:',JSON.stringify((all[t]||[]).map(x=>[x.auth,x.masked,x.ai,SU_ORD.map(k=>x.o[k]).join('')])));
-    {const tx=await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' '));const m=tx.search(/Score Card/i);console.log('su-cats DOM',t,m<0?'sin Score Card':tx.slice(m,m+700))}
+    {const tx=await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' '));const m=tx.search(/Valuation Score/i);console.log('su-cats DOM',t,'url',p.url().replace(/\?.*/,''),'login-visible',/Log ?in|Sign ?in|Iniciar/i.test(tx.slice(0,600)),'sesion',/Log ?out|Sign ?out|My Account|Account/i.test(tx),m<0?'sin':tx.slice(m,m+200));await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(12000);const t2=await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' '));const m2=t2.search(/Valuation Score/i);console.log('su-cats DOM2',t,m2<0?'sin':t2.slice(m2,m2+200))}
     if(false)items[t]=got[t];else console.error('su-cats',t,'sin respuesta')}catch(e){console.error('su-cats',t,String(e.message).split('\n')[0])}
   }
   if(0)fs.writeFileSync(path.join(out,'su-cats.json'),JSON.stringify({updated:new Date().toISOString(),items}));
