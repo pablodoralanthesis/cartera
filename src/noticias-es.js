@@ -10,7 +10,8 @@ function pick(j,t,name){
   .map(n=>[Number(n.providerPublishTime)||0,String(n.title),String(n.publisher||'Yahoo Finanzas'),String(n.link)]);
 }
 // Noticias genéricas del mercado para los ETF: según el índice o materia prima que siguen (nombre del fondo -> búsqueda + palabras del titular)
-const GEN=/bolsas?|mercados?|wall street|inversor|acciones|[ií]ndices?|fed\b|tipos de inter[eé]s|inflaci[oó]n|econom[ií]a/i;
+const GEN=/renta variable|wall street|ibex|nasdaq|s&p|dow jones|mercados? (financieros|burs[aá]tiles|de valores|globales)|bolsas? (mundial|global|europe|asi[aá]tic|de (valores|nueva york|madrid))|\bfed\b|tipos de inter[eé]s|inversores/i;
+const FIN=/precio|cotiza|mercado|bolsa|futuros|onza|xau|xag|d[oó]lar|\bfed\b|inversor|wall street|ibex|nasdaq|puntos|[ií]ndice|tipos|rendimiento|acciones|previsi[oó]n/i,NEG=/medalla|esqu[ií]|balonmano|deport|copa del mundo|campe|tienda|f[uú]tbol|baloncesto|tenis|boxeo|barranco|pescar|joyer[ií]a/i;
 const THEMES=[[/nasdaq/i,['Nasdaq','tecnológicas bolsa'],/nasdaq|tecnol|nvidia|apple|microsoft|big tech|chips?|inteligencia artificial/i],
 [/s&p ?500|core s&p/i,['S&P 500','Wall Street'],/s&p|wall street|bolsa de (ee|estados)|dow jones|nasdaq|fed\b/i],
 [/msci acwi|all country|world|global/i,['bolsa mundial','mercados globales','Wall Street'],GEN],
@@ -21,7 +22,7 @@ const THEMES=[[/nasdaq/i,['Nasdaq','tecnológicas bolsa'],/nasdaq|tecnol|nvidia|
 [/china/i,['bolsa China','Hang Seng','economía china'],/china|chino|hang seng|shanghai|pek[ií]n|asia|asi[aá]tic|yuan/i]];
 const ANY=[null,['mercados financieros','bolsa hoy'],GEN];
 function themeFor(name){return THEMES.find(t=>t[0].test(name||''))||ANY}
-function pickTheme(j,th){return (Array.isArray(j.news)?j.news:[]).filter(n=>{const ti=String(n.title||'');return isEs(ti)&&th[2].test(ti)&&/^https:\/\//.test(n.link||'')}).map(n=>[Number(n.providerPublishTime)||0,String(n.title),String(n.publisher||'Yahoo Finanzas'),String(n.link),1])}
+function pickTheme(j,th){return (Array.isArray(j.news)?j.news:[]).filter(n=>{const ti=String(n.title||'');return isEs(ti)&&th[2].test(ti)&&FIN.test(ti)&&!NEG.test(ti)&&/^https:\/\//.test(n.link||'')}).map(n=>[Number(n.providerPublishTime)||0,String(n.title),String(n.publisher||'Yahoo Finanzas'),String(n.link),1])}
 // Respaldo: Google News en español (RSS), con la misma forma que la respuesta de Yahoo para reutilizar los filtros
 const dec=x=>x.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim();
 const tg=(x,t)=>{const m=x.match(new RegExp('<'+t+'[^>]*>([\\s\\S]*?)</'+t+'>'));return m?dec(m[1]):''};
