@@ -415,3 +415,23 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 #v-proyeccion .warn,#v-proyeccion [class*="note"],#v-proyeccion .notice{border-left-color:var(--bl)}
 .su-catn>div{gap:10px}.su-catn>div span{flex:1}.su-catn>div b{color:var(--tx);font-size:15px}
 .su-catcard .su-cat{grid-template-columns:1fr 1fr}
+
+/* Comparar el gráfico de una ficha con otros activos */
+.su-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.su-cmpb{background:none;border:1px solid var(--bd);color:var(--mu);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.su-cmpb:hover{color:var(--tx)}
+.su-cmpb.on{border-color:var(--bl);color:var(--bl);background:color-mix(in srgb,var(--bl) 12%,transparent)}
+.su-cmpb b{font-weight:700}
+.su-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:999px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:600;color:var(--tx)}
+.su-chip.bad{opacity:.6}
+.su-chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.su-chip button{background:none;border:0;color:var(--mu);font:inherit;font-size:15px;line-height:1;cursor:pointer;padding:0 3px}
+.su-chip button:hover{color:var(--tx)}
+.su-cmpp{position:relative;border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px;background:var(--card)}
+.su-cmpp input{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+.su-cmpp #suCmpR{max-height:230px;overflow:auto;margin-top:6px}
+.su-cmpp #suCmpR p{margin:6px 4px;font-size:13px}
+.su-cmpp #suCmpR button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;color:var(--tx);font:inherit;padding:7px 8px;border-radius:8px;cursor:pointer}
+.su-cmpp #suCmpR button:hover{background:var(--bd)}
+.su-cmpp #suCmpR button span{color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.su-cmpn{margin:0 0 8px;font-size:12.5px}
