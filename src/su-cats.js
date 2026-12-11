@@ -28,9 +28,10 @@ const SU_ORD=['Valuation','Returns','Growth','Financial Health','Profitability',
     for(let i=0;i<20&&!got[t];i++)await p.waitForTimeout(1000);
     await p.waitForTimeout(6000);
     console.log('su-cats',t,'respuestas:',JSON.stringify((all[t]||[]).map(x=>[x.auth,x.masked,x.ai,SU_ORD.map(k=>x.o[k]).join('')])));
-    if(got[t])items[t]=got[t];else console.error('su-cats',t,'sin respuesta')}catch(e){console.error('su-cats',t,String(e.message).split('\n')[0])}
+    {const tx=await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' '));const m=tx.search(/Score Card/i);console.log('su-cats DOM',t,m<0?'sin Score Card':tx.slice(m,m+700))}
+    if(false)items[t]=got[t];else console.error('su-cats',t,'sin respuesta')}catch(e){console.error('su-cats',t,String(e.message).split('\n')[0])}
   }
-  fs.writeFileSync(path.join(out,'su-cats.json'),JSON.stringify({updated:new Date().toISOString(),items}));
+  if(0)fs.writeFileSync(path.join(out,'su-cats.json'),JSON.stringify({updated:new Date().toISOString(),items}));
   console.log('su-cats:',Object.keys(items).join(' '));
  }finally{await b.close()}
 })().catch(e=>console.error('su-cats',String(e.message).split(SU_EMAIL_PLACEHOLDER()).join('***')));
