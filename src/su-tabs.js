@@ -147,7 +147,7 @@ function suIns(d,D){
 }
 /* --- Novedades --- */
 /* Noticias: primero las de Yahoo Finanzas en español (si hay al menos 2); si no, las de Stock Unlock */
-function suNewsList(D){const y=typeof remNewsEs!=='undefined'&&remNewsEs&&remNewsEs[D.t];return y&&y.length>=2?y.map(n=>[n[0],n[1],n[2],n[3],'']):D.up.news}
+function suNewsList(D){if(LANG==='en')return D.up.news;const y=(typeof remNewsEs!=='undefined'&&remNewsEs&&remNewsEs[D.t])||[];return y.map(n=>[n[0],n[1],n[2],n[3],n[4]?'Noticia general del mercado':''])}
 function suUp(d,D){
  const U=Object.assign({},D.up,{news:suNewsList(D)});
  const news=U.news.length?`<div class="su-news">${U.news.map(n=>`<a href="${suOk(n[3])}" target="_blank" rel="noopener noreferrer"><span class="muted">${esc(n[2])} · ${suAgo(n[0])}</span><b>${esc(n[1])}</b>${n[4]?`<small>${esc(n[4])}</small>`:''}</a>`).join('')}</div>`:'<p class="muted">Sin noticias.</p>';
