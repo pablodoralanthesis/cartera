@@ -40,6 +40,7 @@ const readCard=p=>p.evaluate(cats=>{
     await p.goto('https://stockunlock.com/stockDetails/'+encodeURIComponent(t)+'/scores',{waitUntil:'domcontentloaded',timeout:60000});
     await p.waitForTimeout(4000);await dismiss();
     console.log('su-cats',t,'candados:',await p.locator('svg[data-testid="LockIcon"],[data-testid*="Lock"]').count());
+    {const tx=await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' ').slice(0,1500));console.log('su-cats TXT',t,tx)}
     // Esperar a que la tarjeta deje de cambiar: dos lecturas iguales separadas en el tiempo.
     let prev='',stable=null,reads=[];
     for(let i=0;i<24;i++){
