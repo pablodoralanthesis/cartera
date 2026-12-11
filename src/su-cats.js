@@ -26,6 +26,9 @@ const readCard=p=>p.evaluate(cats=>{
   await p.locator('input[type="password"]').first().fill(PW);
   await p.locator('button[type="submit"],button:has-text("Log in"),button:has-text("Sign in")').first().click();
   await p.waitForTimeout(10000);
+  // Cerrar el aviso de cookies y el anuncio de la app, que tapan la página.
+  const dismiss=async()=>{for(const sel of ['button:has-text("Accept All")','button:has-text("Reject All")','[aria-label="close" i]','button:has-text("×")']){try{const l=p.locator(sel).first();if(await l.isVisible({timeout:1500}))await l.click({timeout:2000})}catch(e){}}};
+  await dismiss();
   const logged=await p.evaluate(()=>Object.keys(localStorage).some(k=>/CognitoIdentityServiceProvider.*idToken$/.test(k)));
   console.log('su-cats: sesión iniciada (token):',logged,'| url:',p.url().replace(/\?.*/,''));
   if(SHOT){fs.mkdirSync(SHOT,{recursive:true});await p.screenshot({path:path.join(SHOT,'login.png'),fullPage:false})}
@@ -34,7 +37,9 @@ const readCard=p=>p.evaluate(cats=>{
   const items={...old};
   for(const t of tickers){
    try{
-    await p.goto('https://stockunlock.com/stockDetails/'+encodeURIComponent(t)+'/general',{waitUntil:'domcontentloaded',timeout:60000});
+    await p.goto('https://stockunlock.com/stockDetails/'+encodeURIComponent(t)+'/scores',{waitUntil:'domcontentloaded',timeout:60000});
+    await p.waitForTimeout(4000);await dismiss();
+    console.log('su-cats',t,'candados:',await p.locator('svg[data-testid="LockIcon"],[data-testid*="Lock"]').count());
     // Esperar a que la tarjeta deje de cambiar: dos lecturas iguales separadas en el tiempo.
     let prev='',stable=null,reads=[];
     for(let i=0;i<24;i++){
