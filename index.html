@@ -1926,25 +1926,35 @@ async function suProxy(t){
 SU.cmp={};SU.cmpD={};SU.cmpOpen=false;SU.cmpQ='';SU.cmpRes=null;
 const SU_CMPC=['#60a5fa','#f59e0b','#a78bfa'],SU_CMPMAX=3;
 const suCmpList=t=>SU.cmp[t]||(SU.cmp[t]=[]);
-// Serie histórica diaria de un símbolo de Yahoo, en días desde época (igual que el historial propio).
-function suCmpLoad(sym){
- if(SU.cmpD[sym]&&(SU.cmpD[sym].s==='ok'||SU.cmpD[sym].s==='loading'))return;
- SU.cmpD[sym]={s:'loading'};
+// Serie histórica de un símbolo de Yahoo. Con range=max Yahoo devuelve cierres mensuales (la línea sale
+// escalonada), así que se pide el rango más corto que cubre lo que se ve, que sí viene con cierres diarios.
+const SU_CMPR=[[32,'1mo','1d'],[95,'3mo','1d'],[200,'6mo','1d'],[400,'1y','1d'],[800,'2y','1d'],[1900,'5y','1d'],[3800,'10y','1wk'],[1e9,'max','1wk']];
+const suCmpRange=spanDays=>SU_CMPR.find(r=>spanDays<=r[0]);
+// De lo ya descargado para ese símbolo, la serie más fina que cubre el tramo pedido.
+function suCmpBest(sym,from){
+ let best=null;
+ for(const r of SU_CMPR){const d=SU.cmpD[sym+'|'+r[1]];if(d&&d.s==='ok'&&d.e[0][0]<=from+7)return d;if(d&&d.s==='ok')best=best||d}
+ return best;
+}
+function suCmpLoad(sym,rg){
+ const key=sym+'|'+rg[1];
+ if(SU.cmpD[key]&&(SU.cmpD[key].s==='ok'||SU.cmpD[key].s==='loading'))return;
+ SU.cmpD[key]={s:'loading'};
  (async()=>{try{
-  // Cierres diarios de toda la historia: con datos mensuales la línea salía escalonada.
-  let times,closes,ccy='';
-  try{
-   const r=await fetch(YF_PROXY+'https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=max&interval=1d',{credentials:'omit'});
-   if(!r.ok)throw new Error('HTTP '+r.status);
-   const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0],cl=res&&res.indicators&&res.indicators.quote&&res.indicators.quote[0]&&res.indicators.quote[0].close;
-   if(!cl||!res.timestamp)throw new Error('sin datos');
-   times=res.timestamp;closes=cl;ccy=(res.meta&&res.meta.currency)||'';
-  }catch(e1){const g=await yahooRange(sym,'max');times=g.times;closes=g.closes}
-  const e=[];
-  times.forEach((x,i)=>{const d=Math.floor(x/86400),v=Number(closes[i]);if(v>0&&(!e.length||d>e[e.length-1][0]))e.push([d,v])});
-  SU.cmpD[sym]=e.length>2?{s:'ok',e,ccy}:{s:'fail'};
- }catch(err){SU.cmpD[sym]={s:'fail'}}
+  const r=await fetch(YF_PROXY+'https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range='+rg[1]+'&interval='+rg[2],{credentials:'omit'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0],cl=res&&res.indicators&&res.indicators.quote&&res.indicators.quote[0]&&res.indicators.quote[0].close;
+  if(!cl||!res.timestamp)throw new Error('sin datos');
+  const e=[];res.timestamp.forEach((x,i)=>{const d=Math.floor(x/86400),v=Number(cl[i]);if(v>0&&(!e.length||d>e[e.length-1][0]))e.push([d,v])});
+  SU.cmpD[key]=e.length>2?{s:'ok',e,ccy:(res.meta&&res.meta.currency)||''}:{s:'fail'};
+ }catch(err){SU.cmpD[key]={s:'fail'}}
  scheduleApp();})();
+}
+// Estado de un símbolo para la etiqueta: cargando mientras no haya ninguna serie suya.
+function suCmpState(sym){
+ let loading=false,fail=false;
+ for(const r of SU_CMPR){const d=SU.cmpD[sym+'|'+r[1]];if(!d)continue;if(d.s==='ok')return 'ok';if(d.s==='loading')loading=true;else fail=true}
+ return loading?'loading':fail?'fail':'';
 }
 // Lleva la serie de comparación a los mismos días que el gráfico (último valor conocido en cada día).
 function suCmpAt(e,days){
@@ -2027,11 +2037,12 @@ function suDrawChart(t){
  const box=document.getElementById('suCh'),H=SU.hist[t];if(!box||!H)return;
  const g=SU.rg[t]||(SU.rg[t]={k:'1y',m:'p'}),S=suSeriesFor(t),pts=S.pts;
  // Comparación: al añadir otro activo el gráfico pasa a variación %, que es lo único comparable entre precios distintos.
- const cmps=S.intra?[]:suCmpList(t).filter(sym=>{suCmpLoad(sym);return SU.cmpD[sym]&&SU.cmpD[sym].s==='ok'});
+ const span0=S.intra?0:pts[pts.length-1][0]-pts[0][0],rgC=suCmpRange(span0);
+ const cmps=S.intra?[]:suCmpList(t).filter(sym=>{suCmpLoad(sym,rgC);return !!suCmpBest(sym,pts[0][0])});
  const rel=g.m==='r',base=pts[0][1];
  const kc=suRate(H.ccy),val=pts.map(x=>rel?(x[1]/base-1)*100:x[1]*kc),W=900,Hh=520,pl=64,pr=12,pt=12,pb=28;
  const days=pts.map(x=>x[0]);
- const CM=cmps.map((sym,i)=>{const raw=suCmpAt(SU.cmpD[sym].e,days),b0=raw.find(v=>v!=null),kr=suRate(SU.cmpD[sym].ccy||H.ccy);
+ const CM=cmps.map((sym,i)=>{const D=suCmpBest(sym,days[0]),raw=suCmpAt(D.e,days),b0=raw.find(v=>v!=null),kr=suRate(D.ccy||H.ccy);
   return {sym,col:SU_CMPC[i%SU_CMPC.length],val:raw.map(v=>v==null?null:rel?(b0?(v/b0-1)*100:null):v*kr)}});
  const allv=val.concat(...CM.map(c=>c.val.filter(v=>v!=null)));
  let mn=Math.min(...allv),mx=Math.max(...allv);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.08;mn-=pd;mx+=pd;
@@ -2088,7 +2099,7 @@ document.addEventListener('click',e=>{
  else if(a==='csv')suCsv(t);
  else if(a==='cmpOpen'){SU.cmpOpen=!SU.cmpOpen;if(!SU.cmpOpen){SU.cmpQ='';SU.cmpRes=null}renderApp();const q=document.getElementById('suCmpQ');if(q){q.focus();suCmpFill()}}
  else if(a==='cmpAdd'){const L=suCmpList(t),sym=b.dataset.sym;
-  if(!L.includes(sym)&&L.length<SU_CMPMAX){L.push(sym);suCmpLoad(sym)}
+  if(!L.includes(sym)&&L.length<SU_CMPMAX)L.push(sym);
   SU.cmpOpen=false;SU.cmpQ='';SU.cmpRes=null;renderApp()}
  else if(a==='cmpDel'){SU.cmp[t]=suCmpList(t).filter(x=>x!==b.dataset.sym);renderApp()}
 });
@@ -2098,7 +2109,7 @@ function suChartCard(d){
  const H=SU.hist[d.t];
  if(!H)return `<div class="card su-chc"><p class="muted" style="margin:0">${SU.hs[d.t]==='fail'?'No se pudo cargar el gráfico.':'Cargando gráfico…'}</p></div>`;
  const g=SU.rg[d.t]||{m:'p'},L=suCmpList(d.t),intra=g.k==='1d',relNow=g.m==='r';
- const chips=L.map((sym,i)=>{const st=SU.cmpD[sym]&&SU.cmpD[sym].s;
+ const chips=L.map((sym,i)=>{const st=suCmpState(sym);
   return `<span class="su-chip${st==='fail'?' bad':''}"><i style="background:${SU_CMPC[i%SU_CMPC.length]}"></i>${esc(sym)}${st==='loading'?' …':st==='fail'?' ✕':''}<button type="button" data-su="cmpDel" data-sym="${esc(sym)}" aria-label="Quitar ${esc(sym)}">×</button></span>`}).join('');
  return `<div class="card su-chc"><div class="su-ct"><div class="su-ctl">
  <button type="button" class="su-cmpb${L.length?' on':''}" data-su="cmpOpen">Comparar${L.length?` <b>${L.length}</b>`:''}</button>
