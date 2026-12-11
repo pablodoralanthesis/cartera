@@ -474,6 +474,22 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .padd{display:grid;place-items:center;width:26px;height:26px;margin-left:8px;border-radius:8px;border:1px solid var(--bd);color:var(--bl);font:700 16px/1 Inter,sans-serif;flex:none;cursor:pointer;transition:background .15s,border-color .15s}
 .padd:hover{background:color-mix(in srgb,var(--bl) 14%,transparent);border-color:var(--bl)}
 #s-posiciones .addbtn{display:none}
+/* Tema azul también en Proyección y Extracto eToro */
+#v-proyeccion .card,#v-extracto .card{position:relative;overflow:hidden;border-radius:20px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -18px rgba(0,0,0,.55);transition:border-color .2s}
+#v-proyeccion .card::before,#v-extracto .card::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--bl),transparent 70%);opacity:.55}
+#v-proyeccion .card:hover,#v-extracto .card:hover{border-color:color-mix(in srgb,var(--bl) 45%,var(--bd))}
+#v-proyeccion .card>h2,#v-extracto .card>h2,#v-proyeccion .card-head h2,#v-extracto .card-head h2,#v-proyeccion .card>h3,#v-extracto .card>h3{font-size:17px;font-weight:700;letter-spacing:0;color:var(--tx)}
+#v-proyeccion label,#v-extracto label{color:var(--mu);font-size:12.5px}
+#v-proyeccion input,#v-proyeccion select{border-radius:12px;transition:border-color .2s,box-shadow .2s}
+#v-proyeccion input:focus,#v-proyeccion select:focus{outline:0;border-color:var(--bl);box-shadow:0 0 0 3px color-mix(in srgb,var(--bl) 22%,transparent)}
+#calculateProjection{background:linear-gradient(135deg,var(--bl),color-mix(in srgb,var(--bl) 60%,#4f46e5))!important;color:#06122b!important;border-radius:12px!important;box-shadow:0 8px 22px -10px var(--bl)}
+:root[data-theme="light"] #calculateProjection{color:#fff!important}
+#calculateProjection:hover{filter:brightness(1.08)}
+#v-proyeccion .metric>b,#v-extracto .metric>b{color:var(--bl)}
+#v-proyeccion .metric,#v-extracto .metric{border-radius:16px}
+#v-proyeccion th,#v-extracto th{color:var(--mu);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+#v-proyeccion tbody tr:hover,#v-extracto tbody tr:hover,#v-proyeccion table tr:hover td,#v-extracto table tr:hover td{background:color-mix(in srgb,var(--bl) 7%,transparent)}
+#v-proyeccion .warn,#v-proyeccion [class*="note"],#v-proyeccion .notice{border-left-color:var(--bl)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
 </head><body>
