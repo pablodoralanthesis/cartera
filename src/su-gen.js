@@ -180,13 +180,13 @@ function suBlurb(d){
 }
 const SU_CATN={Valuation:'Valoración',Management:'Gestión',Growth:'Crecimiento','Financial Health':'Salud financiera',Profitability:'Rentabilidad',Dividends:'Dividendos',Analyst:'Analistas',Returns:'Rendimiento'};
 const SU_CATO=['Valuation','Management','Growth','Financial Health','Profitability','Dividends','Analyst','Returns'];
-function suCatRows(d){return SU_CATO.filter(k=>d.cats&&d.cats[k]!=null).map(k=>`<div class="${k==='Valuation'?'key':''}"><span>${SU_CATN[k]}${k==='Valuation'?' <em>Clave</em>':''}</span><b>${fmt(d.cats[k],2)}</b><span class="su-lab s${suBand(d.cats[k])}">${suLab(d.cats[k])}</span></div>`).join('')}
+function suCatRows(d){return SU_CATO.filter(k=>false&&d.cats&&d.cats[k]!=null).map(k=>`<div class="${k==='Valuation'?'key':''}"><span>${SU_CATN[k]}${k==='Valuation'?' <em>Clave</em>':''}</span><b>${fmt(d.cats[k],2)}</b><span class="su-lab s${suBand(d.cats[k])}">${suLab(d.cats[k])}</span></div>`).join('')}
 function suScoreSec(d){
  if(d.score==null)return '';
  const cats=[['Valoración',1],['Gestión'],['Crecimiento'],['Salud financiera'],['Rentabilidad'],['Dividendos'],['Analistas']],lock='<svg viewBox="0 0 24 24" class="su-lock" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
  return `<div class="card su-ssec"><div class="su-ph"><h3>Tarjeta de puntuación</h3><span class="muted">${d.stock.primary&&d.stock.primary!==d.t?'Datos de '+esc(d.stock.primary):''}</span><a href="#" class="more" style="margin:0" data-su="tab" data-t="${esc(d.t)}" data-k="scores">Ver pestaña Puntuaciones ›</a></div>
  <div class="su-sc2"><div class="su-sl2">${suGauge(d.score,150)}<p>${esc(suBlurb(d))}</p></div>
- <div class="su-cat${d.cats?' su-catn':''}">${d.cats?suCatRows(d):cats.map(c=>`<div class="${c[1]?'key':''}"><span>${c[0]}${c[1]?' <em>Clave</em>':''}</span>${lock}</div>`).join('')}<p class="muted">${d.cats?'Puntuación de cada categoría según Stock Unlock (1 a 5).':'Stock Unlock bloquea el detalle de cada categoría sin cuenta.'}</p></div></div></div>`;
+ <div class="su-cat">${cats.map(c=>`<div class="${c[1]?'key':''}"><span>${c[0]}${c[1]?' <em>Clave</em>':''}</span>${lock}</div>`).join('')}<p class="muted">Stock Unlock bloquea el detalle de cada categoría sin cuenta.</p></div></div></div>`;
 }
 /* --- bloques inferiores --- */
 function suInsMini(D){
