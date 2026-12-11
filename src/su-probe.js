@@ -8,8 +8,10 @@ const shape=(v,d=0)=>{if(v===null)return 'null';if(Array.isArray(v))return '['+v
 (async()=>{
  if(!EM||!PW){log('Faltan los secretos SU_EMAIL / SU_PASSWORD');process.exit(0)}
  const b=await chromium.launch(),p=await (await b.newContext({userAgent:'Mozilla/5.0'})).newPage();
- p.on('request',r=>{const u=r.url();if(/api\.stockunlock\.com|auth|login|token|identity|cognito|firebase|supabase/i.test(u)&&!/\.(png|jpg|svg|css|woff2?)(\?|$)/.test(u)){const h=Object.keys(r.headers()).filter(k=>/auth|token|cookie|x-/i.test(k));log('REQ',r.method(),u.split('?')[0],'| cabeceras de auth:',h.join(',')||'—',r.method()==='POST'?'| campos: '+(()=>{try{return Object.keys(JSON.parse(r.postData()||'{}')).join(',')}catch(e){return 'no-json'}})():'')}});
- p.on('response',async r=>{const u=r.url();if(/api\.stockunlock\.com/i.test(u)&&/scor|valuation|rating/i.test(u)){try{const j=await r.json();log('RESP',r.status(),u.split('?')[0],'\n   ',shape(j))}catch(e){log('RESP',r.status(),u.split('?')[0],'(no json)')}}else if(/login|signin|auth|token/i.test(u)&&r.request().method()==='POST'){log('RESP-LOGIN',r.status(),u.split('?')[0])}});
+ let AUTHH=null,SCOREURL=null;
+ p.on('request',r=>{const u0=r.url();if(/calculateTickerScore/.test(u0)&&!SCOREURL){SCOREURL=u0;AUTHH=r.headers()['authorization']||'';log('SCORE URL',u0);log('Auth prefijo:',AUTHH.split(' ').length>1?AUTHH.split(' ')[0]+' <token>':'<token sin prefijo> longitud '+AUTHH.length)}
+  const u=r.url();if(/api\.stockunlock\.com|auth|login|token|identity|cognito|firebase|supabase/i.test(u)&&!/\.(png|jpg|svg|css|woff2?)(\?|$)/.test(u)){const h=Object.keys(r.headers()).filter(k=>/auth|token|cookie|x-/i.test(k));log('REQ',r.method(),u.split('?')[0],'| cabeceras de auth:',h.join(',')||'—',r.method()==='POST'?'| campos: '+(()=>{try{return Object.keys(JSON.parse(r.postData()||'{}')).join(',')}catch(e){return 'no-json'}})():'')}});
+ p.on('response',async r=>{const u=r.url();if(/api\.stockunlock\.com/i.test(u)&&/NOMATCH/i.test(u)){try{const j=await r.json();log('RESP',r.status(),u.split('?')[0],'\n   ',shape(j))}catch(e){log('RESP',r.status(),u.split('?')[0],'(no json)')}}else if(/login|signin|auth|token/i.test(u)&&r.request().method()==='POST'){log('RESP-LOGIN',r.status(),u.split('?')[0])}});
  await p.goto('https://stockunlock.com/',{waitUntil:'domcontentloaded',timeout:60000});await p.waitForTimeout(4000);
  log('URL inicial',p.url());
  for(const sel of ['text=/log ?in|sign ?in|iniciar/i','a[href*="login"]','a[href*="signin"]']){const e=p.locator(sel).first();if(await e.count()){try{await e.click({timeout:5000});break}catch(err){}}}
@@ -19,5 +21,9 @@ const shape=(v,d=0)=>{if(v===null)return 'null';if(Array.isArray(v))return '['+v
  await p.waitForTimeout(8000);log('URL tras login',p.url());
  for(const t of ['TSM']){await p.goto('https://stockunlock.com/stockDetails/'+t+'/scores',{waitUntil:'domcontentloaded',timeout:60000});await p.waitForTimeout(9000);
   log('Página scores:',p.url(),'| texto:',(await p.locator('body').innerText()).slice(0,500).replace(/\s+/g,' '))}
+ // ¿qué token de Cognito coincide con la cabecera?
+ const toks=await p.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/CognitoIdentityServiceProvider/.test(k)&&/(accessToken|idToken)$/.test(k))o[k.split('.').pop()]=localStorage.getItem(k)}return o});
+ const raw=(AUTHH||'').replace(/^Bearer /i,'');log('Token usado =',Object.keys(toks).filter(k=>toks[k]===raw).join(',')||'ninguno coincide (claves: '+Object.keys(toks).join(',')+')');
+ if(SCOREURL&&toks){const tk=toks.idToken&&toks.idToken===raw?toks.idToken:toks.accessToken;const r=await fetch(SCOREURL.replace(/ticker=[^&]*/i,'ticker=SAP.DE'),{headers:{authorization:AUTHH}});log('Repetir con node:',r.status);try{const j=await r.json();const v=j.groupToInsightsData&&j.groupToInsightsData.Valuation;log('VALUATION',JSON.stringify(v).slice(0,2500));log('FORMA completa',shape(j.groupToInsightsData&&j.groupToInsightsData.Dividends))}catch(e){log('sin json')}}
  await b.close();
 })().catch(e=>{log('ERROR',e.message);process.exit(0)});
