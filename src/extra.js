@@ -62,7 +62,7 @@ renderAsset=function(S){
 // Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
 // Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
 const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNewsEs=null,remNews=null,remEvents=null,remArc=null,remIdx=null;
-(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['noticias-es.json',j=>{remNewsEs=j.items;try{if(curView==='asset')renderApp()}catch(e){}}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
+(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['noticias-es.json',j=>{remNewsEs=j.items;try{if(curView==='asset'||curView==='dashboard'||curView==='daily')renderApp()}catch(e){}}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
 // Posiciones reales de eToro (API, leídas en GitHub cada 3 h): sustituyen unidades y coste del extracto + compras simuladas.
 let realPos=null;
 const _applyLegs=applyLegs;applyLegs=function(e,sign){if(realPos)return;_applyLegs(e,sign)};
@@ -118,7 +118,7 @@ function storyGroups(items){
   .sort((a,b)=>b.pubs.length-a.pubs.length||b.last.ts-a.last.ts);
 }
 function storiesHTML(){
- const all=(remNews||[]).concat(newsState==='ok'?newsItems:[]);
+ const all=(LANG==='en'?(remNews||[]):esNewsAll()).concat(newsState==='ok'?newsItems:[]);
  if(!all.length)return `<div class="card"><p class="muted">${newsState==='fail'?'No se pudieron cargar las noticias.':'Cargando noticias…'}</p></div>`;
  const G=storyGroups(all.filter(n=>!n.ts||Date.now()/1000-n.ts<14*86400));
  return `<p class="muted" style="margin:0 0 12px">${G.length} historias de tus activos (Google News y Yahoo Finance). Si varios medios cuentan lo mismo, aparece una sola vez; primero las más cubiertas.</p><div class="stories">${G.map(g=>`<div class="card story"><a href="${esc(g.top.link)}" target="_blank" rel="noopener noreferrer"><b>${esc(g.top.title)}</b></a><div class="meta muted">${esc(g.pubs[0]||'')}${g.pubs.length>1?' y '+(g.pubs.length-1)+' más':''} · ${ago(g.last.ts)}</div>${g.items.length>1?`<details><summary class="muted">Ver las ${g.items.length} versiones</summary>${g.items.map(n=>`<a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.pub)}: ${esc(n.title)}</a>`).join('')}</details>`:''}<div class="chips"><span class="muted">Afecta a:</span>${g.tks.map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('')}</div>`;
