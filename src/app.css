@@ -413,3 +413,5 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 #v-proyeccion th,#v-extracto th{color:var(--mu);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
 #v-proyeccion tbody tr:hover,#v-extracto tbody tr:hover,#v-proyeccion table tr:hover td,#v-extracto table tr:hover td{background:color-mix(in srgb,var(--bl) 7%,transparent)}
 #v-proyeccion .warn,#v-proyeccion [class*="note"],#v-proyeccion .notice{border-left-color:var(--bl)}
+.su-catn>div{gap:10px}.su-catn>div span{flex:1}.su-catn>div b{color:var(--tx);font-size:15px}
+.su-catcard .su-cat{grid-template-columns:1fr 1fr}
