@@ -37,10 +37,12 @@ const readCard=p=>p.evaluate(cats=>{
   const items={...old};
   for(const t of tickers){
    try{
-    await p.goto('https://stockunlock.com/stockDetails/'+encodeURIComponent(t)+'/scores',{waitUntil:'domcontentloaded',timeout:60000});
+    await p.goto('https://stockunlock.com/stockDetails/'+encodeURIComponent(t)+'/general',{waitUntil:'domcontentloaded',timeout:60000});
     await p.waitForTimeout(4000);await dismiss();
+    try{await p.getByRole('tab',{name:/^Scores$/}).first().click({timeout:8000})}catch(e){try{await p.locator('button:has-text("Scores"),a:has-text("Scores")').first().click({timeout:6000})}catch(e2){console.error('su-cats',t,'sin pestana Scores')}}
+    await p.waitForTimeout(8000);
     console.log('su-cats',t,'candados:',await p.locator('svg[data-testid="LockIcon"],[data-testid*="Lock"]').count());
-    {const tx=await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' ').slice(0,1500));console.log('su-cats TXT',t,tx)}
+    {const tx=await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' ').slice(0,2500));console.log('su-cats TXT',t,tx)}
     // Esperar a que la tarjeta deje de cambiar: dos lecturas iguales separadas en el tiempo.
     let prev='',stable=null,reads=[];
     for(let i=0;i<24;i++){
