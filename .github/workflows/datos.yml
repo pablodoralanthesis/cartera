@@ -29,7 +29,8 @@ jobs:
         continue-on-error: true
       - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
         continue-on-error: true
-      - run: node src/su-cats.js data
+      - if: false  # desactivado: la página entrega notas aleatorias a la sesión de la Action
+        run: node src/su-cats.js data
         continue-on-error: true
         env:
           SU_EMAIL: ${{ secrets.SU_EMAIL }}
