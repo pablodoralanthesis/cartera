@@ -1460,7 +1460,7 @@ function suNormalize(t,R){
  const F=(R.fin&&R.fin.financials&&R.fin.financials.data)||{},IS=F.incomeStatement||{},CF=F.cashFlow||{},M=F.metrics||{},cur=cd.reportedCurrency||'';
  const md=(R.score&&R.score.metadata)||{};
  const cats=(()=>{const G=(R.score&&R.score.groupToInsightsData)||{},o={};Object.keys(G).forEach(k=>{const a=G[k]&&G[k].metadata&&G[k].metadata.averageScore;if(typeof a==='number'&&isFinite(a)&&a>0&&a<=5)o[k]=+a.toFixed(2)});return Object.keys(o).length?o:null})();
- Object.assign(out,{name:cd.name||cp.name||t,logo:cp.logo||'',score:md.isInsightsDataSufficient===false?null:suN(md.generalScore),cats,
+ Object.assign(out,{name:cd.name||cp.name||t,logo:cp.logo||'',score:md.isInsightsDataSufficient===false?null:suN(md.generalScore),cats:null,
   stock:{mcap:suN(ss.marketCapNew),mcapCcy:ss.marketCapCurrency||'',mcapUsd:suN(md.marketCap&&md.marketCap.marketCapUsd),size:(md.marketCap&&md.marketCap.size)||'',
    industry:cd.industry||'',sector:cp.gicsSector||'',gics:cp.gicsIndustry||'',exchange:cp.exchange||'',country:cp.country||'',primary:cd.primarySymbol||'',repCcy:cur,
    eps:suN(ss.earningsPerShareTtm),pe:suN(r.priceEarningsTtm),fpe:suN(r.forwardPe),peg:suN(r.pegRatio),pb:suN(r.priceBook),ps:suN(r.priceSalesTtm),pfcf:suN(r.priceFreeCashflowTtm),
@@ -1787,8 +1787,8 @@ function suScores(d){
  let h=`<div class="su-top">${suScoreCard(d)}`;
  if(d.k==='stock'){const R=suReading(d);
   h+=`<div class="card"><div class="su-ph"><h3>Lectura rápida</h3><span class="muted">Cálculo propio con sus métricas</span></div>${R.ok.length?`<div class="lbl g" style="margin-bottom:6px">A favor</div><ul class="su-pts g">${R.ok.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${R.ko.length?`<div class="lbl r" style="margin:12px 0 6px">A vigilar</div><ul class="su-pts r">${R.ko.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${!R.ok.length&&!R.ko.length?'<p class="muted">Sin datos suficientes.</p>':''}</div></div>`;
-  if(d.cats)h=h.replace(`<div class="su-top">${suScoreCard(d)}`,`<div class="su-top">${suScoreCard(d)}`)+`<div class="card su-catcard"><div class="su-ph"><h3>Puntuación por categorías</h3><span class="muted">1 a 5 · Stock Unlock</span></div><div class="su-cat su-catn">${suCatRows(d)}</div></div>`;
-  h+=d.cats?`<p class="muted su-src">Se muestra la puntuación de cada categoría; el detalle de los indicadores que la forman lo bloquea Stock Unlock sin plan de pago.</p>`:`<p class="muted su-src">Stock Unlock solo da gratis la puntuación global; las subpuntuaciones (valoración, crecimiento, rentabilidad, salud financiera, dividendos, analistas…) las bloquea sin cuenta y no se muestran aquí.</p>`;
+  if(false&&d.cats)h=h.replace(`<div class="su-top">${suScoreCard(d)}`,`<div class="su-top">${suScoreCard(d)}`)+`<div class="card su-catcard"><div class="su-ph"><h3>Puntuación por categorías</h3><span class="muted">1 a 5 · Stock Unlock</span></div><div class="su-cat su-catn">${suCatRows(d)}</div></div>`;
+  h+=false?`<p class="muted su-src">Se muestra la puntuación de cada categoría; el detalle de los indicadores que la forman lo bloquea Stock Unlock sin plan de pago.</p>`:`<p class="muted su-src">Stock Unlock solo da gratis la puntuación global; las subpuntuaciones (valoración, crecimiento, rentabilidad, salud financiera, dividendos, analistas…) las bloquea sin cuenta y no se muestran aquí.</p>`;
   return `<div class="su-wrap">${h}</div>`;
  }
  const H=d.etf.holdings.filter(x=>x[2]!=null&&x[3]!=null),bands=[['Muy buena',4.5,9],['Buena',3.5,4.5],['Media',2.5,3.5],['Mala',1.5,2.5],['Muy mala',0,1.5]],cls=['a','b','c','d','e'],tot=H.reduce((a,x)=>a+x[3],0)||1;
@@ -2065,13 +2065,13 @@ function suBlurb(d){
 }
 const SU_CATN={Valuation:'Valoración',Management:'Gestión',Growth:'Crecimiento','Financial Health':'Salud financiera',Profitability:'Rentabilidad',Dividends:'Dividendos',Analyst:'Analistas',Returns:'Rendimiento'};
 const SU_CATO=['Valuation','Management','Growth','Financial Health','Profitability','Dividends','Analyst','Returns'];
-function suCatRows(d){return SU_CATO.filter(k=>d.cats&&d.cats[k]!=null).map(k=>`<div class="${k==='Valuation'?'key':''}"><span>${SU_CATN[k]}${k==='Valuation'?' <em>Clave</em>':''}</span><b>${fmt(d.cats[k],2)}</b><span class="su-lab s${suBand(d.cats[k])}">${suLab(d.cats[k])}</span></div>`).join('')}
+function suCatRows(d){return SU_CATO.filter(k=>false&&d.cats&&d.cats[k]!=null).map(k=>`<div class="${k==='Valuation'?'key':''}"><span>${SU_CATN[k]}${k==='Valuation'?' <em>Clave</em>':''}</span><b>${fmt(d.cats[k],2)}</b><span class="su-lab s${suBand(d.cats[k])}">${suLab(d.cats[k])}</span></div>`).join('')}
 function suScoreSec(d){
  if(d.score==null)return '';
  const cats=[['Valoración',1],['Gestión'],['Crecimiento'],['Salud financiera'],['Rentabilidad'],['Dividendos'],['Analistas']],lock='<svg viewBox="0 0 24 24" class="su-lock" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
  return `<div class="card su-ssec"><div class="su-ph"><h3>Tarjeta de puntuación</h3><span class="muted">${d.stock.primary&&d.stock.primary!==d.t?'Datos de '+esc(d.stock.primary):''}</span><a href="#" class="more" style="margin:0" data-su="tab" data-t="${esc(d.t)}" data-k="scores">Ver pestaña Puntuaciones ›</a></div>
  <div class="su-sc2"><div class="su-sl2">${suGauge(d.score,150)}<p>${esc(suBlurb(d))}</p></div>
- <div class="su-cat${d.cats?' su-catn':''}">${d.cats?suCatRows(d):cats.map(c=>`<div class="${c[1]?'key':''}"><span>${c[0]}${c[1]?' <em>Clave</em>':''}</span>${lock}</div>`).join('')}<p class="muted">${d.cats?'Puntuación de cada categoría según Stock Unlock (1 a 5).':'Stock Unlock bloquea el detalle de cada categoría sin cuenta.'}</p></div></div></div>`;
+ <div class="su-cat">${cats.map(c=>`<div class="${c[1]?'key':''}"><span>${c[0]}${c[1]?' <em>Clave</em>':''}</span>${lock}</div>`).join('')}<p class="muted">Stock Unlock bloquea el detalle de cada categoría sin cuenta.</p></div></div></div>`;
 }
 /* --- bloques inferiores --- */
 function suInsMini(D){
