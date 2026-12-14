@@ -115,7 +115,7 @@ function suNormDetail(t,R){
  const RT=R.ratios;
  if(RT&&RT.seriesByKpi&&RT.dates){
   const S=RT.seriesByKpi,ref=S.priceToEarnings||S.priceToSales||[],i0=Math.max(0,ref.findIndex(x=>suN(x)!=null)),idx=[];
-  for(let i=i0;i<RT.dates.length;i+=5)idx.push(i);if(idx[idx.length-1]!==RT.dates.length-1)idx.push(RT.dates.length-1);
+  for(let i=i0;i<RT.dates.length;i+=1)idx.push(i);   // diario: con saltos de 5 en 5 el gráfico salía sin picos
   const ser={},avg={};
   SU_VAL.forEach(k=>{const a=S[k];if(!a)return;const v=idx.map(i=>suR(suN(a[i]),5));if(v.some(x=>x!=null)){ser[k]=v;const w=v.filter(x=>x!=null);avg[k]=suR(w.reduce((x,y)=>x+y,0)/w.length,5)}});
   const pr=(R.ov&&R.ov.priceRatios)||{};Object.keys(SU_AVG5).forEach(k=>{const v=suN(pr[SU_AVG5[k]]);if(v!=null)avg[k+'5']=suR(v,5)});

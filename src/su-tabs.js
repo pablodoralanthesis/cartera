@@ -109,16 +109,71 @@ function suFin(d,D){
  <p class="muted su-src" style="margin-top:10px">Stock Unlock solo muestra gratis los últimos 4 años / trimestres. Los KPI propios de cada empresa (por segmento o región) no se incluyen.</p></div>`;
 }
 /* --- Valoración --- */
+/* --- Valoración: gráfico de ratios históricos (varias series, rango de fechas, recuadro con todas) --- */
+const SU_VG=[['Ratios de precio',['priceToEarnings','priceToSales','priceToBook','priceToFreeCashFlow','priceToOperatingCashFlow','priceToEbitda','priceToOperatingIncome','forwardPe']],['Ratios de valor de empresa (EV)',['evToEarnings','evToEbitda','evToSales','evToEbit','evToFreeCashFlow','evToOperatingCashFlow']]];
+const SU_VCOL=['#22c55e','#22d3ee','#f59e0b','#a78bfa','#f472b6','#60a5fa','#f97316','#84cc16','#e879f9','#2dd4bf','#facc15','#fb7185','#38bdf8','#a3e635'];
+SU.vsel={};SU.vr={};
+const suVcol=k=>SU_VCOL[SU_VG.flatMap(g=>g[1]).indexOf(k)%SU_VCOL.length];
+// Una serie solo vale si tiene valores positivos (un ratio ≤ 0 no significa nada).
+const suVok=(V,k)=>!!(V.s[k]&&V.s[k].some(x=>x!=null&&x>0));
+function suVsel(t,V){
+ let sel=(SU.vsel[t]||[]).filter(k=>suVok(V,k));
+ if(!SU.vsel[t]){sel=[];if(suVok(V,'priceToEarnings'))sel.push('priceToEarnings');const ev=['evToEbitda','evToEarnings','evToSales'].find(k=>suVok(V,k));if(ev)sel.push(ev);if(!sel.length){const f=SU_VG.flatMap(g=>g[1]).find(k=>suVok(V,k));if(f)sel.push(f)}SU.vsel[t]=sel}
+ return sel;
+}
+function suVrange(t,V){
+ const r=SU.vr[t]||(SU.vr[t]={k:'all'}),n=V.dates.length,last=V.dates[n-1],first=V.dates[0];
+ const back=m=>{const d=new Date(last+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()-m);return d.toISOString().slice(0,10)};
+ let a=first,b=last;if(r.k==='6m')a=back(6);else if(r.k==='1y')a=back(12);else if(r.k==='2y')a=back(24);else if(r.k==='custom'){a=r.a||first;b=r.b||last}
+ if(a<first)a=first;if(b>last)b=last;if(a>=b)a=first;
+ return {a,b,first,last};
+}
 function suVal(d,D){
  const V=D.val;if(!V||!Object.keys(V.s).length)return suMsg('No hay histórico de ratios de valoración para este activo.');
- const k=V.s[SU.vkey]?SU.vkey:Object.keys(V.s)[0],pts=V.dates.map((x,i)=>[x,V.s[k][i]]),f=x=>fmt(x,2);
+ const t=d.t,sel=suVsel(t,V),R=suVrange(t,V),rk=(SU.vr[t]||{}).k||'all';
  const last=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null};
  const rows=Object.keys(V.s).map(q=>{const c=last(V.s[q]),a=V.avg[q+'5']!=null?V.avg[q+'5']:V.avg[q],ap=V.avg[q+'5']!=null,df=c!=null&&a?(c/a-1)*100:null;return `<tr><td>${SU_VN[q]||q}</td><td>${suF(c)}</td><td>${suF(a)}${ap?'':' <span class="muted" title="Media del periodo mostrado (~2 años)">*</span>'}</td><td class="${df==null?'':df<=0?'g':'r'}">${df==null?'—':suS(df,1)}</td></tr>`});
+ const groups=SU_VG.map(g=>{const ks=g[1].filter(k=>V.s[k]);if(!ks.length)return '';
+  return `<div class="su-vg"><div class="lbl">${g[0]}</div><div class="su-chips">${ks.map(k=>{const ok=suVok(V,k),on=sel.includes(k);return `<button type="button" class="chip su-vchip${on?' on':''}"${ok?'':' disabled'} data-su="vsel" data-t="${esc(t)}" data-k="${k}" ${on?`style="--vc:${suVcol(k)}"`:''}><i style="background:${suVcol(k)}"></i>${esc(SU_VN[k]||k)}</button>`}).join('')}</div></div>`}).join('');
+ const rb=[['6m','6 M'],['1y','1 A'],['2y','2 A'],['all','Todo']].map(x=>`<button type="button" class="${rk===x[0]?'on':''}" data-su="vrg" data-t="${esc(t)}" data-k="${x[0]}">${x[1]}</button>`).join('');
  return `<div class="card"><div class="su-ph"><h3>Ratios de valoración históricos</h3><span class="muted">${suYM(V.dates[0])} → ${suYM(V.dates[V.dates.length-1])}</span></div>
- <div class="su-chips">${Object.keys(V.s).map(q=>`<button type="button" class="chip${q===k?' on':''}" data-su="vkey" data-k="${q}">${SU_VN[q]||q}</button>`).join('')}</div>
- ${suLine(pts,{avg:V.avg[k+'5']!=null?V.avg[k+'5']:V.avg[k],fmt:f,label:SU_VN[k]})}</div>
+ <div class="su-vbar"><label>Desde <input type="date" id="suVa" data-t="${esc(t)}" min="${R.first}" max="${R.last}" value="${R.a}"></label><label>Hasta <input type="date" id="suVb" data-t="${esc(t)}" min="${R.first}" max="${R.last}" value="${R.b}"></label><span class="su-rb su-vrb">${rb}</span></div>
+ ${sel.length?`<div class="su-chbox"><svg id="suVsvg" viewBox="0 0 900 380" role="img" aria-label="Ratios de valoración históricos"></svg><div id="suVtip" class="su-tip" hidden></div></div><div class="su-leg" id="suVleg"></div>`:'<p class="muted">Elige al menos un ratio.</p>'}
+ ${groups}</div>
  <div class="card"><div class="su-ph"><h3>Ratios actuales frente a su media</h3><span class="muted">Verde: por debajo de su media (más barato)</span></div>${suTbl(['Ratio','Actual','Media','Frente a la media'],rows)}<p class="muted su-src" style="margin-top:10px">Media de 5 años cuando Stock Unlock la ofrece; * = media del periodo mostrado (~2 años). Stock Unlock bloquea el histórico más antiguo sin cuenta.</p></div>`;
 }
+function suDrawVal(){
+ const svg=document.getElementById('suVsvg');if(!svg)return;const t=curAsset,D=SU.det[t],V=D&&D.val;if(!V)return;
+ const sel=suVsel(t,V),R=suVrange(t,V),W=900,H=380,pl=52,pr=12,pt=12,pb=28;
+ const i0=V.dates.findIndex(x=>x>=R.a);let i1=V.dates.length-1;while(i1>0&&V.dates[i1]>R.b)i1--;if(i0<0||i1-i0<2){svg.innerHTML='';return}
+ const idx=[];for(let i=i0;i<=i1;i++)idx.push(i);
+ const ser=sel.map(k=>({k,col:suVcol(k),n:SU_VN[k]||k,v:idx.map(i=>{const x=V.s[k][i];return x!=null&&x>0?x:null})}));
+ // Escala: un pico absurdo (p. ej. un PER de 300 por beneficios casi nulos) aplastaría el resto; se limita al percentil 98 con un margen.
+ const all=ser.flatMap(s2=>s2.v.filter(x=>x!=null)).sort((x,y)=>x-y);if(all.length<2){svg.innerHTML='<text x="20" y="40" fill="var(--mu)">Sin datos en este rango.</text>';return}
+ const hi=all[Math.min(all.length-1,Math.floor(all.length*.98))]*1.12;let mn=Math.max(0,all[0]*.9),mx=Math.min(all[all.length-1],hi);if(mx<=mn){mn=all[0]*.9;mx=all[all.length-1]*1.05}
+ const X=i=>pl+i/(idx.length-1)*(W-pl-pr),Y=v=>pt+(1-(Math.min(Math.max(v,mn),mx)-mn)/(mx-mn))*(H-pt-pb),f=v=>fmt(v,Math.abs(v)>=100?0:1);
+ let g='';for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--bd)"/><text x="${pl-8}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mu)">${f(v)}</text>`}
+ const sp=idx.length;for(let k=0;k<=5;k++){const i=Math.round(k*(sp-1)/5),dd=new Date(V.dates[idx[i]]+'T00:00:00Z');g+=`<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${pt}" y2="${H-pb}" stroke="var(--bd)" opacity=".5"/><text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="${k===0?'start':k===5?'end':'middle'}" font-size="11" fill="var(--mu)">${dd.toLocaleDateString('es-ES',{month:'short',year:'2-digit',timeZone:'UTC'})}</text>`}
+ const paths=ser.map(s2=>{let d='',pen=false;s2.v.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});return `<path d="${d}" fill="none" stroke="${s2.col}" stroke-width="1.8" stroke-linejoin="round"/><circle id="suVd${s2.k}" r="4" fill="${s2.col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/>`}).join('');
+ svg.innerHTML=g+paths+`<line id="suVx" x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="var(--mu)" stroke-dasharray="4 4" visibility="hidden"/>`;
+ const ls=k=>{const a=V.avg[k+'5']!=null?V.avg[k+'5']:V.avg[k];return a};
+ document.getElementById('suVleg').innerHTML=ser.map(s2=>{const l=[...s2.v].reverse().find(x=>x!=null);return `<span><i style="background:${s2.col}"></i>${esc(s2.n)} <b>${l==null?'—':fmt(l,2)}</b>${ls(s2.k)!=null?` <small>(media ${fmt(ls(s2.k),2)})</small>`:''}</span>`}).join('');
+ SU.vc={t,V,idx,ser,X,Y,W,H,pl,pr,mx,mn};
+}
+function suValHover(e){
+ const c=SU.vc,svg=document.getElementById('suVsvg');if(!c||!svg)return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.W;
+ const tip=document.getElementById('suVtip'),cx=svg.querySelector('#suVx');
+ if(x<c.pl||x>c.W-c.pr){suValOff();return}
+ const i=Math.max(0,Math.min(c.idx.length-1,Math.round((x-c.pl)/(c.W-c.pl-c.pr)*(c.idx.length-1)))),px=c.X(i);
+ cx.setAttribute('x1',px);cx.setAttribute('x2',px);cx.setAttribute('visibility','visible');
+ let rows='';c.ser.forEach(s2=>{const dot=svg.querySelector('#suVd'+s2.k),v=s2.v[i];if(v==null){if(dot)dot.setAttribute('visibility','hidden');return}
+  if(dot){dot.setAttribute('cx',px);dot.setAttribute('cy',c.Y(v));dot.setAttribute('visibility','visible')}rows+=`<br><span style="color:${s2.col}">●</span> ${esc(s2.n)}: <b>${fmt(v,2)}</b>`});
+ tip.innerHTML=`<b>${c.V.dates[c.idx[i]]}</b>${rows}`;tip.hidden=false;
+ const bw=svg.parentElement.getBoundingClientRect().width,left=px/c.W*r.width;tip.style.left=Math.min(Math.max(left+12,0),bw-170)+'px';tip.style.top='8px';
+}
+function suValOff(){const svg=document.getElementById('suVsvg'),tip=document.getElementById('suVtip');if(svg)svg.querySelectorAll('#suVx,[id^="suVd"]').forEach(n=>n.setAttribute('visibility','hidden'));if(tip)tip.hidden=true}
+document.addEventListener('mousemove',e=>{if(e.target.closest&&e.target.closest('#suVsvg'))suValHover(e);else if(SU.vc)suValOff()});
+document.addEventListener('change',e=>{const el=e.target;if(!el||(el.id!=='suVa'&&el.id!=='suVb'))return;const t=el.dataset.t,r=SU.vr[t]||(SU.vr[t]={});r.k='custom';if(el.id==='suVa')r.a=el.value;else r.b=el.value;scheduleApp()});
 /* --- Dividendos --- */
 function suDiv(d,D){
  const v=D.div;if(!v||!v.cur||(!(v.pay&&v.pay.length)&&!(v.cur.yield>0)))return suNoDiv(d,d.k==='etf'?'No se han encontrado pagos de dividendos para este ETF (acumula: reinvierte dentro del fondo).':'');
@@ -175,8 +230,9 @@ function suFc(d,D){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-su]');if(!b)return;const a=b.dataset.su;
  if(a==='tab'){SU.tab[b.dataset.t]=b.dataset.k;scheduleApp()}
- else if(a==='fsec'){SU.fsec=b.dataset.k;scheduleApp()}else if(a==='fper'){SU.fper=b.dataset.k;scheduleApp()}else if(a==='vkey'){SU.vkey=b.dataset.k;scheduleApp()}
+ else if(a==='fsec'){SU.fsec=b.dataset.k;scheduleApp()}else if(a==='fper'){SU.fper=b.dataset.k;scheduleApp()}else if(a==='vsel'){const t=b.dataset.t,k=b.dataset.k,L=(SU.vsel[t]||[]).slice(),ix=L.indexOf(k);if(ix>=0){if(L.length>1)L.splice(ix,1)}else if(L.length<6)L.push(k);SU.vsel[t]=L;scheduleApp()}
+ else if(a==='vrg'){SU.vr[b.dataset.t]={k:b.dataset.k};scheduleApp()}
 });
 function suPeCalc(){document.querySelectorAll('#suPeBox tr[data-eps]').forEach(tr=>{const i=document.querySelector('#suPeBox input[data-su="pe"]'),pe=Number(i&&i.value),eps=Number(tr.dataset.eps),lp=Number(tr.dataset.lp);if(!(pe>0)){tr.querySelector('.su-pi').textContent='—';tr.querySelector('.su-pu').textContent='—';return}const p=pe*eps,u=(p/lp-1)*100;tr.querySelector('.su-pi').textContent=fmt(p*suRate(tr.dataset.cc),2);const c=tr.querySelector('.su-pu');c.textContent=(u>=0?'+':'')+fmt(u,1)+' %';c.className='su-pu '+(u>=0?'g':'r')})}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-su="pe"]'))suPeCalc()});
-const _renderAssetTabs=renderAsset;renderAsset=function(S){_renderAssetTabs(S);suPeCalc()};
+const _renderAssetTabs=renderAsset;renderAsset=function(S){_renderAssetTabs(S);suPeCalc();suDrawVal()};
