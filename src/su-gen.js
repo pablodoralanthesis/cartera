@@ -253,7 +253,7 @@ function suProfile(d){
  const s=d.stock;
  return `<div class="card su-prof"><div class="su-ph"><h3>Perfil de la acción</h3>${s.primary&&s.primary!==d.t?`<span class="muted">Datos de ${esc(s.primary)}</span>`:''}<span class="su-star-n">${suStar.trim()} recomendada</span></div><div class="su-mg two">
   ${suM('Capitalización',suBig(s.mcap,s.mcapCcy),'mcap')}${suM('Acciones diluidas',suBig(s.shares,''))}
-  ${suM('Industria',esc(s.industry||'—'))}${suM('Ex-dividendo',suDate(s.exDiv))}
+  ${suM('Industria',esc(suInd(s.industry)||'—'))}${suM('Ex-dividendo',suDate(s.exDiv))}
   ${suM('BPA (12 m)'+suStar,suF(s.eps),'eps')}${suM('Próx. resultados',suDate(s.nextEarn))}
   ${suM('PER (12 m)'+suStar,suF(s.pe),'pe')}${suM('PER futuro'+suStar,suF(s.fpe),'fpe')}
   ${suM('Dividendo / rentab.',s.divRate?suPrice(s.divRate,s.mcapCcy)+' ('+suP(s.divYield)+')':'—','yield')}${suM('Payout',suP(s.payout),'payout')}

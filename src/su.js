@@ -102,7 +102,7 @@ function suAnalyst(s,price){
 }
 function suPeers(s){
  if(!s.peers.length)return '';
- return `<div class="card"><div class="su-ph"><h3>Competidores</h3></div><div class="su-peers">${s.peers.map(p=>`<a href="#/t/${encodeURIComponent(p[0])}"><b>${esc(p[0])}</b><span>${esc(p[1])}</span><em>${p[2]==null?'—':suPrice(p[2],p[3])}</em><small class="${(p[4]||0)>=0?'g':'r'}">${suS(p[4])}</small>${p[5]!=null?suBadge(p[5]):''}</a>`).join('')}</div></div>`;
+ return `<div class="card"><div class="su-ph"><h3>Competidores</h3></div><div class="su-peers">${s.peers.map(p=>`<a href="#/t/${encodeURIComponent(p[0])}"><b>${esc(p[0])}</b><span>${esc(suInd(p[1]))}</span><em>${p[2]==null?'—':suPrice(p[2],p[3])}</em><small class="${(p[4]||0)>=0?'g':'r'}">${suS(p[4])}</small>${p[5]!=null?suBadge(p[5]):''}</a>`).join('')}</div></div>`;
 }
 const suWait=t=>`<div class="card su-wrap"><p class="muted" style="margin:0">${SU.state[t]==='fail'?'No hay ficha de Stock Unlock para '+esc(t)+' (o no se pudo cargar).':'Cargando métricas de Stock Unlock…'}</p></div>`;
 /* --- Cartera: tabla comparativa con las métricas de todos tus activos --- */
@@ -118,7 +118,7 @@ function renderSuPort(){
  const col=SU_COLS.find(c=>c[0]===SU.sort.k)||SU_COLS[1],s=SU.sort.d;
  rows.sort((a,b)=>{const x=col[2](a),y=col[2](b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*s});
  const th=SU_COLS.map(c=>`<th aria-sort="${c[0]===SU.sort.k?(s>0?'ascending':'descending'):'none'}"><button type="button" class="thb" data-su="sort" data-k="${c[0]}">${c[1]} <span>${c[0]===SU.sort.k?(s>0?'▲':'▼'):'↕'}</span></button></th>`).join('');
- const tr=rows.map(d=>{const e=d.k==='etf',x=e?d.etf:d.stock;return `<tr data-go="#/t/${encodeURIComponent(d.t)}" style="cursor:pointer"><td><b>${esc(d.t)}</b><br><span class="muted">${esc(d.name)}</span></td><td>${suBadge(d.score)}</td><td>${suPrice(suCurPx(d),d.price.ccy)}</td><td class="${(suCurPct(d)||0)>=0?'g':'r'}">${suS(suCurPct(d))}</td>
+ const tr=rows.map(d=>{const e=d.k==='etf',x=e?d.etf:d.stock;return `<tr data-go="#/t/${encodeURIComponent(d.t)}" style="cursor:pointer"><td><b>${esc(d.t)}</b><br><span class="muted">${esc(d.name)}</span></td><td>${suBadge(d.score)}${d.warn&&d.warn.n?` <span class="su-warn sm" title="Avisos de Stock Unlock: ${d.warn.n}">⚠ ${d.warn.n}</span>`:''}</td><td>${suPrice(suCurPx(d),d.price.ccy)}</td><td class="${(suCurPct(d)||0)>=0?'g':'r'}">${suS(suCurPct(d))}</td>
   <td>${e?(x.ter==null?'—':fmt(x.ter,2)+' % <span class="muted">TER</span>'):(x.divYield?suP(x.divYield)+' <span class="muted">div.</span>':'—')}</td><td>${suF(e?x.pe:x.pe)}</td><td>${suF(x.pb)}</td>
   <td>${e?suBig(x.aum,x.aumCcy):suBig(x.mcapUsd||x.mcap,x.mcapUsd?'USD':x.mcapCcy)}</td><td>${esc((e?x.segment:suSec(x.sector))||'—')}</td></tr>`}).join('');
  host.innerHTML=`<div class="card"${wait?` style="min-height:${L.length*62+130}px"`:''}><div class="su-ph"><h3>Métricas de tus activos</h3><span class="muted">${rows.length} de ${L.length}${wait?' · cargando '+wait+'…':''}${SU.updated?' · Stock Unlock, '+new Date(SU.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div>

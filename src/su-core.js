@@ -6,7 +6,7 @@ const SU_EP={
  price:t=>'stockDetails/getTickerPriceData?ticker='+t,
  ov:t=>'stockDetails/getTickerOverviewNoAuthV2?ticker='+t,
  etf:t=>'etfDetails/getEtfOverview?etf='+t,
- score:t=>'stockUnlockScore/calculateTickerScoreNoAuth?isDataMasked=true&needAiSummaries=false&ticker='+t,
+ score:t=>'stockUnlockScore/calculateTickerScoreNoAuth?isDataMasked=true&needAiSummaries=true&ticker='+t,
  an:t=>'stockDetails/getTickerAnalystNoAuth?ticker='+t,
  fin:t=>'stockDetails/getTickerFinancialsNoAuth?ticker='+t,
  peers:t=>'stockDetails/getTickerPeers?ticker='+t
