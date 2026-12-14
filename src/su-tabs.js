@@ -173,7 +173,7 @@ function suValHover(e){
 }
 function suValOff(){const svg=document.getElementById('suVsvg'),tip=document.getElementById('suVtip');if(svg)svg.querySelectorAll('#suVx,[id^="suVd"]').forEach(n=>n.setAttribute('visibility','hidden'));if(tip)tip.hidden=true}
 document.addEventListener('mousemove',e=>{if(e.target.closest&&e.target.closest('#suVsvg'))suValHover(e);else if(SU.vc)suValOff()});
-document.addEventListener('change',e=>{const el=e.target;if(!el||(el.id!=='suVa'&&el.id!=='suVb'))return;const t=el.dataset.t,r=SU.vr[t]||(SU.vr[t]={});r.k='custom';if(el.id==='suVa')r.a=el.value;else r.b=el.value;scheduleApp()});
+document.addEventListener('change',e=>{const el0=e.target;if(el0&&el0.dataset&&el0.dataset.su==='am'){SU.am=el0.value;scheduleApp();return}const el=e.target;if(!el||(el.id!=='suVa'&&el.id!=='suVb'))return;const t=el.dataset.t,r=SU.vr[t]||(SU.vr[t]={});r.k='custom';if(el.id==='suVa')r.a=el.value;else r.b=el.value;scheduleApp()});
 /* --- Dividendos --- */
 function suDiv(d,D){
  const v=D.div;if(!v||!v.cur||(!(v.pay&&v.pay.length)&&!(v.cur.yield>0)))return suNoDiv(d,d.k==='etf'?'No se han encontrado pagos de dividendos para este ETF (acumula: reinvierte dentro del fondo).':'');
@@ -190,8 +190,30 @@ function suDiv(d,D){
 function suAn(d,D){
  const A=D.an,s=d.stock,rows=A.gr||[];let h='';
  h+=`<div class="su-two">${suAnalyst(s,suCurPx(d))||suMsg('Sin objetivos de analistas.')}<div class="card"><div class="su-ph"><h3>Recomendaciones en el tiempo</h3><span class="muted">Últimos ${A.tr.length} meses</span></div>${A.tr.length?suStackCols(A.tr):'<p class="muted">Sin datos.</p>'}</div></div>`;
- if(rows.length)h+=`<div class="card"><div class="su-ph"><h3>Cambios de recomendación</h3></div>${suTbl(['Fecha','Entidad','Acción','Antes','Ahora'],rows.map(r=>`<tr><td>${suDate(r[0])}</td><td>${esc(r[1])}</td><td>${esc(SU_ACT[r[2]]||r[2])}</td><td>${esc(r[3]||'—')}</td><td><b>${esc(r[4])}</b></td></tr>`))}</div>`;
+ if(rows.length)h+=`<div class="card"><div class="su-ph"><h3>Latest Analyst Ratings</h3>${suGrNote(rows)}</div>${suTbl(['Fecha','Entidad','Acción','Antes','Ahora'],rows.map(r=>`<tr><td>${suDate(r[0])}</td><td>${esc(r[1])}</td><td>${esc(SU_ACT[r[2]]||r[2])}</td><td>${esc(r[3]||'—')}</td><td><b>${esc(r[4])}</b></td></tr>`))}</div>`;
+ h+=suEstChg(d,D);
  return h;
+}
+function suGrNote(rows){const d=rows[0]&&rows[0][0];if(!d)return '';const days=Math.floor((Date.now()-new Date(d))/864e5);return `<span class="muted">Último: ${suDate(d)}${days>45?' · la fuente no registra cambios más recientes':''}</span>`}
+/* Estimación de analistas como % de cambio (Net / YoY / CAGR), filas Low/Avg/High */
+const SU_NM={eps:'BPA',revenue:'Ingresos',netIncome:'Beneficio neto',ebitda:'EBITDA',ebit:'EBIT',fcf:'Flujo de caja libre',ocf:'Flujo operativo',dps:'Dividendo por acción',capex:'Capex',grossIncome:'Beneficio bruto'};
+function suEstChg(d,D){
+ const E=D.an.est,s=d.stock;if(!E)return '';const keys=Object.keys(SU_NM).filter(k=>E[k]&&E[k].length);if(!keys.length)return '';
+ const ccy=D.an.ccy||s.repCcy,k=keys.includes(SU.am)?SU.am:(keys.includes('revenue')?'revenue':keys[0]),m=SU.amode||'yoy',now=String(new Date().getFullYear());
+ const all=E[k],ys=all.filter(x=>x[0]>=now);if(!ys.length)return '';
+ const prev=x=>{const p=all.find(z=>+z[0]===+x[0]-1);return p};
+ const money=k==='eps'||k==='dps'?v=>fmt(suCv(v,ccy),2):v=>suBig(v,ccy);
+ const cell=(v,b,n)=>{if(v==null||b==null||!(b>0&&v>0)&&m!=='net')return '<td>—</td>';
+  if(m==='net'){const x=v-b;return `<td class="${x>=0?'g':'r'}">${x>=0?'▲':'▼'} ${money(Math.abs(x))}</td>`}
+  const x=m==='cagr'?(n>0?(Math.pow(v/b,1/n)-1)*100:null):(v/b-1)*100;if(x==null||!isFinite(x))return '<td>—</td>';
+  return `<td class="${x>=0?'g':'r'}">${x>=0?'▲':'▼'} ${fmt(Math.abs(x),2)} %</td>`};
+ const base0=prev(ys[0]),by=base0?+base0[0]:null,bv=(i)=>base0?(base0[5]!=null?base0[5]:base0[1]):null;
+ const row=(lbl,i)=>`<tr><td><b>${lbl}</b></td>${ys.map((x,j)=>{const v=x[i];if(m==='cagr'){const b=base0?(base0[5]!=null?base0[5]:base0[i]):null;return cell(v,b,+x[0]-by)}
+  const p=j?ys[j-1]:base0;const b=p?(j?p[i]:(p[5]!=null?p[5]:p[i])):null;return cell(v,b,1)}).join('')}</tr>`;
+ const tb=[['pill','net','Net'],['pill','yoy','YoY'],['pill','cagr','CAGR']].map(a=>`<button class="chip${m===a[1]?' on':''}" data-su="amode" data-k="${a[1]}">${a[2]}</button>`).join('');
+ const help={net:'Net es el cambio absoluto de cada estimación respecto al año anterior.',yoy:'YoY es el % de cambio de cada estimación de analistas respecto al año anterior.',cagr:'CAGR es el crecimiento anual compuesto desde el último año con dato real.'}[m];
+ return `<div class="card"><div class="su-ph"><h3>${esc(SU_NM[k])}: estimación de analistas como % de cambio</h3><span class="su-vbar" style="margin:0"><select class="su-in" style="width:auto" data-su="am">${keys.map(x=>`<option value="${x}"${x===k?' selected':''}>${SU_NM[x]}</option>`).join('')}</select>${tb}</span></div><p class="muted su-src">${help}</p>
+ <div style="overflow-x:auto">${suTbl([''].concat(ys.map(x=>x[0])),[row('Low',3),row('Avg',1),row('High',2)])}</div></div>`;
 }
 /* --- Insiders --- */
 function suIns(d,D){
@@ -231,6 +253,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-su]');if(!b)return;const a=b.dataset.su;
  if(a==='tab'){SU.tab[b.dataset.t]=b.dataset.k;scheduleApp()}
  else if(a==='fsec'){SU.fsec=b.dataset.k;scheduleApp()}else if(a==='fper'){SU.fper=b.dataset.k;scheduleApp()}else if(a==='vsel'){const t=b.dataset.t,k=b.dataset.k,L=(SU.vsel[t]||[]).slice(),ix=L.indexOf(k);if(ix>=0){if(L.length>1)L.splice(ix,1)}else if(L.length<6)L.push(k);SU.vsel[t]=L;scheduleApp()}
+ else if(a==='amode'){SU.amode=b.dataset.k;scheduleApp()}
  else if(a==='vrg'){SU.vr[b.dataset.t]={k:b.dataset.k};scheduleApp()}
 });
 function suPeCalc(){document.querySelectorAll('#suPeBox tr[data-eps]').forEach(tr=>{const i=document.querySelector('#suPeBox input[data-su="pe"]'),pe=Number(i&&i.value),eps=Number(tr.dataset.eps),lp=Number(tr.dataset.lp);if(!(pe>0)){tr.querySelector('.su-pi').textContent='—';tr.querySelector('.su-pu').textContent='—';return}const p=pe*eps,u=(p/lp-1)*100;tr.querySelector('.su-pi').textContent=fmt(p*suRate(tr.dataset.cc),2);const c=tr.querySelector('.su-pu');c.textContent=(u>=0?'+':'')+fmt(u,1)+' %';c.className='su-pu '+(u>=0?'g':'r')})}
