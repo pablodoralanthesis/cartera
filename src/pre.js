@@ -19,7 +19,7 @@ const NEWS_BASE=[
 /* Idioma de los titulares: en español solo titulares en español; en inglés, solo en inglés */
 const looksEs=t=>{t=String(t||'');const m=t.match(/\b(de|la|el|los|las|en|con|por|para|del|que|se|un|una|su|sus|al|más|tras|sobre|entre|como|ha|es|y)\b/gi)||[];return /[áéíóúñ¿¡]/i.test(t)&&m.length>=2||m.length>=3};
 function esNewsAll(){const o=[];if(typeof remNewsEs!=='undefined'&&remNewsEs)Object.keys(remNewsEs).forEach(t=>(remNewsEs[t]||[]).forEach(n=>o.push({t,tks:[t],ts:n[0],title:n[1],pub:n[2],link:n[3]})));return o}
-function panelNews(){if(LANG==='en')return newsState==='ok'?newsItems:[];const seen=new Set(),all=esNewsAll().concat(newsState==='ok'?newsItems:[]).sort((a,b)=>b.ts-a.ts);return all.filter(n=>n.title&&!seen.has(n.title)&&seen.add(n.title))}
+function panelNews(){const seen=new Set(),all=(LANG==='en'?(typeof remNews!=='undefined'&&remNews||[]).map(n=>Object.assign({t:(n.tks||[])[0]},n)):esNewsAll()).concat(newsState==='ok'?newsItems:[]).sort((a,b)=>b.ts-a.ts);return all.filter(n=>n.title&&!seen.has(n.title)&&seen.add(n.title))}
 function newsQueries(){
  const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),generic=/^(ishares|invesco|vanguard|spdr|direxion|amundi|wisdomtree|xtrackers|lyxor|the|global|first)$/i;
  const base=NEWS_BASE.filter(b=>D.assets.some(a=>a.t===b.t));
