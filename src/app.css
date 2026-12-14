@@ -435,3 +435,6 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .su-cmpp #suCmpR button:hover{background:var(--bd)}
 .su-cmpp #suCmpR button span{color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .su-cmpn{margin:0 0 8px;font-size:12.5px}
+
+/* Fichas de acciones: se oculta todo lo que la vista antigua pinta debajo de la ficha de Stock Unlock */
+#suRoot.su-only ~ *{display:none!important}
