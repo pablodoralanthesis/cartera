@@ -1551,7 +1551,7 @@ function suNormDiv(D){
  const c=D.currentDividendData;
  return {cur:c?{yield:suN(c.yield),rate:suN(c.rate),freq:c.frequency||'',exDiv:c.exDividendDate||'',payDate:c.payDate||'',payout:suN(c.payoutRatio),fcfPayout:suN(c.fcfPayoutRatio),ocfPayout:suN(c.ocfPayoutRatio),ebitdaPayout:suN(c.ebitdaPayoutRatio)}:null,
   cagr:(D.cagrs||[]).map(x=>[x.years,suR(suN(x.value),5)]).filter(x=>x[1]!=null),
-  pay:(D.allDividendPayments||[]).map(x=>[x.payDate||'',x.exDividendDate||'',suR(suN(x.amount),6),x.currency||'',x.frequencyLabel||'']).slice(-60),
+  pay:(D.allDividendPayments||[]).map(x=>[x.payDate||'',x.exDividendDate||'',suR(suN(x.amount),6),x.currency||'',x.frequencyLabel||'']),   // todo el histórico: el gráfico de dividendos por año enseña todos los años disponibles
   dps:suTrim((D.historicalDividendPerShare||[]).map(x=>[x.date,suR(suN(x.value),5)]).filter(x=>x[1]!=null)),
   yld:suTrim((D.historicalDividendYields||[]).filter((x,i,a)=>i%3===0||i===a.length-1).map(x=>[x.date,suR(suN(x.value),4)]).filter(x=>x[1]!=null))};
 }
@@ -1778,9 +1778,9 @@ function suLine(pts,o){
  return `<svg viewBox="0 0 ${W} ${H}" class="su-bars" role="img" aria-label="${esc(o.label||'Serie')}">${g}<path d="${d}" fill="none" stroke="${o.color||'var(--ac)'}" stroke-width="2" stroke-linejoin="round"/>${dots}</svg>`;
 }
 function suCols(items,fm,col){ // [[etiqueta, valor, estimado?]]
- const v=items.map(x=>x[1]).filter(x=>x!=null);if(!v.length)return '';const W=700,H=210,pl=56,pb=24,pt=14,mx=Math.max(...v,0),mn=Math.min(...v,0),r=(mx-mn)||1,gw=(W-pl)/items.length,bw=Math.min(54,gw*.6),Z=pt+(mx/r)*(H-pt-pb);
+ const lab=items.length>24?3:items.length>14?2:1,v=items.map(x=>x[1]).filter(x=>x!=null);if(!v.length)return '';const W=700,H=210,pl=56,pb=24,pt=14,mx=Math.max(...v,0),mn=Math.min(...v,0),r=(mx-mn)||1,gw=(W-pl)/items.length,bw=Math.min(54,gw*.6),Z=pt+(mx/r)*(H-pt-pb);
  let g=`<line x1="${pl}" x2="${W}" y1="${Z}" y2="${Z}" stroke="var(--bd)"/>`;
- items.forEach((x,i)=>{if(x[1]==null)return;const h=Math.abs(x[1])/r*(H-pt-pb),cx=pl+gw*i+gw/2,y=x[1]>=0?Z-h:Z;g+=`<rect x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(1,h)}" rx="4" fill="${x[2]?'var(--ac)':col||'#10b981'}" opacity="${x[2]?.55:1}"><title>${x[0]}: ${fm(x[1])}${x[2]?' (estimado)':''}</title></rect><text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mu)">${x[0]}</text><text x="${cx}" y="${(x[1]>=0?y-4:y+h+11)}" text-anchor="middle" font-size="11" fill="var(--tx)">${fm(x[1])}</text>`});
+ items.forEach((x,i)=>{if(x[1]==null)return;const h=Math.abs(x[1])/r*(H-pt-pb),cx=pl+gw*i+gw/2,y=x[1]>=0?Z-h:Z;g+=`<rect x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(1,h)}" rx="4" fill="${x[2]?'var(--ac)':col||'#10b981'}" opacity="${x[2]?.55:1}"><title>${x[0]}: ${fm(x[1])}${x[2]?' (estimado)':''}</title></rect>${i%lab===0||i===items.length-1?`<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mu)">${x[0]}</text>`:''}${items.length<=20?`<text x="${cx}" y="${(x[1]>=0?y-4:y+h+11)}" text-anchor="middle" font-size="11" fill="var(--tx)">${fm(x[1])}</text>`:''}`});
  return `<svg viewBox="0 0 ${W} ${H}" class="su-bars" role="img">${g}</svg>`;
 }
 const SU_RC=['#15803d','#4ade80','#f59e0b','#f97316','#ef4444'],SU_RN=['Compra fuerte','Compra','Mantener','Venta','Venta fuerte'];
@@ -1933,7 +1933,7 @@ function suDiv(d,D){
   ${suM('Ex-dividendo',suDate(c.exDiv))}${suM('Fecha de pago',suDate(c.payDate))}${suM('Payout',suP(c.payout),'payout')}${suM('Payout sobre FCF',suP(c.fcfPayout),'fcfpay')}${suM('Payout sobre flujo operativo',suP(c.ocfPayout))}${suM('Payout sobre EBITDA',suP(c.ebitdaPayout))}</div></div>
  <div class="su-two"><div class="card"><div class="su-ph"><h3>Rentabilidad por dividendo histórica</h3></div>${suLine(v.yld,{fmt:x=>fmt(x,2)+' %',label:'Rentabilidad por dividendo',avg:d.k==='stock'?d.stock.dy5:null})}</div>
  <div class="card"><div class="su-ph"><h3>Dividendo por acción (acumulado 12 m)</h3></div>${suLine(v.dps.map(x=>[x[0],suCv(x[1],ccy)].concat(x.slice(2))),{fmt:x=>fmt(x,2),color:'#10b981',label:'Dividendo por acción'})}</div></div>
- <div class="card"><div class="su-ph"><h3>Pagos de dividendos</h3><span class="muted">${v.pay.length} más recientes</span></div>${suTbl(['Fecha de pago','Ex-dividendo','Importe','Frecuencia'],v.pay.slice().reverse().slice(0,20).map(p=>`<tr><td>${suDate(p[0])}${p[0]>today?' <span class="su-score sc">próximo</span>':''}</td><td>${suDate(p[1])}</td><td>${p[2]==null?'—':fmt(suCv(p[2],p[3]),4)+' $'}</td><td>${esc(SU_FQ[p[4]]||p[4]||'—')}</td></tr>`))}</div>`;
+ <div class="card"><div class="su-ph"><h3>Pagos de dividendos</h3><span class="muted">${Math.min(20,v.pay.length)} más recientes de ${v.pay.length}</span></div>${suTbl(['Fecha de pago','Ex-dividendo','Importe','Frecuencia'],v.pay.slice().reverse().slice(0,20).map(p=>`<tr><td>${suDate(p[0])}${p[0]>today?' <span class="su-score sc">próximo</span>':''}</td><td>${suDate(p[1])}</td><td>${p[2]==null?'—':fmt(suCv(p[2],p[3]),4)+' $'}</td><td>${esc(SU_FQ[p[4]]||p[4]||'—')}</td></tr>`))}</div>`;
 }
 /* --- Analistas --- */
 function suAn(d,D){
