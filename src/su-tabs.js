@@ -63,7 +63,7 @@ function suTabbed(d){
   suEnsureDet(d.t,d.k);const D=SU.det[d.t];
   body=!D?suMsg(SU.dstate[d.t]==='fail'?'No se pudieron cargar los datos de esta sección.':'Cargando datos…'):({fin:suFin,val:suVal,div:suDiv,an:suAn,ins:suIns,up:suUp,fc:suFc}[tab]||suPage)(d,D);
  }
- return `<div id="suRoot">${suTabBar(d)}${tab==='general'?body:`<div class="su-wrap">${body}</div>`}</div>`;
+ return `<div id="suRoot">${suHead(d)}${suTabBar(d)}${tab==='general'?body:`<div class="su-wrap">${body}</div>`}</div>`;
 }
 /* --- Puntuaciones --- */
 function suReading(d){
@@ -85,6 +85,7 @@ function suScores(d){
  if(d.k==='stock'){const R=suReading(d);
   h+=`<div class="card"><div class="su-ph"><h3>Lectura rápida</h3><span class="muted">Cálculo propio con sus métricas</span></div>${R.ok.length?`<div class="lbl g" style="margin-bottom:6px">A favor</div><ul class="su-pts g">${R.ok.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${R.ko.length?`<div class="lbl r" style="margin:12px 0 6px">A vigilar</div><ul class="su-pts r">${R.ko.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${!R.ok.length&&!R.ko.length?'<p class="muted">Sin datos suficientes.</p>':''}</div></div>`;
   if(suCatsOf(d))h=h.replace(`<div class="su-top">${suScoreCard(d)}`,`<div class="su-top">${suScoreCard(d)}`)+`<div class="card su-catcard"><div class="su-ph"><h3>Puntuación por categorías</h3><span class="muted">1 a 5 · Stock Unlock</span></div><div class="su-cat su-catn">${suCatRows(d)}</div></div>`;
+  h+=suWarnCard(d);
   h+=suCatsOf(d)?`<p class="muted su-src">Se muestra la puntuación de cada categoría; el detalle de los indicadores que la forman lo bloquea Stock Unlock sin plan de pago.</p>`:`<p class="muted su-src">Stock Unlock solo da gratis la puntuación global; las subpuntuaciones (valoración, crecimiento, rentabilidad, salud financiera, dividendos, analistas…) las bloquea sin cuenta y no se muestran aquí.</p>`;
   return `<div class="su-wrap">${h}</div>`;
  }

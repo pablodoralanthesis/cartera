@@ -214,10 +214,20 @@ function suChartCard(d){
  ${L.length&&intra?'<p class="muted su-cmpn">La comparación no se dibuja en el rango de 1 día.</p>':''}
  <div id="suCh"></div></div>`;
 }
+/* --- avisos --- */
+const SU_WQ={Valuation:t=>`¿Está ${t} bien valorada?`,Returns:t=>`¿Cómo gestiona ${t} su capital?`,Growth:t=>`¿Cómo crece ${t}?`,'Financial Health':t=>`¿Está sana la deuda de ${t}?`,Profitability:t=>`¿Es rentable ${t}?`,Dividends:t=>`¿Qué pasa con el dividendo de ${t}?`,Analyst:t=>`¿Qué opinan los analistas de ${t}?`};
+function suWarnCard(d){
+ const w=d.warn;if(!w||!w.n)return '';
+ const ks=Object.keys(w.txt||{});
+ return `<div class="card su-warnc"><div class="su-ph"><h3>Avisos de ${esc(d.t)}</h3><span class="muted">${w.n} · Stock Unlock</span></div>`
+  +(ks.length?ks.map(k=>`<div class="su-wi"><b>⚠ ${esc((SU_WQ[k]||(x=>x+' · '+k))(d.t))}</b><p lang="en">${esc(w.txt[k])}</p></div>`).join(''):`<p class="muted" style="margin:0">Stock Unlock indica ${w.n} ${w.n===1?'aviso':'avisos'} para este activo, pero no da gratis su texto.</p>`)
+  +`<p class="muted su-src" style="margin:10px 0 0">Texto original de Stock Unlock, en inglés. La nota concreta de cada aviso la bloquea sin cuenta y no se muestra.</p></div>`;
+}
 /* --- cabecera --- */
 function suHead(d){
  const p=d.price,E=d.k==='etf'?d.etf:d.stock,tags=[d.k==='etf'?'ETF':'Acción',d.k==='etf'?E.segment:suSec(E.sector),d.k==='etf'?(E.country?'Domicilio '+E.country:''):E.exchange].filter(Boolean);
- const logo=d.logo?`<img class="su-logo" src="${esc(d.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:'';
+ const logo=d.logo?`<img class="su-logo s${suBand(d.score)}" src="${esc(d.logo)}" alt="" referrerpolicy="no-referrer" onerror="var s=document.createElement('span');s.className='su-logo su-logo0 s${suBand(d.score)}';s.textContent='${esc((d.t||'?').slice(0,2))}';this.replaceWith(s)">`:`<span class="su-logo su-logo0 s${suBand(d.score)}" aria-hidden="true">${esc((d.t||'?').slice(0,2))}</span>`;
+ const nw=d.warn?d.warn.n:0,wchip=nw?`<button type="button" class="su-warn" data-su="tab" data-t="${esc(d.t)}" data-k="scores" title="Ver los avisos de Stock Unlock">⚠ ${nw} ${nw===1?'aviso':'avisos'} <i>›</i></button>`:'';
  const cls=v=>v==null?'':v>=0?'g':'r',utc=t=>t?new Date(/Z|[+-]\d\d:?\d\d$/.test(t)?t:t+'Z'):null,tf=dt=>dt?dt.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}):'';
  // Precio en directo: el de Yahoo que el panel ya refresca cada 10 min; si no hay, la foto guardada de Stock Unlock.
  const q=typeof priceCache!=='undefined'?priceCache[d.t]:null,live=!!(q&&q.fresh&&q.price>0&&q.mtime>0),pdt=utc(p.time);
@@ -227,7 +237,7 @@ function suHead(d){
  const main=`<div class="su-px"><b>${suPrice(px,ccy)}</b>${chg!=null?`<span class="${cls(chg)}">${chg>=0?'+':'−'}${fmt(Math.abs(suCv(chg,ccy)),2)} (${suS(pct,2)})</span>`:''}<small>${tag}${stamp?' · '+stamp:''}</small></div>`;
  const extOk=p.ext!=null&&p.extPct!=null&&(!live||(pdt&&pdt.getTime()>q.mtime*1000+60000));
  const ext=extOk?`<div class="su-px su-ext"><b>${suPrice(p.ext,p.ccy)}</b><span class="${cls(p.extPct)}">${suS(p.extPct,3)}</span><small>${p.pre?'pre-mercado':'post-mercado'}${pdt?' · '+tf(pdt):''}</small></div>`:'';
- return `<div class="card su-head">${logo}<div class="su-id"><b>${esc(d.name)}</b><span>${esc(d.t)} · ${tags.map(esc).join(' · ')}</span></div>${main}${ext}<span class="su-sp"></span>${suBadge(d.score)}</div>`;
+ return `<div class="card su-head">${logo}<div class="su-id"><b>${esc(d.name)}</b><span>${esc(d.t)} · ${tags.map(esc).join(' · ')}</span></div>${main}${ext}<span class="su-sp"></span>${wchip}${suBadge(d.score)}</div>`;
 }
 /* --- perfil (dos columnas, como la web) --- */
 const suStar=' <em class="su-star" title="Métrica recomendada por Stock Unlock">★</em>';
@@ -297,7 +307,7 @@ function suAbout(d){
 }
 function suPage(d){
  suEnsureHist(d.t);if(d.k==='stock')suEnsureDet(d.t,d.k);
- const D=SU.det[d.t];let h=`<div class="su-wrap">${suHead(d)}<div class="su-chp">${suChartCard(d)}${suProfile(d)}</div>`;
+ const D=SU.det[d.t];let h=`<div class="su-wrap"><div class="su-chp">${suChartCard(d)}${suProfile(d)}</div>`;
  if(d.k==='etf'){
   const e=d.etf,hold=e.holdings.map(x=>[x[1]||x[0],x[3]||0]);
   h+=`<div class="su-two"><div class="card"><div class="su-ph"><h3>Desglose de posiciones</h3><span class="muted">Top 100 de ${fmt(e.hCount||hold.length,0)}</span></div>${suDonut(hold)}</div>${e.sectors.length?`<div class="card"><div class="su-ph"><h3>Desglose por sectores</h3></div>${suDonut(e.sectors.map(x=>[suSec(x[0]),x[1]]))}</div>`:''}</div>`;

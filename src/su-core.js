@@ -53,7 +53,10 @@ function suNormalize(t,R){
  const F=(R.fin&&R.fin.financials&&R.fin.financials.data)||{},IS=F.incomeStatement||{},CF=F.cashFlow||{},M=F.metrics||{},cur=cd.reportedCurrency||'';
  const md=(R.score&&R.score.metadata)||{};
  const cats=(()=>{const G=(R.score&&R.score.groupToInsightsData)||{},o={};Object.keys(G).forEach(k=>{const a=G[k]&&G[k].metadata&&G[k].metadata.averageScore;if(typeof a==='number'&&isFinite(a)&&a>0&&a<=5)o[k]=+a.toFixed(2)});return Object.keys(o).length?o:null})();
- Object.assign(out,{name:cd.name||cp.name||t,logo:cp.logo||'',score:md.isInsightsDataSufficient===false?null:suN(md.generalScore),cats:null,
+ // Avisos: Stock Unlock da gratis cuántos hay y el texto explicativo de cada uno (en inglés). La nota numérica asociada no se usa: sin cuenta llega enmascarada.
+ const ai=(R.score&&R.score.aiData)||{},wtx={};Object.keys(ai.aiSummaries||{}).forEach(k=>{const v=ai.aiSummaries[k];if(typeof v==='string'&&v.trim())wtx[k]=v.trim()});
+ const warn={n:Math.max(Number(ai.numWarnings)||0,Object.keys(wtx).length),txt:wtx};
+ Object.assign(out,{name:cd.name||cp.name||t,logo:cp.logo||md.logoUrl||'',warn,score:md.isInsightsDataSufficient===false?null:suN(md.generalScore),cats:null,
   stock:{mcap:suN(ss.marketCapNew),mcapCcy:ss.marketCapCurrency||'',mcapUsd:suN(md.marketCap&&md.marketCap.marketCapUsd),size:(md.marketCap&&md.marketCap.size)||'',
    industry:cd.industry||'',sector:cp.gicsSector||'',gics:cp.gicsIndustry||'',exchange:cp.exchange||'',country:cp.country||'',primary:cd.primarySymbol||'',repCcy:cur,
    eps:suN(ss.earningsPerShareTtm),pe:suN(r.priceEarningsTtm),fpe:suN(r.forwardPe),peg:suN(r.pegRatio),pb:suN(r.priceBook),ps:suN(r.priceSalesTtm),pfcf:suN(r.priceFreeCashflowTtm),
