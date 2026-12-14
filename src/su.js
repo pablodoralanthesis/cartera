@@ -134,6 +134,7 @@ renderAsset=function(S){
  const head=el.querySelector('.ahead');if(!head)return;
  suEnsure(t);const d=SU.data[t];
  head.insertAdjacentHTML('afterend',d?suTabbed(d):suWait(t));
+ if(d&&d.k==='stock'){const r=el.querySelector('#suRoot');if(r)r.classList.add('su-only')}   // acciones: solo la ficha de Stock Unlock, sin la vista antigua debajo
  if(!d&&SU.state[t]!=='fail'){const w=head.nextElementSibling;if(w)for(let n=w.nextElementSibling;n;n=n.nextElementSibling)n.style.display='none'}   // cargando: solo cabecera y aviso, sin la vista antigua debajo
  const root=el.querySelector('#suRoot');
  if(root&&(SU.tab[t]||'general')!=='general')for(let n=root.nextElementSibling;n;n=n.nextElementSibling)n.style.display='none';

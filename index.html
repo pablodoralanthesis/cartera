@@ -512,6 +512,9 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .su-cmpp #suCmpR button:hover{background:var(--bd)}
 .su-cmpp #suCmpR button span{color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .su-cmpn{margin:0 0 8px;font-size:12.5px}
+
+/* Fichas de acciones: se oculta todo lo que la vista antigua pinta debajo de la ficha de Stock Unlock */
+#suRoot.su-only ~ *{display:none!important}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
 </head><body>
@@ -1709,6 +1712,7 @@ renderAsset=function(S){
  const head=el.querySelector('.ahead');if(!head)return;
  suEnsure(t);const d=SU.data[t];
  head.insertAdjacentHTML('afterend',d?suTabbed(d):suWait(t));
+ if(d&&d.k==='stock'){const r=el.querySelector('#suRoot');if(r)r.classList.add('su-only')}   // acciones: solo la ficha de Stock Unlock, sin la vista antigua debajo
  if(!d&&SU.state[t]!=='fail'){const w=head.nextElementSibling;if(w)for(let n=w.nextElementSibling;n;n=n.nextElementSibling)n.style.display='none'}   // cargando: solo cabecera y aviso, sin la vista antigua debajo
  const root=el.querySelector('#suRoot');
  if(root&&(SU.tab[t]||'general')!=='general')for(let n=root.nextElementSibling;n;n=n.nextElementSibling)n.style.display='none';
