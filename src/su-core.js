@@ -102,7 +102,7 @@ function suNormDiv(D){
  const c=D.currentDividendData;
  return {cur:c?{yield:suN(c.yield),rate:suN(c.rate),freq:c.frequency||'',exDiv:c.exDividendDate||'',payDate:c.payDate||'',payout:suN(c.payoutRatio),fcfPayout:suN(c.fcfPayoutRatio),ocfPayout:suN(c.ocfPayoutRatio),ebitdaPayout:suN(c.ebitdaPayoutRatio)}:null,
   cagr:(D.cagrs||[]).map(x=>[x.years,suR(suN(x.value),5)]).filter(x=>x[1]!=null),
-  pay:(D.allDividendPayments||[]).map(x=>[x.payDate||'',x.exDividendDate||'',suR(suN(x.amount),6),x.currency||'',x.frequencyLabel||'']).slice(-60),
+  pay:(D.allDividendPayments||[]).map(x=>[x.payDate||'',x.exDividendDate||'',suR(suN(x.amount),6),x.currency||'',x.frequencyLabel||'']),   // todo el histórico: el gráfico de dividendos por año enseña todos los años disponibles
   dps:suTrim((D.historicalDividendPerShare||[]).map(x=>[x.date,suR(suN(x.value),5)]).filter(x=>x[1]!=null)),
   yld:suTrim((D.historicalDividendYields||[]).filter((x,i,a)=>i%3===0||i===a.length-1).map(x=>[x.date,suR(suN(x.value),4)]).filter(x=>x[1]!=null))};
 }
