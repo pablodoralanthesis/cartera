@@ -1,6 +1,10 @@
 /* ===== Stock Unlock: descarga y normaliza las fichas de activos (ETF y acciones).
    Se usa en el navegador (su.js) y en GitHub (stockunlock.js). La API es pública, sin clave. =====
    Los datos que la web muestra bloqueados (marcadores 420.69 / 42069) se descartan. */
+function suCutTxt(t,n){t=String(t||'').replace(/\s+/g,' ').trim();if(t.length<=n)return t;const c=t.slice(0,n),i=c.lastIndexOf('. ');return i>n*.5?c.slice(0,i+1):c.slice(0,c.lastIndexOf(' '))+'…'}
+const suHash=t=>{t=String(t);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+t.length};
+// Traducción automática inglés→español (solo texto público de la empresa, sin datos personales). Devuelve null si falla.
+async function suGtx(t){try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q='+encodeURIComponent(t));if(!r.ok)return null;const j=await r.json(),o=(j[0]||[]).map(x=>x[0]).join('');return o&&o.trim()?o.trim():null}catch(e){return null}}
 const SU_API='https://api.stockunlock.com/';
 const SU_EP={
  price:t=>'stockDetails/getTickerPriceData?ticker='+t,
@@ -65,7 +69,7 @@ function suNormalize(t,R){
    divRate:suN(dv.rate),divYield:suN(dv.yield),payout:suN(dv.payoutRatio),fcfPayout:suN(dv.fcfPayoutRatio),freq:dv.frequency||'',exDiv:dv.exDividendDate||'',payDate:dv.payDate||'',
    nextEarn:ss.nextEarningsDate||'',lp:suN(ss.currentPrice),shares:suN(ss.dilutedAverageSharesOutstanding),
    hi52:suN(ss.ttmStockPriceHigh),lo52:suN(ss.ttmStockPriceLow),ch1:suN(ss.priceChange1Y),ch3:suN(ss.priceChange3Y),ch5:suN(ss.priceChange5Y),ch10:suN(ss.priceChange10Y),
-   employees:suN(cp.totalEmployees),ipo:cp.ipoDate||'',site:cp.companyUrl||'',desc:String(cp.description||'').slice(0,700),
+   employees:suN(cp.totalEmployees),ipo:cp.ipoDate||'',site:cp.companyUrl||'',desc:suCutTxt(cp.description,700),
    gm:suLast(M.grossMargin),om:suLast(M.operatingMargin),nm:suLast(M.netMargin),fm:suLast(M.freeCashFlowMargin),roe:suLast(M.returnOnEquity),roic:suLast(M.returnOnInvestedCapital),cr:suLast(M.currentRatio),de:suLast(M.debtToEquityRatio),
    fin:{ccy:cur,rev:suYears(IS.revenue,1e6),ni:suYears(IS.netIncome,1e6),fcf:suYears(CF.freeCashFlow,1e6)},
    an:pt.mean!=null?{hi:suN(pt.high),lo:suN(pt.low),mean:suN(pt.mean),ccy:pt.toCurrency||'',date:pt.targetDate||'',cur:suN(an.currentStockPrice),
@@ -147,4 +151,4 @@ function suNormHist(t,R){
  const l=(h.lastDay||[]).filter((x,i,b)=>suN(x.close)!=null&&(i%3===0||i===b.length-1)).map(x=>[x.timestamp,suR(x.close,6)]);
  return {t,ccy:h.currency||'',pc:suN(h.previousClose),d1:l,e};
 }
-if(typeof module!=='undefined')module.exports={suFetchAll,suNormalize,suFetchDetail,suNormDetail,suFetchHist,suNormHist};
+if(typeof module!=='undefined')module.exports={suHash,suGtx,suFetchAll,suNormalize,suFetchDetail,suNormDetail,suFetchHist,suNormHist};

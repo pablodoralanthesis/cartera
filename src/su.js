@@ -42,6 +42,14 @@ const SU_GR={Excellent:'Excelente',Good:'Buena',Average:'Media',Poor:'Mala','Ver
 const suSec=n=>SU_SEC[n]||n;
 const suM=(l,v,h)=>`<div class="su-m"><span${h?` title="${esc(SUH[h]||h)}"`:''}>${l}${h?' <i>?</i>':''}</span><b>${v}</b></div>`;
 /* --- carga: archivo de GitHub primero, API en vivo (vía proxy) para el resto --- */
+/* Traducciones al español de textos de Stock Unlock (descripciones y avisos): archivo de GitHub, caché del navegador y, si falta, traducción en vivo */
+const SU_TR={file:{},busy:{},ls:(()=>{try{return JSON.parse(localStorage.getItem('carteraTr')||'{}')}catch(e){return {}}})()};
+fetch(DATA_URL+'desc-es.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j){SU_TR.file=j;scheduleApp()}}).catch(()=>{});
+function suTr(t){
+ if(!t||LANG==='en')return t;const k=suHash(t),v=SU_TR.file[k]||SU_TR.ls[k];if(v)return v;
+ if(!SU_TR.busy[k]){SU_TR.busy[k]=1;suGtx(t).then(o=>{if(o){SU_TR.ls[k]=o;try{localStorage.setItem('carteraTr',JSON.stringify(SU_TR.ls))}catch(e){}scheduleApp()}})}
+ return t;
+}
 async function suLoadFile(){
  if(SU.fileState!=='idle')return;SU.fileState='loading';
  try{const r=await fetch(DATA_URL+'stockunlock.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();Object.keys(j.items||{}).forEach(t=>{if(!SU.data[t])SU.data[t]=j.items[t]});SU.updated=j.updated;SU.fileState='ok'}
