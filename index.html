@@ -535,6 +535,11 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .su-vchip.on{border-color:var(--vc,var(--bl))}.su-vchip[disabled]{opacity:.4;cursor:not-allowed}
 #suVleg small{opacity:.8}
 .su-warn.sm{padding:1px 7px;font-size:11.5px;border-radius:999px;margin-left:6px;cursor:default;vertical-align:middle}
+
+/* ===== Cifras de la página de inicio: blanco/tinta neutro y verde/rojo más suaves (antes azul celeste + verde neón) ===== */
+.metric b:not([style*="color"]):not(.g):not(.r),.bign b,.stand .tkx{color:var(--tx)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--up:#4fc79b;--dn:#ef7f8f}}
+:root[data-theme="dark"]{--up:#4fc79b;--dn:#ef7f8f}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
 </head><body>
