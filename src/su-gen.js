@@ -220,8 +220,8 @@ function suWarnCard(d){
  const w=d.warn;if(!w||!w.n)return '';
  const ks=Object.keys(w.txt||{});
  return `<div class="card su-warnc"><div class="su-ph"><h3>Avisos de ${esc(d.t)}</h3><span class="muted">${w.n} · Stock Unlock</span></div>`
-  +(ks.length?ks.map(k=>`<div class="su-wi"><b>⚠ ${esc((SU_WQ[k]||(x=>x+' · '+k))(d.t))}</b><p lang="en">${esc(w.txt[k])}</p></div>`).join(''):`<p class="muted" style="margin:0">Stock Unlock indica ${w.n} ${w.n===1?'aviso':'avisos'} para este activo, pero no da gratis su texto.</p>`)
-  +`<p class="muted su-src" style="margin:10px 0 0">Texto original de Stock Unlock, en inglés. La nota concreta de cada aviso la bloquea sin cuenta y no se muestra.</p></div>`;
+  +(ks.length?ks.map(k=>`<div class="su-wi"><b>⚠ ${esc((SU_WQ[k]||(x=>x+' · '+k))(d.t))}</b><p>${esc(suTr(w.txt[k]))}</p></div>`).join(''):`<p class="muted" style="margin:0">Stock Unlock indica ${w.n} ${w.n===1?'aviso':'avisos'} para este activo, pero no da gratis su texto.</p>`)
+  +`<p class="muted su-src" style="margin:10px 0 0">Texto de Stock Unlock, traducido automáticamente del inglés. La nota concreta de cada aviso la bloquea sin cuenta y no se muestra.</p></div>`;
 }
 /* --- cabecera --- */
 function suHead(d){
@@ -303,7 +303,7 @@ function suNewsMini(D){
 }
 function suAbout(d){
  const s=d.stock;if(!s.desc)return '';
- return `<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3>${s.site?`<a class="more" style="margin:0" href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Web ↗</a>`:''}</div><p class="why su-clamp" style="margin:0 0 10px">${esc(s.desc)}…</p><div class="su-mg one">${suM('Salida a bolsa',suDate(s.ipo))}${suM('Industria',esc(s.industry||'—'))}${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Bolsa',esc(s.exchange||'—'))}${suM('Moneda de reporte','USD')}${suM('Sector GICS',esc(suSec(s.sector)||'—'))}${suM('Industria GICS',esc(s.gics||'—'))}</div></div>`;
+ return `<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3>${s.site?`<a class="more" style="margin:0" href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Web ↗</a>`:''}</div><p class="why su-clamp" style="margin:0 0 10px">${esc(suTr(s.desc))}${/[.…]$/.test(s.desc)?'':'…'}</p><div class="su-mg one">${suM('Salida a bolsa',suDate(s.ipo))}${suM('Industria',esc(s.industry||'—'))}${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Bolsa',esc(s.exchange||'—'))}${suM('Moneda de reporte','USD')}${suM('Sector GICS',esc(suSec(s.sector)||'—'))}${suM('Industria GICS',esc(s.gics||'—'))}</div></div>`;
 }
 function suPage(d){
  suEnsureHist(d.t);if(d.k==='stock')suEnsureDet(d.t,d.k);

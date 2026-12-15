@@ -1451,6 +1451,10 @@ const h=benchHTML();if(h&&!body.querySelector('.benchmark'))body.insertAdjacentH
 /* ===== Stock Unlock: descarga y normaliza las fichas de activos (ETF y acciones).
    Se usa en el navegador (su.js) y en GitHub (stockunlock.js). La API es pública, sin clave. =====
    Los datos que la web muestra bloqueados (marcadores 420.69 / 42069) se descartan. */
+function suCutTxt(t,n){t=String(t||'').replace(/\s+/g,' ').trim();if(t.length<=n)return t;const c=t.slice(0,n),i=c.lastIndexOf('. ');return i>n*.5?c.slice(0,i+1):c.slice(0,c.lastIndexOf(' '))+'…'}
+const suHash=t=>{t=String(t);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+t.length};
+// Traducción automática inglés→español (solo texto público de la empresa, sin datos personales). Devuelve null si falla.
+async function suGtx(t){try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q='+encodeURIComponent(t));if(!r.ok)return null;const j=await r.json(),o=(j[0]||[]).map(x=>x[0]).join('');return o&&o.trim()?o.trim():null}catch(e){return null}}
 const SU_API='https://api.stockunlock.com/';
 const SU_EP={
  price:t=>'stockDetails/getTickerPriceData?ticker='+t,
@@ -1515,7 +1519,7 @@ function suNormalize(t,R){
    divRate:suN(dv.rate),divYield:suN(dv.yield),payout:suN(dv.payoutRatio),fcfPayout:suN(dv.fcfPayoutRatio),freq:dv.frequency||'',exDiv:dv.exDividendDate||'',payDate:dv.payDate||'',
    nextEarn:ss.nextEarningsDate||'',lp:suN(ss.currentPrice),shares:suN(ss.dilutedAverageSharesOutstanding),
    hi52:suN(ss.ttmStockPriceHigh),lo52:suN(ss.ttmStockPriceLow),ch1:suN(ss.priceChange1Y),ch3:suN(ss.priceChange3Y),ch5:suN(ss.priceChange5Y),ch10:suN(ss.priceChange10Y),
-   employees:suN(cp.totalEmployees),ipo:cp.ipoDate||'',site:cp.companyUrl||'',desc:String(cp.description||'').slice(0,700),
+   employees:suN(cp.totalEmployees),ipo:cp.ipoDate||'',site:cp.companyUrl||'',desc:suCutTxt(cp.description,700),
    gm:suLast(M.grossMargin),om:suLast(M.operatingMargin),nm:suLast(M.netMargin),fm:suLast(M.freeCashFlowMargin),roe:suLast(M.returnOnEquity),roic:suLast(M.returnOnInvestedCapital),cr:suLast(M.currentRatio),de:suLast(M.debtToEquityRatio),
    fin:{ccy:cur,rev:suYears(IS.revenue,1e6),ni:suYears(IS.netIncome,1e6),fcf:suYears(CF.freeCashFlow,1e6)},
    an:pt.mean!=null?{hi:suN(pt.high),lo:suN(pt.low),mean:suN(pt.mean),ccy:pt.toCurrency||'',date:pt.targetDate||'',cur:suN(an.currentStockPrice),
@@ -1597,7 +1601,7 @@ function suNormHist(t,R){
  const l=(h.lastDay||[]).filter((x,i,b)=>suN(x.close)!=null&&(i%3===0||i===b.length-1)).map(x=>[x.timestamp,suR(x.close,6)]);
  return {t,ccy:h.currency||'',pc:suN(h.previousClose),d1:l,e};
 }
-if(typeof module!=='undefined')module.exports={suFetchAll,suNormalize,suFetchDetail,suNormDetail,suFetchHist,suNormHist};
+if(typeof module!=='undefined')module.exports={suHash,suGtx,suFetchAll,suNormalize,suFetchDetail,suNormDetail,suFetchHist,suNormHist};
 
 /* ===== Fichas estilo Stock Unlock: métricas de cada activo en Cartera y en la página del activo =====
    Datos: data/stockunlock.json (lo genera GitHub cada 12 h con src/stockunlock.js) y, para cualquier otro
@@ -1643,6 +1647,14 @@ const SU_GR={Excellent:'Excelente',Good:'Buena',Average:'Media',Poor:'Mala','Ver
 const suSec=n=>SU_SEC[n]||n;
 const suM=(l,v,h)=>`<div class="su-m"><span${h?` title="${esc(SUH[h]||h)}"`:''}>${l}${h?' <i>?</i>':''}</span><b>${v}</b></div>`;
 /* --- carga: archivo de GitHub primero, API en vivo (vía proxy) para el resto --- */
+/* Traducciones al español de textos de Stock Unlock (descripciones y avisos): archivo de GitHub, caché del navegador y, si falta, traducción en vivo */
+const SU_TR={file:{},busy:{},ls:(()=>{try{return JSON.parse(localStorage.getItem('carteraTr')||'{}')}catch(e){return {}}})()};
+fetch(DATA_URL+'desc-es.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j){SU_TR.file=j;scheduleApp()}}).catch(()=>{});
+function suTr(t){
+ if(!t||LANG==='en')return t;const k=suHash(t),v=SU_TR.file[k]||SU_TR.ls[k];if(v)return v;
+ if(!SU_TR.busy[k]){SU_TR.busy[k]=1;suGtx(t).then(o=>{if(o){SU_TR.ls[k]=o;try{localStorage.setItem('carteraTr',JSON.stringify(SU_TR.ls))}catch(e){}scheduleApp()}})}
+ return t;
+}
 async function suLoadFile(){
  if(SU.fileState!=='idle')return;SU.fileState='loading';
  try{const r=await fetch(DATA_URL+'stockunlock.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();Object.keys(j.items||{}).forEach(t=>{if(!SU.data[t])SU.data[t]=j.items[t]});SU.updated=j.updated;SU.fileState='ok'}
@@ -2241,8 +2253,8 @@ function suWarnCard(d){
  const w=d.warn;if(!w||!w.n)return '';
  const ks=Object.keys(w.txt||{});
  return `<div class="card su-warnc"><div class="su-ph"><h3>Avisos de ${esc(d.t)}</h3><span class="muted">${w.n} · Stock Unlock</span></div>`
-  +(ks.length?ks.map(k=>`<div class="su-wi"><b>⚠ ${esc((SU_WQ[k]||(x=>x+' · '+k))(d.t))}</b><p lang="en">${esc(w.txt[k])}</p></div>`).join(''):`<p class="muted" style="margin:0">Stock Unlock indica ${w.n} ${w.n===1?'aviso':'avisos'} para este activo, pero no da gratis su texto.</p>`)
-  +`<p class="muted su-src" style="margin:10px 0 0">Texto original de Stock Unlock, en inglés. La nota concreta de cada aviso la bloquea sin cuenta y no se muestra.</p></div>`;
+  +(ks.length?ks.map(k=>`<div class="su-wi"><b>⚠ ${esc((SU_WQ[k]||(x=>x+' · '+k))(d.t))}</b><p>${esc(suTr(w.txt[k]))}</p></div>`).join(''):`<p class="muted" style="margin:0">Stock Unlock indica ${w.n} ${w.n===1?'aviso':'avisos'} para este activo, pero no da gratis su texto.</p>`)
+  +`<p class="muted su-src" style="margin:10px 0 0">Texto de Stock Unlock, traducido automáticamente del inglés. La nota concreta de cada aviso la bloquea sin cuenta y no se muestra.</p></div>`;
 }
 /* --- cabecera --- */
 function suHead(d){
@@ -2324,7 +2336,7 @@ function suNewsMini(D){
 }
 function suAbout(d){
  const s=d.stock;if(!s.desc)return '';
- return `<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3>${s.site?`<a class="more" style="margin:0" href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Web ↗</a>`:''}</div><p class="why su-clamp" style="margin:0 0 10px">${esc(s.desc)}…</p><div class="su-mg one">${suM('Salida a bolsa',suDate(s.ipo))}${suM('Industria',esc(s.industry||'—'))}${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Bolsa',esc(s.exchange||'—'))}${suM('Moneda de reporte','USD')}${suM('Sector GICS',esc(suSec(s.sector)||'—'))}${suM('Industria GICS',esc(s.gics||'—'))}</div></div>`;
+ return `<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3>${s.site?`<a class="more" style="margin:0" href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Web ↗</a>`:''}</div><p class="why su-clamp" style="margin:0 0 10px">${esc(suTr(s.desc))}${/[.…]$/.test(s.desc)?'':'…'}</p><div class="su-mg one">${suM('Salida a bolsa',suDate(s.ipo))}${suM('Industria',esc(s.industry||'—'))}${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Bolsa',esc(s.exchange||'—'))}${suM('Moneda de reporte','USD')}${suM('Sector GICS',esc(suSec(s.sector)||'—'))}${suM('Industria GICS',esc(s.gics||'—'))}</div></div>`;
 }
 function suPage(d){
  suEnsureHist(d.t);if(d.k==='stock')suEnsureDet(d.t,d.k);
