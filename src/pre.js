@@ -49,7 +49,7 @@ function saveCustom(){try{localStorage.setItem(LS_CUSTOM,JSON.stringify(D.assets
 function realInv(){let r=null;try{r=realPos}catch(e){}return r?D.assets.reduce((s,a)=>s+usdToEur(a.cost||0),0):null}
 function investedEur(){const r=realInv();return r!=null?r:INVESTED_EUR+customCost()+dcaTotal()}
 function customCost(){return D.assets.reduce((s,a)=>s+(a.custom?a.costEur:0),0)}
-function syncInvested(){const el=document.getElementById('investedStart');if(el&&!el.dataset.touched)el.value=(investedEur()*fxRate()).toFixed(2);simulate()}
+function syncInvested(){const el=document.getElementById('investedStart');if(el&&!el.dataset.touched)el.value=(investedEur()*projMul()).toFixed(2);simulate()}
 async function toEURExtra(price,currency){const c=String(currency||'').toUpperCase();if(!/^[A-Z]{3}$/.test(c))return null;try{const m=await yahooChart(c+'EUR=X'),r=Number(m.regularMarketPrice);if(r>0){fxExtra[c]=r;return price*r}}catch(e){}return null}
 function afterAssetsChange(){syncInvested();renderPriceSummary();newsState='idle';loadNews()}
 function confirmAdd(){
