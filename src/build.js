@@ -79,5 +79,7 @@ const fullJs=('const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('
 must(!/<\/script/i.test(fullJs),'el JS contiene </script');
 new Function(fullJs);
 put('/*JS*/',fullJs);
+// Bloque Mapa / Rentabilidad / Dividendos: va al final de la página porque usa funciones del script principal.
+{const i=page.lastIndexOf('</body>');must(i>=0,'falta </body>');page=page.slice(0,i)+rd('lab.html')+page.slice(i)}
 fs.writeFileSync(out,page);
 console.log('OK',out,page.length,'bytes');
