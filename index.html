@@ -2551,6 +2551,7 @@ document.getElementById('summary').innerHTML='<tr><th>Concepto</th><th>Importe (
 }
 let holdView=(()=>{try{return localStorage.getItem('carteraView')||'grid'}catch(e){return'grid'}})();
 function renderHoldings(){
+document.dispatchEvent(new Event('posiciones'));
 const g=document.getElementById('holdingsGrid'),tw=document.getElementById('holdingsTableWrap');
 document.getElementById('viewGrid').classList.toggle('on',holdView==='grid');document.getElementById('viewList').classList.toggle('on',holdView!=='grid');
 g.style.display=holdView==='grid'?'':'none';tw.style.display=holdView==='grid'?'none':'';
@@ -2955,6 +2956,7 @@ root.oninput=e=>{if(e.target.form)e.target.form.dataset.dirty='1'}
 root.onsubmit=e=>{e.preventDefault();let f=Object.fromEntries(new FormData(e.target)),r={date:f.date,t:f.t.trim().toUpperCase(),g:+f.g,tax:+f.tax,paid:f.state==='Cobrado'}
 if(!r.t||r.tax>r.g||r.paid&&r.date>today)return alert('Comprueba símbolo, retención y fecha de cobro.')
 book=book.filter(x=>x.t!==r.t||x.date!==r.date);book.push(r);year=+r.date.slice(0,4);month=+r.date.slice(5,7);save();draw()}
+document.addEventListener('posiciones',()=>{if(tab===0)draw()})
 draw()
 })()
 </script>

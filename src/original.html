@@ -145,6 +145,7 @@ document.getElementById('summary').innerHTML='<tr><th>Concepto</th><th>Importe (
 }
 let holdView=(()=>{try{return localStorage.getItem('carteraView')||'grid'}catch(e){return'grid'}})();
 function renderHoldings(){
+document.dispatchEvent(new Event('posiciones'));
 const g=document.getElementById('holdingsGrid'),tw=document.getElementById('holdingsTableWrap');
 document.getElementById('viewGrid').classList.toggle('on',holdView==='grid');document.getElementById('viewList').classList.toggle('on',holdView!=='grid');
 g.style.display=holdView==='grid'?'':'none';tw.style.display=holdView==='grid'?'none':'';
