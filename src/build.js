@@ -47,7 +47,7 @@ js=rep1(js,"for(const [range,key] of [['6mo','m6'],['1y','y1']])","for(const [ra
 js=rep1(js,"[plLine('month','1 mes'),plLine('m6','6 meses'),plLine('y1','1 año')]","[plLine('month','1 mes'),plLine('m3','3 meses'),plLine('m6','6 meses'),plLine('y1','1 año')]",'línea 3 meses');
 js=rep1(js,"INVESTED=14814.37+customCost(),cash=Math.max(0,CAPTURE-snapTotal),","INVESTED=investedEur(),cash=STATEMENT.cashEur+dcaCash(),",'DCA en vivo');
 js=rep1(js,"CAPTURE=17392.35,","CAPTURE=STATEMENT.equityEur,",'patrimonio oficial');
-js=rep1(js,"'Efectivo estimado '+eur(cash)+' (captura de '+eur(CAPTURE)+' menos posiciones a precios de la captura); aportaciones posteriores no incluidas. '","'Efectivo según el extracto eToro del '+STATEMENT.dateEs+': '+eur(cash)+' (patrimonio oficial ese día '+eur(CAPTURE)+'). '",'nota efectivo');
+js=rep1(js,"'Efectivo estimado '+peur(cash)+' (captura de '+peur(CAPTURE)+' menos posiciones a precios de la captura); aportaciones posteriores no incluidas. '","'Efectivo según el extracto eToro del '+STATEMENT.dateEs+': '+peur(cash)+' (patrimonio oficial ese día '+peur(CAPTURE)+'). '",'nota efectivo');
 js=rep1(js,"if(key==='y1')cur.closesY=hist.closes.slice(-260)}","if(key==='y1'){cur.closesY=hist.closes.slice(-260);cur.timesY=hist.times.slice(-260)}}",'fechas histórico anual');
 // Extracto: datos y cifras oficiales inyectados desde statement.json (generado por parse_statement.py).
 const st=JSON.parse(rd('statement.json'));

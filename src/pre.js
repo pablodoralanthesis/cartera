@@ -131,10 +131,10 @@ function renderDash(S){
  const steps=[['Precios '+fresh+'/'+n,fresh===n,'refresh'],['Cambio USD/EUR',statementFxRate!==1.1195],['Histórico '+hist+'/'+n,hist===n],['Dividendos '+dvOk+'/'+own.length+' · Yahoo',!!remDiv&&own.length>0&&dvOk===own.length,null,dvTip],['Proyección',!!lastProj]],done=steps.filter(s=>s[1]).length,left=steps.length-done;
  el('status').innerHTML=`<div class="lbl">Estado de los datos <span style="letter-spacing:0;text-transform:none;font-family:Inter,sans-serif;font-size:14.5px">· ${left?left+' pendiente'+(left>1?'s':''):'todo al día'}</span></div><div class="pbar"><i style="width:${done/steps.length*100}%"></i></div><div class="steps">${steps.map(s=>`<span class="${s[1]?'done':'todo'}"${s[3]?` title="${esc(s[3])}"`:''}><i class="dot">${s[1]?'✓':''}</i>${s[0]}${!s[1]&&s[2]?` <button class="chip" data-act="${s[2]}" type="button">Actualizar</button>`:''}</span>`).join('')}</div>`;
  const mb=S.L.reduce((s,x)=>s+(x.q.monthBaseEur>0?x.q.monthBaseEur:0),0),mc=S.L.reduce((s,x)=>s+(x.q.monthBaseEur>0?x.q.monthChangeEur:0),0);
- let b=`Tu cartera vale ${eur(S.est)}: ${S.pl>=0?'ganas':'pierdes'} <span class="${S.pl>=0?'g':'r'}">${eur(Math.abs(S.pl))} (${sgn(S.plPct)}${pct(S.plPct)})</span> sobre lo invertido.`;
- if(mb>0)b+=` En el último mes tus posiciones han ${mc>=0?'subido':'bajado'} <span class="${mc>=0?'g':'r'}">${eur(Math.abs(mc))} (${sgn(mc)}${pct(mc/mb*100)})</span>.`;
+ let b=`Tu cartera vale ${peur(S.est)}: ${S.pl>=0?'ganas':'pierdes'} <span class="${S.pl>=0?'g':'r'}">${peur(Math.abs(S.pl))} (${sgn(S.plPct)}${pct(S.plPct)})</span> sobre lo invertido.`;
+ if(mb>0)b+=` En el último mes tus posiciones han ${mc>=0?'subido':'bajado'} <span class="${mc>=0?'g':'r'}">${peur(Math.abs(mc))} (${sgn(mc)}${pct(mc/mb*100)})</span>.`;
  el('brief').innerHTML=b;
- const per=(k,l)=>{const B=S.L.reduce((s,x)=>s+(x.q[k+'BaseEur']>0?x.q[k+'BaseEur']:0),0),C=S.L.reduce((s,x)=>s+(x.q[k+'BaseEur']>0?x.q[k+'ChangeEur']:0),0);return B>0?`<span><small>${l}</small><b class="${C>=0?'g':'r'}">${sgn(C)}${eur(C)} (${sgn(C)}${pct(C/B*100)})</b></span>`:`<span><small>${l}</small><b class="muted">—</b></span>`};
+ const per=(k,l)=>{const B=S.L.reduce((s,x)=>s+(x.q[k+'BaseEur']>0?x.q[k+'BaseEur']:0),0),C=S.L.reduce((s,x)=>s+(x.q[k+'BaseEur']>0?x.q[k+'ChangeEur']:0),0);return B>0?`<span><small>${l}</small><b class="${C>=0?'g':'r'}">${sgn(C)}${peur(C)} (${sgn(C)}${pct(C/B*100)})</b></span>`:`<span><small>${l}</small><b class="muted">—</b></span>`};
  el('briefRow').innerHTML=per('month','1 mes')+per('m3','3 meses')+per('m6','6 meses')+per('y1','1 año');
  const withDay=S.L.filter(x=>x.day!=null),best=withDay.slice().sort((x,y)=>y.day-x.day)[0];
  el('standMini').innerHTML=`<div class="bign"><b>${n}</b>activos en cartera</div><div class="muted" style="font-size:15px;margin-top:12px">${best?`${esc(best.a.t)} destaca <span class="${best.day>=0?'g':'r'}">${sgn(best.day)}${pct(best.day)}</span> en la última sesión`:'Sin variación diaria todavía'}</div>`;
@@ -148,7 +148,7 @@ function renderDash(S){
  el('portCard').innerHTML=`<div class="bign"><b>${pos}</b>de <b style="font-size:inherit;font-weight:inherit;margin:0;color:var(--bl)">${held.length}</b> posiciones en positivo</div><div class="pbar ac" style="margin:16px 0 12px"><i style="width:${held.length?pos/held.length*100:0}%"></i></div>
  <a class="prow" href="#/portfolio">${ICO.brief}<span><b>Abrir cartera</b><small>Cada activo con su tendencia</small></span><span>→</span></a>
  <button class="prow" type="button" data-act="search">${ICO.plus}<span><b>Añadir activo</b><small>Busca por nombre o ticker</small></span><span>→</span></button>
- <a class="prow" href="#/proyeccion">${ICO.trend}<span><b>Proyección</b><small>${lastProj?eur(lastProj.end.nom)+' en '+lastProj.finalYear:'Hasta 2062'}</small></span><span>→</span></a>
+ <a class="prow" href="#/proyeccion">${ICO.trend}<span><b>Proyección</b><small>${lastProj?peur(lastProj.end.nom)+' en '+lastProj.finalYear:'Hasta 2062'}</small></span><span>→</span></a>
  <button class="prow" type="button" data-act="refresh">${ICO.refresh}<span><b>Actualizar precios</b><small>Yahoo Finance · automático cada 10 min</small></span><span>→</span></button>`;
  el('newsList').innerHTML=panelNews().length?newsHTML(panelNews(),40):newsState==='fail'?newsFallback(D.assets):'<p class="muted">Cargando noticias…</p>';
 }
@@ -196,7 +196,7 @@ function route(){
  const h=location.hash.replace(/^#\/?/,'')||'dashboard',parts=h.split('/');let v=parts[0];
  if(v==='t'){v='asset';try{curAsset=decodeURIComponent(parts[1]||'')}catch(e){curAsset=''}}
  if(!document.getElementById('v-'+v))v='dashboard';
- curView=v;
+ curView=v;document.getElementById('ccyBtn').hidden=v!=='dashboard'&&v!=='proyeccion';
  document.querySelectorAll('.view').forEach(s=>{s.hidden=s.id!=='v-'+v});
  document.querySelectorAll('.rail [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===(v==='asset'?'portfolio':v)));
  closeSearch();renderApp();window.scrollTo(0,0);

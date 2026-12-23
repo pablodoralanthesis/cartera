@@ -32,6 +32,9 @@ const rules=[
  [/^(.+?) · (.+)$/,m=>{const a=head(m[1]),b=head(m[2]);return a||b?(a||m[1])+' · '+(b||m[2]):null}]
 ];
 function tr(raw){
+ raw=raw.replace(/\u00a0/g,' ');
+ // El diccionario está en dólares: los textos en euros se traducen como si lo fueran y se repone el símbolo.
+ if(raw.includes('€')&&!raw.includes('$'))return tr(raw.replace(/€/g,'$')).replace(/\$/g,'€');
  const s=raw.replace(/\s+/g,' ').trim();if(!s||!/[\p{L}$]/u.test(s))return raw;
  let en=null;const nums=[],ms=[],ds=[];
  s.replace(reM,x=>(ms.push(x),x)).replace(reD,x=>(ds.push(x),x));
