@@ -313,7 +313,7 @@ async function loadStatementFX(){
  }
 }
 document.getElementById('calculateProjection').addEventListener('click',simulate);
-function toggleCcy(){const toEur=!PROJ_EUR;['start','investedStart','pm'].forEach(id=>{const el=document.getElementById(id),v=+el.value||0;el.value=(toEur?v/fxRate():v*fxRate()).toFixed(2)});PROJ_EUR=toEur;try{localStorage.setItem('carteraProjCcy',toEur?'EUR':'USD')}catch(x){}simulate();renderPriceSummary();document.dispatchEvent(new Event('ccy'))}
+function toggleCcy(){const toEur=!PROJ_EUR;['start','investedStart','pm'].forEach(id=>{const el=document.getElementById(id),v=+el.value||0;el.value=(toEur?v/fxRate():v*fxRate()).toFixed(2)});PROJ_EUR=toEur;try{localStorage.setItem('carteraProjCcy',toEur?'EUR':'USD')}catch(x){}simulate();renderPriceSummary()}
 ['start','div'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{e.target.dataset.touched='1'}));
 loadStatementFX();
 savedPx=loadPx();applySnap();renderPriceSummary();

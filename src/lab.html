@@ -9,7 +9,7 @@ const root=document.querySelector('#lab'),panel=root.querySelector('section'),wo
 let tab=-1,year=now.getFullYear(),month=0,country='',book=[],flows='',warning=''
 try{[book,flows]=JSON.parse(localStorage.getItem('labPortfolio1')||'[[],""]')}catch{}
 function save(){try{localStorage.setItem('labPortfolio1',JSON.stringify([book,flows]))}catch{warning='No se ha podido guardar en este navegador.'}}
-const boxes=a=>'<div class="boxes">'+a.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>',btn=(v,k,on=false)=>'<button type="button" class="'+(on?'on':'')+'" data-v="'+esc(String(v))+'">'+k+'</button>',pc=x=>fmt(x*100)+' %',money=x=>peur(usdToEur(x)),bar=x=>'<div class="bar" style="width:'+Math.min(100,x*100)+'%"></div>'
+const boxes=a=>'<div class="boxes">'+a.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>',btn=(v,k,on=false)=>'<button type="button" class="'+(on?'on':'')+'" data-v="'+esc(String(v))+'">'+k+'</button>',pc=x=>fmt(x*100)+' %',money=x=>fmt(x)+' $',bar=x=>'<div class="bar" style="width:'+Math.min(100,x*100)+'%"></div>'
 function geo(){
 let groups=new Map(),curr=new Map(),sum=0,missing=[],fallback=0
 const aliases={'United States':'United States of America',US:'United States of America',USA:'United States of America',UK:'United Kingdom','United Kingdom of Great Britain and Northern Ireland':'United Kingdom',Korea:'South Korea','Czech Republic':'Czechia','Korea (South)':'South Korea','Korea, Republic of':'South Korea',TW:'Taiwan',FR:'France',DE:'Germany',CN:'China',JP:'Japan'},names={'United States of America':'Estados Unidos','United Kingdom':'Reino Unido',Germany:'Alemania',France:'Francia',Japan:'Japón','South Korea':'Corea del Sur',Taiwan:'Taiwán',Spain:'España',Switzerland:'Suiza',Netherlands:'Países Bajos',Canada:'Canadá',Italy:'Italia',Sweden:'Suecia',Brazil:'Brasil',Denmark:'Dinamarca',Singapore:'Singapur',Finland:'Finlandia','South Africa':'Sudáfrica',Belgium:'Bélgica',Mexico:'México',Ireland:'Irlanda',Norway:'Noruega',Poland:'Polonia',Malaysia:'Malasia',Thailand:'Tailandia',Greece:'Grecia',Turkey:'Turquía','New Zealand':'Nueva Zelanda',Hungary:'Hungría',Peru:'Perú',Philippines:'Filipinas',Czechia:'Chequia','Hong Kong':'Hong Kong',Austria:'Austria'}
@@ -81,8 +81,6 @@ root.oninput=e=>{if(e.target.form)e.target.form.dataset.dirty='1'}
 root.onsubmit=e=>{e.preventDefault();let f=Object.fromEntries(new FormData(e.target)),r={date:f.date,t:f.t.trim().toUpperCase(),g:+f.g,tax:+f.tax,paid:f.state==='Cobrado'}
 if(!r.t||r.tax>r.g||r.paid&&r.date>today)return alert('Comprueba símbolo, retención y fecha de cobro.')
 book=book.filter(x=>x.t!==r.t||x.date!==r.date);book.push(r);year=+r.date.slice(0,4);month=+r.date.slice(5,7);save();draw()}
-// sin redibujar si hay un cobro a medio escribir; Rentabilidad no lleva importes
-document.addEventListener('ccy',()=>{if(tab!==1&&!panel.querySelector('form')?.dataset.dirty)draw()})
 draw()
 })()
 </script>
