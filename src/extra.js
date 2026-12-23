@@ -70,7 +70,7 @@ function useRealPositions(j){
  if(!j||!Array.isArray(j.assets)||!j.assets.length||Date.now()-Date.parse(j.updated)>3*86400e3)return;
  const by={};j.assets.forEach(x=>by[x.symbol]=x);
  realPos={updated:j.updated,equityUsd:j.equityUsd,missing:j.assets.filter(x=>!D.assets.some(a=>a.t===x.symbol)).map(x=>x.symbol)};
- D.assets.forEach(a=>{if(a.custom)return;const x=by[a.t];a.u=x?x.units:0;a.cost=x?x.investedUsd:0;const q=priceCache[a.t];if(q&&q.unitEur>0)q.eurValue=q.unitEur*a.u});
+ D.assets.forEach(a=>{if(a.custom)return;const x=by[a.t];a.u=x?x.units:0;a.cost=x?x.investedUsd:0;a.first=x&&x.first?x.first.slice(0,10):'';a.exu=x&&x.exu;const q=priceCache[a.t];if(q&&q.unitEur>0)q.eurValue=q.unitEur*a.u});
  afterDcaChange();
 }
 const _renderDca=renderDca;renderDca=function(){_renderDca();if(!realPos)return;const d=new Date(realPos.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});

@@ -1342,7 +1342,7 @@ function useRealPositions(j){
  if(!j||!Array.isArray(j.assets)||!j.assets.length||Date.now()-Date.parse(j.updated)>3*86400e3)return;
  const by={};j.assets.forEach(x=>by[x.symbol]=x);
  realPos={updated:j.updated,equityUsd:j.equityUsd,missing:j.assets.filter(x=>!D.assets.some(a=>a.t===x.symbol)).map(x=>x.symbol)};
- D.assets.forEach(a=>{if(a.custom)return;const x=by[a.t];a.u=x?x.units:0;a.cost=x?x.investedUsd:0;const q=priceCache[a.t];if(q&&q.unitEur>0)q.eurValue=q.unitEur*a.u});
+ D.assets.forEach(a=>{if(a.custom)return;const x=by[a.t];a.u=x?x.units:0;a.cost=x?x.investedUsd:0;a.first=x&&x.first?x.first.slice(0,10):'';a.exu=x&&x.exu;const q=priceCache[a.t];if(q&&q.unitEur>0)q.eurValue=q.unitEur*a.u});
  afterDcaChange();
 }
 const _renderDca=renderDca;renderDca=function(){_renderDca();if(!realPos)return;const d=new Date(realPos.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -2922,17 +2922,38 @@ for(let y of Object.keys(a).sort())a[y].forEach((r,i)=>{if(r==null)return;v*=1+r
 let hi=Math.max(1,...series),lo=Math.min(1,...series)
 return '<h2>Rentabilidad acumulada</h2><p>eToro · '+MR_ETORO.since+' — '+MR_ETORO.asOf+' · '+series.length+' meses con datos</p>'+boxes([['TWR estimada · USD',pc(v-1)],['TWR estimada · EUR',ok?pc(e-1):'—'],['Efecto divisa',ok?fmt((e-v)*100)+' pp':'—'],['Caída máxima · USD',pc(dd)]])+ '<svg viewBox="0 0 600 100"><polyline fill="none" stroke="#14b8a6" stroke-width="3" points="'+[1,...series].map((z,i)=>[6+i*588/series.length,90-80*(z-lo)/(hi-lo||1)].join(',')).join(' ')+'"/></svg><p>Base 100 → '+fmt(v*100)+' USD · '+last+'. Se encadenan los porcentajes mensuales disponibles sin aportaciones. La caída se mide desde máximos entre observaciones mensuales. El último mes puede ser parcial. '+(ok?'El efecto divisa es la diferencia en puntos porcentuales.':'Falta histórico EUR/USD para cubrir el periodo.')+'</p><h3>TIR anualizada · XIRR</h3><strong>'+irr(flows)+'</strong><p>Una línea por movimiento en USD, en orden cronológico. Aportaciones negativas, retiradas positivas y al final el valor total positivo en la fecha de valoración. No incluyas compras internas. Con varios cambios de signo puede haber varias soluciones.</p><textarea aria-label="Flujos de caja" placeholder="2025-01-01 -1000&#10;2026-01-01 1100">'+esc(flows)+'</textarea>'+btn('calc','Guardar y calcular')+'<p>Guardado local en este navegador. El extracto mensual carece de fechas individuales.</p>'
 }
-function calendar(){
-let rows=book.map((r,i)=>({...r,i})),loaded=0
+// Retención en origen por mercado y acciones ordinarias por ADR (Stock Unlock da el dividendo de TSMC por acción de Taiwán).
+const RET={TSM:.21,DE:.26375,PA:.25},ADR={TSM:5},NP={Monthly:12,Quarterly:4,'Semi-annually':2,Annually:1}
+// Compras mensuales del plan hechas antes de una fecha (incl: contando ese mismo día).
+const compras=(d,incl)=>{let [y,m,x]=d.split('-').map(Number);return y*12+m+(x>DCA_DAY||incl&&x===DCA_DAY?1:0)}
+function unitsAt(a,ex){
+if(a.exu?.[ex]!=null)return a.exu[ex]
+if(a.first&&ex<=a.first)return 0
+let px=(priceCache[a.t]?.unitEur||0)*fxRate(),usd=planLegs().find(l=>l.t===a.t)?.usd||0
+return Math.max(0,a.u+(px>0?(compras(ex)-compras(today,true))*usd/px:0))
+}
+// Pagos de un año: los publicados por la empresa y, después, el último ciclo repetido cada año.
+function autoRows(y){
+let out=[]
 for(let a of D.assets.filter(a=>a.u>0)){
-let v=SU.det[a.t]?.div;if(!v)continue;loaded++
-for(let [date,ex,p,c] of [...(v.pay||[]),[v.cur?.payDate,v.cur?.exDiv]]){
-if(!date||!String(date).startsWith(year+'-')||rows.some(r=>r.date===date&&r.t===a.t))continue
-rows.push({date,t:a.t,ex,info:p!=null?fmt(+p,4)+' '+esc(c||'')+' / acción':''})
+let pay=(SU.det[a.t]?.div?.pay||[]).filter(p=>p[0]&&p[1]&&p[2]>0),reg=pay.filter(p=>p[4]!=='Special'),last=reg.at(-1),n=NP[last?.[4]]||1
+let list=pay.filter(p=>+p[0].slice(0,4)===y)
+if(last&&Date.parse(today)-Date.parse(last[0])<4e10)for(let p of reg.slice(-n)){
+let k=y-p[0].slice(0,4);if(k>0)list.push([y+p[0].slice(4),+p[1].slice(0,4)+k+p[1].slice(4),n>=4?last[2]:p[2],p[3],'est'])
+}
+for(let [date,ex,p,c,f] of list){
+if(book.some(r=>r.t===a.t&&Math.abs(Date.parse(r.date)-Date.parse(date))<=10*864e5))continue
+let u=unitsAt(a,ex),g=u*p*(ADR[a.t]||1)*suRate(c);if(!g)continue
+out.push({date,t:a.t,ex,g,tax:g*(RET[a.t]??RET[a.t.split('.')[1]]??0),paid:date<=today,u,info:(f==='est'?'fecha e importe estimados':ex<=today&&a.exu?.[ex]==null?'unidades estimadas':'')})
 }}
-let total=(y,m=0)=>book.filter(r=>+r.date.slice(0,4)===y&&(!m||+r.date.slice(5,7)===m)&&r.paid).reduce((s,r)=>[s[0]+r.g,s[1]+r.tax],[0,0]),net=(y,m)=>{let [g,t]=total(y,m);return g-t},[g,t]=total(year,month),prev=net(year-1,month)
-let list=rows.filter(r=>+r.date.slice(0,4)===year&&(!month||+r.date.slice(5,7)===month)).sort((a,b)=>a.date.localeCompare(b.date))
-return '<div class="line">'+btn('prev','←')+'<strong>'+year+'</strong>'+btn('next','→')+btn('m0','Todo el año',!month)+'</div><div class="boxes" style="grid-template-columns:repeat(auto-fit,minmax(78px,1fr))">'+months.map((n,i)=>btn('m'+(i+1),n+'<br>'+money(net(year,i+1)),month===i+1)).join('')+'</div><h3>Cobros registrados · '+(months[month-1]||year)+'</h3>'+boxes([['Bruto',money(g)],['Retenido',money(t)],['Neto',money(g-t)],['Variación interanual',prev?pc((g-t)/prev-1):'—']])+'<p>Extracto hasta '+STATEMENT.dateEs+' · dividendos acumulados '+money(STATEMENT.summary.Dividends.usd)+'. Sin fechas individuales, este total queda fuera del calendario. Fichas de dividendos disponibles · '+loaded+'. Los anuncios por acción de las posiciones actuales no acreditan un cobro.</p><form class="line"><input required type="date" name="date" aria-label="Pago" value="'+year+'-'+String(month||now.getMonth()+1).padStart(2,'0')+'-01"><input name="t" required placeholder="Símbolo" size="9" maxlength="24"><input required name="g" type="number" step=".01" min=".01" placeholder="Bruto USD" style="width:115px"><input required name="tax" type="number" step=".01" min="0" placeholder="Retención USD" style="width:140px"><select name="state"><option>Cobrado</option><option>Previsto</option></select><button>Guardar</button></form><p>Guardado local por símbolo y fecha de pago. Repite ambos para actualizar un registro.</p>'+ (list.map(r=>'<div class="row"><b>'+esc(r.date)+' · '+esc(r.t)+'</b> '+(r.i!=null?(r.paid?'Cobrado':'Previsto')+' · neto '+money(r.g-r.tax)+' '+btn('del'+r.i,'Eliminar'):(r.date>today?'Previsto':'Sin confirmar')+' · '+r.info+(r.ex?' · ex '+esc(r.ex):''))+'</div>').join('')||'Sin pagos registrados para este periodo.')
+return out
+}
+function calendar(){
+let all=y=>[...book.map((r,i)=>({...r,i})).filter(r=>+r.date.slice(0,4)===y),...autoRows(y)],rows=all(year),old=all(year-1)
+let net=(R,m,paid)=>R.filter(r=>(!m||+r.date.slice(5,7)===m)&&(paid==null||r.paid===paid)).reduce((s,r)=>s+r.g-r.tax,0)
+let list=rows.filter(r=>!month||+r.date.slice(5,7)===month).sort((a,b)=>a.date.localeCompare(b.date)),n=net(list),t=list.reduce((s,r)=>s+r.tax,0),prev=net(old,month)
+let calc=0;for(let y=2025;y<=+STATEMENT.date.slice(0,4);y++)calc+=all(y).filter(r=>r.date<=STATEMENT.date).reduce((s,r)=>s+r.g-r.tax,0)
+return '<div class="line">'+btn('prev','←')+'<strong>'+year+'</strong>'+btn('next','→')+btn('m0','Todo el año',!month)+'</div><div class="boxes" style="grid-template-columns:repeat(auto-fit,minmax(78px,1fr))">'+months.map((n,i)=>btn('m'+(i+1),n+'<br>'+money(net(rows,i+1)),month===i+1)).join('')+'</div><h3>Dividendos · '+(months[month-1]||year)+'</h3>'+boxes([['Cobrado neto',money(net(list,0,true))],['Previsto neto',money(net(list,0,false))],['Total neto',money(n)],['Retenido',money(t)],['Variación interanual',prev?pc(n/prev-1):'—']])+'<p>Calculado con tus unidades en cada fecha ex-dividendo, la retención en origen y el cambio de hoy. Lo previsto supone la misma aportación mensual ('+planUsd()+' $), precios de hoy y el último dividendo de cada empresa.</p><p>Hasta el '+STATEMENT.dateEs+': '+money(STATEMENT.summary.Dividends.usd)+' según el extracto de eToro, '+money(calc)+' según este cálculo, que no incluye posiciones ya vendidas.</p><form class="line"><input required type="date" name="date" aria-label="Pago" value="'+year+'-'+String(month||now.getMonth()+1).padStart(2,'0')+'-01"><input name="t" required placeholder="Símbolo" size="9" maxlength="24"><input required name="g" type="number" step=".01" min=".01" placeholder="Bruto USD" style="width:115px"><input required name="tax" type="number" step=".01" min="0" placeholder="Retención USD" style="width:140px"><select name="state"><option>Cobrado</option><option>Previsto</option></select><button>Guardar</button></form><p>Si anotas un cobro real, sustituye al calculado de esa fecha (±10 días). Se guarda en este navegador.</p>'+ (list.map(r=>'<div class="row"><b>'+esc(r.date)+' · '+esc(r.t)+'</b> '+(r.i!=null?(r.paid?'Cobrado':'Previsto')+' · neto '+money(r.g-r.tax)+' '+btn('del'+r.i,'Eliminar'):(r.paid?'Cobrado':'Previsto')+' · neto '+money(r.g-r.tax)+' · '+fmt(r.u,4)+' u · ex '+esc(r.ex)+(r.info?' · '+r.info:''))+'</div>').join('')||'Sin dividendos en este periodo.')
 }
 function draw(){root.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',tab===i));panel.hidden=tab<0;panel.style.display=tab<0?'none':'block';panel.innerHTML=warning+([geo,perf,calendar][tab]?.()||'')}
 root.onclick=async ev=>{
@@ -2956,7 +2977,7 @@ root.oninput=e=>{if(e.target.form)e.target.form.dataset.dirty='1'}
 root.onsubmit=e=>{e.preventDefault();let f=Object.fromEntries(new FormData(e.target)),r={date:f.date,t:f.t.trim().toUpperCase(),g:+f.g,tax:+f.tax,paid:f.state==='Cobrado'}
 if(!r.t||r.tax>r.g||r.paid&&r.date>today)return alert('Comprueba símbolo, retención y fecha de cobro.')
 book=book.filter(x=>x.t!==r.t||x.date!==r.date);book.push(r);year=+r.date.slice(0,4);month=+r.date.slice(5,7);save();draw()}
-document.addEventListener('posiciones',()=>{if(tab===0)draw()})
+document.addEventListener('posiciones',()=>{if(tab===0||tab===2&&!panel.querySelector('form')?.dataset.dirty)draw()})
 draw()
 })()
 </script>

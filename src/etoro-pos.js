@@ -17,6 +17,12 @@ async function get(p){
   o.units+=Number(p.units)||0;o.investedUsd+=Number(p.amount)||0;o.n++;if(p.openDateTime<o.first)o.first=p.openDateTime;
   const u=p.unrealizedPnL;if(u){o.pnlUsd+=Number(u.pnL)||0;o.valueUsd+=(Number(p.amount)||0)+(Number(u.pnL)||0)}});
  let bal=null;try{const b=await get('/api/v1/balances/trading?expand=equityDetails&displayCurrency=USD');const t=(b.balances||[])[0]||{};console.log('saldo: moneda',t.currency,'| displayCurrency',b.displayCurrency);bal={equityUsd:Number(b.totalBalance)||Number(t.balance)||null,cashUsd:t.equityDetails?Number(t.equityDetails.available):null}}catch(e){console.log('posiciones: saldo no disponible:',e.message)}
+ // Unidades que ya tenías en cada fecha ex-dividendo (solo posiciones aún abiertas): el calendario de dividendos las usa.
+ for(const o of Object.values(by)){
+  let pay=[];try{pay=JSON.parse(fs.readFileSync(path.join(out,'su',o.symbol+'.json'),'utf8')).div.pay||[]}catch(e){}
+  const today=new Date().toISOString().slice(0,10);
+  for(const [,ex] of pay)if(ex&&ex>o.first.slice(0,10)&&ex<=today)(o.exu||(o.exu={}))[ex]=+pos.filter(p=>p.instrumentID===o.id&&p.openDateTime.slice(0,10)<ex).reduce((s,p)=>s+(Number(p.units)||0),0).toFixed(6);
+ }
  const list=Object.values(by).map(o=>({...o,units:+o.units.toFixed(6),investedUsd:+o.investedUsd.toFixed(2),valueUsd:+o.valueUsd.toFixed(2),pnlUsd:+o.pnlUsd.toFixed(2)})).sort((a,b)=>b.valueUsd-a.valueUsd);
  console.log('moneda de la cuenta: accountCurrencyId =',pf.accountCurrencyId,'(1 = USD)');
  const R={updated:new Date().toISOString(),creditUsd:Number(pf.credit)||0,unrealizedPnlUsd:Number(pf.unrealizedPnL)||0,...(bal||{}),assets:list};
