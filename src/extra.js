@@ -69,9 +69,16 @@ const _applyLegs=applyLegs;applyLegs=function(e,sign){if(realPos)return;_applyLe
 function useRealPositions(j){
  if(!j||!Array.isArray(j.assets)||!j.assets.length||Date.now()-Date.parse(j.updated)>3*86400e3)return;
  const by={};j.assets.forEach(x=>by[x.symbol]=x);
- realPos={updated:j.updated,equityUsd:j.equityUsd,missing:j.assets.filter(x=>!D.assets.some(a=>a.t===x.symbol)).map(x=>x.symbol)};
+ realPos={updated:j.updated,by,missing:j.assets.filter(x=>!D.assets.some(a=>a.t===x.symbol)).map(x=>x.symbol)};
  D.assets.forEach(a=>{if(a.custom)return;const x=by[a.t];a.u=x?x.units:0;a.cost=x?x.investedUsd:0;a.first=x&&x.first?x.first.slice(0,10):'';a.exu=x&&x.exu;const q=priceCache[a.t];if(q&&q.unitEur>0)q.eurValue=q.unitEur*a.u});
- afterDcaChange();
+ eToroPrices();afterDcaChange();
+}
+// Si no hay un precio de Yahoo más reciente que la lectura de eToro, vale el precio por unidad de eToro (en dólares).
+function eToroPrices(){
+ if(!realPos)return;const at=Date.parse(realPos.updated);
+ D.assets.forEach(a=>{const x=realPos.by[a.t],q=priceCache[a.t]||{};if(a.custom||!x||!(x.units>0&&x.valueUsd>0)||q.fresh||q.mtime*1000>at)return;
+  const u=x.valueUsd/x.units,unitEur=usdToEur(u),inEur=q.currency==='EUR';
+  priceCache[a.t]=Object.assign(q,{price:inEur?unitEur:u,currency:inEur?'EUR':'USD',unitEur,eurValue:unitEur*a.u,symbol:'eToro',mtime:0,marketTime:new Date(at).toLocaleString('es-ES'),fresh:false})});
 }
 const _renderDca=renderDca;renderDca=function(){_renderDca();if(!realPos)return;const d=new Date(realPos.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  const an=document.getElementById('allocNote');if(an)an.textContent='Posiciones reales de eToro, leídas el '+d+(realPos.missing.length?' · en eToro también hay: '+realPos.missing.join(', '):'')+'.';
@@ -130,7 +137,7 @@ function arcLoad(){try{const a=JSON.parse(localStorage.getItem(ARC_KEY)||'{}');r
 function arcSave(S){
  const L=S.L.filter(x=>x.day!=null&&Array.isArray(x.q.times)&&x.q.times.length);if(L.length<Math.max(1,S.L.length/2))return;
  const day=L.map(x=>moodDk(x.q.times[x.q.times.length-1])).sort().pop(),A=arcLoad();
- const snap={est:S.est,pl:S.pl,plPct:S.plPct,items:L.map(x=>({t:x.a.t,day:x.day,week:x.week,month:x.month})).sort((a,b)=>b.day-a.day),news:newsItems.filter(n=>n.ts&&moodDk(n.ts)===day).slice(0,8).map(n=>({t:n.t,title:n.title,link:n.link,pub:n.pub}))};
+ const snap={fx:fxRate(),est:S.est,pl:S.pl,plPct:S.plPct,items:L.map(x=>({t:x.a.t,day:x.day,week:x.week,month:x.month})).sort((a,b)=>b.day-a.day),news:newsItems.filter(n=>n.ts&&moodDk(n.ts)===day).slice(0,8).map(n=>({t:n.t,title:n.title,link:n.link,pub:n.pub}))};
  if(A[day]&&!snap.news.length&&A[day].news)snap.news=A[day].news;
  if(JSON.stringify(A[day])===JSON.stringify(snap))return;
  A[day]=snap;const ks=Object.keys(A).sort();ks.slice(0,Math.max(0,ks.length-250)).forEach(k=>delete A[k]);
@@ -155,7 +162,7 @@ function archiveHTML(){
  const A=arcAll(),ks=Object.keys(A).sort();if(!ks.length)return backupBar+'<div class="card"><p class="muted">El archivo empieza hoy: cada sesión se guarda automáticamente.</p></div>';
  const k=ks.includes(arcSel)?arcSel:ks[ks.length-1],i=ks.indexOf(k),s=A[k],[y,m,d]=k.split('-').map(Number),title=new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),top=s.items[0],c=v=>v==null?'<td>—</td>':`<td class="${v>=0?'g':'r'}">${sgn(v)}${pct(v)}</td>`;
  const nav=`<div class="arcnav"><button type="button" class="chip" data-act="arcDay" data-d="${ks[i-1]||''}" ${i>0?'':'disabled'}>← Anterior</button><select aria-label="Elegir día" onchange="arcSel=this.value;renderApp()">${ks.slice().reverse().map(q=>`<option value="${q}" ${q===k?'selected':''}>${q.split('-').reverse().join('/')}</option>`).join('')}</select><button type="button" class="chip" data-act="arcDay" data-d="${ks[i+1]||''}" ${i<ks.length-1?'':'disabled'}>Siguiente →</button></div>`;
- return backupBar+nav+`<div class="card"><div class="lbl">${title.charAt(0).toUpperCase()+title.slice(1)}</div><p class="why" style="margin:8px 0">Cartera ${s.src==='github'?'≈ ':''}${eur(s.est)}${s.pl!=null?` · resultado <span class="${s.pl>=0?'g':'r'}">${sgn(s.pl)}${eur(s.pl)} (${sgn(s.plPct)}${pct(s.plPct)})</span>`:''}${top?` · destacado <a href="#/t/${encodeURIComponent(top.t)}"><b>${esc(top.t)}</b></a> <span class="${top.day>=0?'g':'r'}">${sgn(top.day)}${pct(top.day)}</span>`:''}</p><div class="sc"><table><tr><th>Activo</th><th>Sesión</th><th>5 sesiones</th><th>1 mes</th></tr>${s.items.map(r=>`<tr data-go="#/t/${encodeURIComponent(r.t)}" style="cursor:pointer"><td><b>${esc(r.t)}</b></td>${c(r.day)}${c(r.week)}${c(r.month)}</tr>`).join('')}</table></div>${s.news&&s.news.length?`<div class="lbl" style="margin-top:14px">Noticias de ese día</div><div class="news">${s.news.map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${esc(n.t)}</span></div><div class="ti">${esc(n.title)}</div></a>`).join('')}</div>`:''}</div><p class="muted" style="font-size:12px">El archivo se guarda en GitHub cada pocas horas (≈ valor estimado allí) y en este navegador. «Exportar copia» descarga tus compras mensuales y el archivo en un archivo; «Importar copia» los recupera en otro navegador.</p>`;
+ return backupBar+nav+`<div class="card"><div class="lbl">${title.charAt(0).toUpperCase()+title.slice(1)}</div><p class="why" style="margin:8px 0">Cartera ${s.src==='github'?'≈ ':''}${usd(s.est*(s.fx||fxRate()))}${s.pl!=null?` · resultado <span class="${s.pl>=0?'g':'r'}">${sgn(s.pl)}${usd(s.pl*(s.fx||fxRate()))} (${sgn(s.plPct)}${pct(s.plPct)})</span>`:''}${top?` · destacado <a href="#/t/${encodeURIComponent(top.t)}"><b>${esc(top.t)}</b></a> <span class="${top.day>=0?'g':'r'}">${sgn(top.day)}${pct(top.day)}</span>`:''}</p><div class="sc"><table><tr><th>Activo</th><th>Sesión</th><th>5 sesiones</th><th>1 mes</th></tr>${s.items.map(r=>`<tr data-go="#/t/${encodeURIComponent(r.t)}" style="cursor:pointer"><td><b>${esc(r.t)}</b></td>${c(r.day)}${c(r.week)}${c(r.month)}</tr>`).join('')}</table></div>${s.news&&s.news.length?`<div class="lbl" style="margin-top:14px">Noticias de ese día</div><div class="news">${s.news.map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${esc(n.t)}</span></div><div class="ti">${esc(n.title)}</div></a>`).join('')}</div>`:''}</div><p class="muted" style="font-size:12px">El archivo se guarda en GitHub cada pocas horas (≈ valor estimado allí) y en este navegador. «Exportar copia» descarga tus compras mensuales y el archivo en un archivo; «Importar copia» los recupera en otro navegador.</p>`;
 }
 
 // --- ¿Le ganas al índice? Tu rentabilidad oficial de eToro frente al MSCI World y el S&P 500 (con dividendos, en dólares) ---

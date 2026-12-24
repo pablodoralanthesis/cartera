@@ -52,25 +52,25 @@ js=rep1(js,"if(key==='y1')cur.closesY=hist.closes.slice(-260)}","if(key==='y1'){
 // Extracto: datos y cifras oficiales inyectados desde statement.json (generado por parse_statement.py).
 const st=JSON.parse(rd('statement.json'));
 js=rep1(js,'loadCustom();const fmt=','Object.assign(D,{assets:STATEMENT.assets,monthly:STATEMENT.monthly,monthlyFlows:STATEMENT.monthlyFlows});loadCustom();const fmt=','datos del extracto');
-const S=st.summary,fig=(k,i)=>S[k][i].toFixed(2);
+const n2=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,useGrouping:'always'}),S=st.summary,fig=(k,i)=>S[k][i].toFixed(2);
 const repAll=(a,b,what)=>{const n=js.split(a).length-1;must(n>=1,'no encontrado: '+what);js=js.split(a).join(b)};
 repAll('usdToEur(12396.65)','usdToEur('+fig('Deposits','usd')+')','depósitos');
-repAll('eur(14835.53)','eur('+fig('Ending Realized Equity','eur')+')','equity realizado');
-repAll('eur(17809.01)','eur('+fig('Ending Unrealized Equity','eur')+')','equity no realizado');
-repAll('eur(26.04)','eur('+fig('Profit or Loss (Closed positions only)','eur')+')','P/L cerradas');
-repAll('eur(25.96)','eur('+fig('Dividends','eur')+')','dividendos');
-repAll('eur(344.70)','eur('+fig('Adjustments','eur')+')','ajustes');
-repAll('eur(-39.30)','eur('+fig('Opening and Closing Spread','eur')+')','spreads');
+repAll('eur(14835.53)','usd('+fig('Ending Realized Equity','usd')+')','equity realizado');
+repAll('eur(17809.01)','usd('+fig('Ending Unrealized Equity','usd')+')','equity no realizado');
+repAll('eur(26.04)','usd('+fig('Profit or Loss (Closed positions only)','usd')+')','P/L cerradas');
+repAll('eur(25.96)','usd('+fig('Dividends','usd')+')','dividendos');
+repAll('eur(344.70)','usd('+fig('Adjustments','usd')+')','ajustes');
+repAll('eur(-39.30)','usd('+fig('Opening and Closing Spread','usd')+')','spreads');
 repAll('usdToEur(-82.58)','usdToEur('+fig('Deposit/Withdrawal FX Conversion Fee','usd')+')','comisiones conversión');
 repAll('usdToEur(4328.72)','usdToEur('+fig('Transfer to Trading (from eToro Money)','usd')+')','transferencias');
 repAll('usdToEur(-458.25)','usdToEur('+fig('Transfer to eToro Money (from Trading)','usd')+')','transferencias salida');
 repAll('usdToEur(-59.50)','usdToEur('+fig('Withdrawals','usd')+')','retiradas');
 seg['s-posiciones']=rep1(seg['s-posiciones'],'hasta 14/10/2026','hasta '+st.dateEs,'fecha conciliación');
 seg['s-reparto']=rep1(seg['s-reparto'],'las posiciones sin precio disponible se excluyen.</div>','las posiciones sin precio disponible se excluyen.</div><div class="muted" id="allocNote" style="margin-top:4px"></div>','nota reparto');
-seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="17392.35"','value="'+(st.equityEur*1.1195).toFixed(2)+'"','patrimonio inicial');
-seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="14814.37"','value="'+(st.realizedEur*1.1195).toFixed(2)+'"','capital inicial');
+seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="17392.35"','value="'+st.equityUsd.toFixed(2)+'"','patrimonio inicial');
+seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="14814.37"','value="'+st.realizedUsd.toFixed(2)+'"','capital inicial');
 {const m=seg['s-extracto'].match(/<b>Base de partida:<\/b>[^<]*14\/10\/2026\./);must(m,'nota base de partida');
- seg['s-extracto']=seg['s-extracto'].replace(m[0],'<b>Base de partida:</b> extracto eToro del '+st.dateEs+': patrimonio oficial '+(st.equityEur*1.1195).toLocaleString('es-ES',{minimumFractionDigits:2})+' $ (equity no realizado), capital invertido '+(st.realizedEur*1.1195).toLocaleString('es-ES',{minimumFractionDigits:2})+' $ (equity realizado) y efectivo '+(st.cashEur*1.1195).toLocaleString('es-ES',{minimumFractionDigits:2})+' $. '+st.positions_open+' posiciones abiertas reconstruidas desde Account Activity.')}
+ seg['s-extracto']=seg['s-extracto'].replace(m[0],'<b>Base de partida:</b> extracto eToro del '+st.dateEs+': patrimonio oficial '+n2(st.equityUsd)+' $ (equity no realizado), capital invertido '+n2(st.realizedUsd)+' $ (equity realizado) y efectivo '+n2(st.cashUsd)+' $. '+st.positions_open+' posiciones abiertas reconstruidas desde Account Activity.')}
 // Línea de puntos en el año en que el rendimiento acumulado supera lo aportado.
 js=rep1(js,"const items=[['Rendimiento sobre la cartera final'",rd('cross.js').trim()+"\nconst items=[['Rendimiento sobre la cartera final'",'línea de cruce');
 seg['s-compuesto']=rep1(seg['s-compuesto'],'</div><svg id="compound"','<span><i class="dotl"></i>Año en que el rendimiento acumulado supera lo aportado</span></div><svg id="compound"','leyenda cruce');

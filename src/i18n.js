@@ -8,7 +8,8 @@ const reM=new RegExp(L+'('+Object.keys(MES).sort((a,b)=>b.length-a.length).join(
 const reEM=/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/g,reED=/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g;
 const NUM=/\d+(?:[.,:\/]\d+)*/g;
 const nk=s=>s.replace(reD,'~').replace(reM,'~').replace(NUM,'#');
-const D={};Object.keys(DICT).forEach(k=>{D[nk(k)]=DICT[k]});
+const D={};const pc=s=>s.replace(/([\d#])[ \u00a0]%/g,'$1%');   // en inglés el % va pegado al número
+Object.keys(DICT).forEach(k=>{D[pc(nk(k))]=pc(DICT[k])});
 const full=(w,src)=>src.length>3&&!/^(sept?)$/i.test(src)?w:w.slice(0,3);
 const mesEn=m=>MES[m.toLowerCase().replace('.','')],capD=w=>DIA[w.toLowerCase()];
 const dateRules=s=>{let m;const M='('+Object.keys(MES).join('|')+')',W='('+Object.keys(DIA).join('|')+')';
@@ -24,6 +25,7 @@ const dateRules=s=>{let m;const M='('+Object.keys(MES).join('|')+')',W='('+Objec
  ||null};
 const head=(h)=>{const k=nk(h);return D[k]!=null?D[k]:null};
 const rules=[
+ [/^(.+?) · cotización: (.+)$/,m=>m[1]+' · quote: '+fin(m[2])],
  [/^(\S+) (con reinversión \(DRIP\)|retorno total|solo precio)(:?)(.*)$/,m=>m[1]+' '+({'con reinversión (DRIP)':'DRIP','retorno total':'total return','solo precio':'price only'})[m[2]]+m[3]+m[4]],
  [/^Dividendos (\d+)\/(\d+) · (.+)$/,m=>'Dividends '+m[1]+'/'+m[2]+' · '+m[3]],[/^hace (\d+) (h|d|min) · (.+)$/,m=>m[1]+' '+m[2]+' ago · '+m[3]],[/^hace minutos · (.+)$/,m=>'minutes ago · '+m[1]],[/^ayer · (.+)$/,m=>'yesterday · '+m[1]],
  [/^Ver noticias de (.+)$/,m=>'News for '+m[1]],[/^Resaltar (.+)$/,m=>'Highlight '+m[1]],[/^Ver (.+) en Yahoo Finance$/,m=>'View '+m[1]+' on Yahoo Finance'],
@@ -32,7 +34,7 @@ const rules=[
  [/^(.+?) · (.+)$/,m=>{const a=head(m[1]),b=head(m[2]);return a||b?(a||m[1])+' · '+(b||m[2]):null}]
 ];
 function tr(raw){
- raw=raw.replace(/\u00a0/g,' ');
+ raw=pc(raw.replace(/\u00a0/g,' '));
  // El diccionario está en dólares: los textos en euros se traducen como si lo fueran y se repone el símbolo.
  if(raw.includes('€')&&!raw.includes('$'))return tr(raw.replace(/€/g,'$')).replace(/\$/g,'€');
  const s=raw.replace(/\s+/g,' ').trim();if(!s||!/[\p{L}$]/u.test(s))return raw;

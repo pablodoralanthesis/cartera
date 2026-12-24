@@ -1,7 +1,9 @@
 /* ===== Panel: estado y vistas nuevas (usa los datos y cálculos originales definidos más abajo) ===== */
 const LANG=(()=>{try{return localStorage.getItem('carteraLang')==='en'?'en':'es'}catch(e){return 'es'}})(),LOC=LANG==='en'?'en-US':'es-'+'ES';
 let lastProj=null,appT=null,dailyTab='standout',curView='dashboard',curAsset=null,newsItems=[],newsState='idle',remoteQ=null,remoteRes=[],remoteState='idle',remoteT=null,pendingAdd=null;
-const USER_NAME='Pablo',CAPTURE_EUR=STATEMENT.equityEur,INVESTED_EUR=STATEMENT.realizedEur,fxExtra={},LS_CUSTOM='carteraCustom';
+const USER_NAME='Pablo',fxExtra={},LS_CUSTOM='carteraCustom';
+// El extracto está en dólares: sus importes en euros salen siempre de ahí con el cambio vigente, para que en dólares se vea la cifra oficial.
+['equity','realized','cash'].forEach(k=>Object.defineProperty(STATEMENT,k+'Eur',{get:()=>usdToEur(STATEMENT[k+'Usd'])}));
 const TREND={up:['ALCISTA','↗','g'],down:['BAJISTA','↘','r'],neutral:['NEUTRAL','→','']};
 const NEWS_BASE=[
  {t:'TSM',q:'TSM',re:/TSMC|Taiwan Semi|\bTSM\b/i},
@@ -47,7 +49,7 @@ function makeCustom(o){const t=cleanSym(o.t);if(!t)return null;return {t,n:clean
 function loadCustom(){try{const L=JSON.parse(localStorage.getItem(LS_CUSTOM)||'[]');if(Array.isArray(L))L.forEach(o=>{const a=makeCustom(o||{});if(a&&!D.assets.some(x=>x.t===a.t))D.assets.push(a)})}catch(e){}}
 function saveCustom(){try{localStorage.setItem(LS_CUSTOM,JSON.stringify(D.assets.filter(a=>a.custom).map(a=>({t:a.t,n:a.n,u:a.u,costEur:a.costEur}))))}catch(e){}}
 function realInv(){let r=null;try{r=realPos}catch(e){}return r?D.assets.reduce((s,a)=>s+usdToEur(a.cost||0),0):null}
-function investedEur(){const r=realInv();return r!=null?r:INVESTED_EUR+customCost()+dcaTotal()}
+function investedEur(){const r=realInv();return r!=null?r:STATEMENT.realizedEur+customCost()+dcaTotal()}
 function customCost(){return D.assets.reduce((s,a)=>s+(a.custom?a.costEur:0),0)}
 function syncInvested(){const el=document.getElementById('investedStart');if(el&&!el.dataset.touched)el.value=(investedEur()*projMul()).toFixed(2);simulate()}
 async function toEURExtra(price,currency){const c=String(currency||'').toUpperCase();if(!/^[A-Z]{3}$/.test(c))return null;try{const m=await yahooChart(c+'EUR=X'),r=Number(m.regularMarketPrice);if(r>0){fxExtra[c]=r;return price*r}}catch(e){}return null}
@@ -142,7 +144,7 @@ function renderDash(S){
  el('mood').innerHTML=`<div class="moodbar"><i style="width:${up/tot*100}%;background:var(--up)"></i><i style="width:${fl/tot*100}%;background:#69728a"></i><i style="width:${dn/tot*100}%;background:var(--dn)"></i></div><div class="moodleg"><span style="--c:var(--up)">${up} suben</span><span style="--c:#69728a">${fl} planos</span><span style="--c:var(--dn)">${dn} bajan</span></div>`+moodHead()+S.L.map(x=>{
   const sq=[],tm=Array.isArray(x.q.times)&&x.q.times.length===x.cl.length?x.q.times.map(moodDk):[];
   moodCols().forEach(c=>{const k=tm.indexOf(c.k);if(k<1){sq.push(c.off?'x off':'x');return}const dv=(x.cl[k]/x.cl[k-1]-1)*100;sq.push(dv>.2?'g':dv<-.2?'r':'')});
-  return `<a class="moodrow" href="#/t/${encodeURIComponent(x.a.t)}" title="Semana actual, de lunes a domingo"><span>${esc(x.a.t)}</span><span class="sq">${sq.map(s=>`<i class="${s}"></i>`).join('')}</span><span class="${x.week==null?'':x.week>=0?'g':'r'}">${x.week==null?'—':sgn(x.week)+fmt(x.week,1)+'%'}</span></a>`}).join('');
+  return `<a class="moodrow" href="#/t/${encodeURIComponent(x.a.t)}" title="Semana actual, de lunes a domingo"><span>${esc(x.a.t)}</span><span class="sq">${sq.map(s=>`<i class="${s}"></i>`).join('')}</span><span class="${x.week==null?'':x.week>=0?'g':'r'}">${x.week==null?'—':sgn(x.week)+fmt(x.week,1)+'\u00a0%'}</span></a>`}).join('');
  el('moodMore').textContent='Los '+n+' activos →';
  const held=S.L.filter(x=>x.pl!=null),pos=held.filter(x=>x.pl>=0).length;
  el('portCard').innerHTML=`<div class="bign"><b>${pos}</b>de <b style="font-size:inherit;font-weight:inherit;margin:0;color:var(--bl)">${held.length}</b> posiciones en positivo</div><div class="pbar ac" style="margin:16px 0 12px"><i style="width:${held.length?pos/held.length*100:0}%"></i></div>
