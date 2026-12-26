@@ -40,10 +40,11 @@ node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
 | `pre.js` / `post.js` | Código que va antes/después del script original (vistas, menú ☰, Ctrl+K, tablas ordenables). |
 | `dca.js` | Compra mensual automática (DCA) el **día 2**: unidades por activo con el cierre y el EUR/USD de ese día. Se guarda en `localStorage` (`carteraDCA2`), con Deshacer. Los meses hasta `STATEMENT.ym` los fija el extracto. |
 | `hist.js` | Historial de precios 7d…máx con cursor. «Máx.» empalma un índice de referencia desde 1996 (`HPROXY`, línea discontinua). |
-| `monthret.js` | Pestaña «Rentabilidad mensual». Las cifras oficiales de eToro están en el objeto `MR_ETORO`; los meses posteriores son estimación propia. |
+| `monthret.js` | Datos de la rentabilidad mensual. Las cifras oficiales de eToro están en el objeto `MR_ETORO`; los meses posteriores son estimación propia. |
 | `cross.js` | Marca el año en que el rendimiento compuesto supera lo aportado. |
 | `insight.js`, `mood.js`, `preview.js`, `adddlg.js` | Resumen de 1/3/6/12 meses, estado de la cartera, vista previa de activos, diálogo «Añadir activo», tablas y paleta. |
-| `extra.js` | Ideas de moneyheap: «La respuesta corta», indicadores técnicos y ficha «Sobre» (`ABOUT`) en la página del activo; pestañas «Noticias» (agrupadas) y «Próximos eventos» (`EVENTS` + reglas orientativas) en la Edición diaria. |
+| `extra.js` | Ideas de moneyheap: «La respuesta corta», indicadores técnicos y ficha «Sobre» (`ABOUT`) en la página del activo. |
+| `diaria.js` | Edición diaria: Resumen, Movimientos, Rentabilidad (tú, índices y diferencia) y Eventos (`EVENTS` con fechas confirmadas, reglas orientativas, calendario económico y dividendos previstos de `lab.html`). |
 | `evo.js` | Inicio: gráfico de rentabilidad acumulada frente a los índices, tarjetas «Última sesión» y «Rentabilidad del año» y línea de estado de los precios. |
 | `datos.js` | Lo ejecuta el workflow «Datos del panel» cada 12 h: noticias de Google News y eventos de impacto alto (Forex Factory) en `data/*.json`, que el panel lee desde GitHub Pages. |
 | `nube.js` | Tras `datos.js`, en el mismo workflow: calcula en GitHub las compras del día 2 (`data/dca.json`, misma fórmula que `dca.js`) y los índices de referencia (`data/indices.json`). El panel mezcla las compras con lo del navegador. |

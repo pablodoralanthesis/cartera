@@ -156,30 +156,6 @@ function sortRows(L,def){
  const s=mvSort||{k:def,d:-1},val=x=>s.k==='name'?x.a.t:x[s.k];
  return L.slice().sort((x,y)=>{const a=val(x),b=val(y);if(a==null&&b==null)return 0;if(a==null)return 1;if(b==null)return -1;return (typeof a==='string'?a.localeCompare(b):a-b)*s.d});
 }
-function moveTable(L,def){
- const cur=mvSort||{k:def,d:-1},c=v=>v==null?'<td>—</td>':`<td class="${v>=0?'g':'r'}">${sgn(v)}${pct(v)}</td>`;
- const head=[['name','Activo'],['day','Última sesión'],['week','5 sesiones'],['month','1 mes'],['v','Valor'],['plPct','Resultado']].map(([k,l])=>`<th aria-sort="${cur.k===k?(cur.d>0?'ascending':'descending'):'none'}"><button type="button" class="thb" data-act="sort" data-k="${k}" data-def="${def}" title="Ordenar por ${l}">${l}<span aria-hidden="true">${cur.k===k?(cur.d>0?'▲':'▼'):'↕'}</span></button></th>`).join('');
- return `<div class="card"><div class="sc"><table><tr>${head}</tr>${sortRows(L,def).map(x=>`<tr data-go="#/t/${encodeURIComponent(x.a.t)}" style="cursor:pointer"><td><b>${esc(x.a.t)}</b><br><span class="muted">${esc(x.a.n)}</span></td>${c(x.day)}${c(x.week)}${c(x.month)}<td>${x.v==null?'—':eur(x.v)}</td>${c(x.plPct)}</tr>`).join('')}</table></div></div>`;
-}
-function renderDaily(S){
- const n=S.L.length,withDay=S.L.filter(x=>x.day!=null),byDay=withDay.slice().sort((x,y)=>y.day-x.day),byM=S.L.filter(x=>x.month!=null).sort((x,y)=>y.month-x.month);
- const tabs=[['standout','Destacado del día',''],['movers','Mayores movimientos',byDay.length],['ret','Rentabilidad mensual',''],['events','Próximos eventos','']];
- document.getElementById('dailyTabs').innerHTML=tabs.map(t=>`<button type="button" data-act="tab" data-tab="${t[0]}" class="${dailyTab===t[0]?'on':''}">${t[1]}${t[2]!==''?`<small>${t[2]}</small>`:''}</button>`).join('');
- const body=document.getElementById('dailyBody');
- if(dailyTab==='events'){body.innerHTML=eventsHTML();return}
- if(dailyTab==='ret'){renderMonthRet(S,body);return}
- if(dailyTab==='movers'){body.innerHTML=byDay.length?moveTable(byDay,'day'):'<p class="muted">Todavía no hay variación diaria. Actualiza los precios.</p>';return}
- if(dailyTab==='month'){body.innerHTML=byM.length?moveTable(byM,'month'):'<p class="muted">Todavía no hay histórico mensual. Actualiza los precios.</p>';return}
- const x=byDay[0];
- if(!x){body.innerHTML='<div class="card"><p class="muted">Todavía no hay variación diaria. Actualiza los precios para ver el destacado.</p></div>';return}
- const up=withDay.filter(y=>y.day>.2).length,dn=withDay.filter(y=>y.day<-.2).length,t=esc(x.a.t);
- let why=`${t} es la posición de tu cartera con mejor comportamiento en la última sesión (${sgn(x.day)}${pct(x.day)}).`;
- if(x.week!=null)why+=` En las últimas 5 sesiones acumula ${sgn(x.week)}${pct(x.week)}`+(x.month!=null?` y en el último mes ${sgn(x.month)}${pct(x.month)}.`:'.');
- if(x.v!=null)why+=` Tienes ${fmt(x.a.u,4)} unidades valoradas en ${eur(x.v)}, el ${pct(x.w)} de tus posiciones`+(x.pl!=null?`, con un resultado de ${sgn(x.pl)}${eur(x.pl)} (${sgn(x.plPct)}${pct(x.plPct)}) sobre el coste de apertura.`:'.');
- const others=byDay.slice(1,4);
- body.innerHTML=`<div class="card stand"><div><div class="lbl gold" style="letter-spacing:0;text-transform:none;font-family:Inter,sans-serif;font-size:15px;margin-bottom:18px">Destacado del día</div><div class="tkx">${t}</div><div class="pcx ${x.day>=0?'g':'r'}">${sgn(x.day)}${pct(x.day)}</div><p class="muted" style="font-size:16px;margin:12px 0 6px">última sesión${x.q.price>0?' · '+fmt(suCv(x.q.price,x.q.currency||'USD'),2)+' $':''}</p><p class="muted" style="font-size:15px;margin:0">${esc(x.a.n)}</p><a class="btn-w" href="#/t/${encodeURIComponent(x.a.t)}">Ver ${t} →</a></div>
- <div><div class="lbl">Por qué destaca</div><p class="why">${why}</p><div class="facts"><b>${n}</b> activos de tu cartera revisados<br><b>${up}</b> suben y <b>${dn}</b> bajan en la última sesión<br><b>${t}</b> destaca<br><span style="font-size:13px">Texto calculado con tus datos y las cotizaciones; no es un análisis ni una recomendación.</span></div></div></div>`;
-}
 function bigChart(cl){
  if(cl.length<2)return '<p class="muted">Sin histórico todavía; actualiza los precios.</p>';
  const W=700,H=200,p=10,mn=Math.min(...cl),mx=Math.max(...cl),r=mx-mn||1,X=i=>p+i/(cl.length-1)*(W-2*p),Y=c=>H-p-(c-mn)/r*(H-2*p),up=cl[cl.length-1]>=cl[0],col=up?'var(--up)':'var(--dn)',line=cl.map((c,i)=>X(i).toFixed(1)+','+Y(c).toFixed(1)).join(' ');

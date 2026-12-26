@@ -58,8 +58,6 @@ renderAsset=function(S){
  const disc=el.querySelector('.disc');if(disc)disc.insertAdjacentHTML('beforebegin',techCard(x,I)+aboutCard(x.a.t));
 };
 
-// --- Próximos eventos (fechas fijas confirmadas + reglas mensuales orientativas) ---
-// Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
 // Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
 const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNewsEs=null,remNews=null,remEvents=null,remIdx=null,dataReady=false;
 (async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['su-cats.json',j=>{SUCATS=j.items;try{if(curView==='asset')renderApp()}catch(e){}}],['noticias-es.json',j=>{remNewsEs=j.items;try{if(curView==='asset'||curView==='dashboard'||curView==='daily')renderApp()}catch(e){}}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}dataReady=true;scheduleApp()})();
@@ -90,76 +88,4 @@ function dcaMergeRemote(list){
   if(loc)dcaStore.list=dcaStore.list.filter(x=>x!==loc);const c=JSON.parse(JSON.stringify(e));dcaStore.list.push(c);applyLegs(c,1);ch=true});
  if(ch){saveDca();afterDcaChange()}
 }
-const EVENTS=[
- {d:'2026-12-09',ti:'Decisión de tipos de la Fed (reunión del 8 y 9 de diciembre)',t:['CSPX.L','CNDX.L','IUSQ.DE','PPFB.DE','WSLV.L']}
-];
-function ruleEvents(from,to){
- const out=[],us=['CSPX.L','CNDX.L','IUSQ.DE'];
- for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){
-  const k=moodDk(d.getTime()/1000),dd=d.getDate(),wd=d.getDay();
-  if(dd===2)out.push({d:k,ti:'Tu compra mensual automática (DCA)',t:[],own:true});
-  if(wd===5&&!(remEvents||[]).some(e=>/Non-Farm/i.test(e.orig)&&moodDk(e.ts)===k)&&(d.getMonth()===0?dd>=3&&dd<=9:dd<=7))out.push({d:k,ti:'Informe de empleo de EE. UU. (14:30, hora de España)',t:us,est:true});
-  if(dd===10)out.push({d:k,ti:'TSMC publica sus ventas del mes',t:['TSM'],est:true});
- }
- return out;
-}
-function eventsHTML(){
- const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),now.getDate()),to=new Date(from.getTime()+45*86400e3),f=moodDk(from.getTime()/1000),tk=moodDk(to.getTime()/1000),held=new Set(D.assets.map(a=>a.t));
- const R=(remEvents||[]).map(e=>({d:moodDk(e.ts),h:new Date(e.ts*1000).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),ti:e.ti,t:e.t||[],orig:e.orig})).filter(e=>e.d>=f&&e.d<=tk);
- const fixed=EVENTS.filter(e=>e.d>=f&&e.d<=tk&&!(/Fed/.test(e.ti)&&R.some(r=>r.d===e.d&&/Federal Funds/i.test(r.orig))));
- const L=fixed.concat(ruleEvents(from,to),R).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.h||'')<(b.h||'')?-1:1);
- if(!L.length)return '<div class="card"><p class="muted">No hay eventos en los próximos 45 días.</p></div>';
- const fd=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})};
- return `<div class="card"><div class="evlist">${L.map(e=>`<div class="ev${e.own?' own':''}"><span class="evd">${fd(e.d)}${e.d===f?' · hoy':''}${e.h?'<br>'+e.h:''}</span><span><b>${esc(e.ti)}</b>${e.est?' <span class="muted">(fecha orientativa)</span>':''}${e.t.length?`<span class="chips">${e.t.filter(t=>held.has(t)).map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</span>`:''}</span></div>`).join('')}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Los eventos con hora vienen del calendario económico (impacto alto, hora de España) y se actualizan solos; ese calendario solo publica la semana en curso. Las fechas orientativas siguen una regla y pueden variar por festivos.</p></div>`;
-}
-
-// --- Noticias agrupadas: el mismo hecho contado por varios medios aparece una sola vez ---
-const NSTOP=new Set('the a an and or of to in on for with at by from as is are was be its it this that after over into amid says said will has have new stock stocks shares etf vs why how what more than about up down el la los las de del y en un una por para con que se'.split(' '));
-const nWords=s=>new Set(String(s).toLowerCase().replace(/[^a-z0-9áéíóúñü ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!NSTOP.has(w)));
-function storyGroups(items){
- const G=[];
- items.forEach(n=>{const w=nWords(n.title);let best=null,bs=0;
-  G.forEach(g=>{let i=0;w.forEach(v=>{if(g.w.has(v))i++});const j=i/(w.size+g.w.size-i||1);if((j>=.34||i>=4)&&j>bs){bs=j;best=g}});
-  if(best){best.items.push(n);w.forEach(v=>best.w.add(v))}else G.push({w,items:[n]})});
- return G.map(g=>{const it=g.items.slice().sort((a,b)=>b.ts-a.ts),pubs=[...new Set(it.map(n=>n.pub).filter(Boolean))];return {top:it[it.length-1],last:it[0],items:it,pubs,tks:[...new Set(it.flatMap(n=>n.tks||[n.t]))]}})
-  .sort((a,b)=>b.pubs.length-a.pubs.length||b.last.ts-a.last.ts);
-}
-function storiesHTML(){
- const all=(LANG==='en'?(remNews||[]):esNewsAll()).concat(newsState==='ok'?newsItems:[]);
- if(!all.length)return `<div class="card"><p class="muted">${newsState==='fail'?'No se pudieron cargar las noticias.':'Cargando noticias…'}</p></div>`;
- const G=storyGroups(all.filter(n=>!n.ts||Date.now()/1000-n.ts<14*86400));
- return `<p class="muted" style="margin:0 0 12px">${G.length} historias de tus activos (Google News y Yahoo Finance). Si varios medios cuentan lo mismo, aparece una sola vez; primero las más cubiertas.</p><div class="stories">${G.map(g=>`<div class="card story"><a href="${esc(g.top.link)}" target="_blank" rel="noopener noreferrer"><b>${esc(g.top.title)}</b></a><div class="meta muted">${esc(g.pubs[0]||'')}${g.pubs.length>1?' y '+(g.pubs.length-1)+' más':''} · ${ago(g.last.ts)}</div>${g.items.length>1?`<details><summary class="muted">Ver las ${g.items.length} versiones</summary>${g.items.map(n=>`<a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.pub)}: ${esc(n.title)}</a>`).join('')}</details>`:''}<div class="chips"><span class="muted">Afecta a:</span>${g.tks.map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('')}</div>`;
-}
-
-// --- ¿Le ganas al índice? Tu rentabilidad oficial de eToro frente al MSCI World y el S&P 500 (con dividendos, en dólares) ---
-let benchCur='USD';   // todo en dólares, como lo da eToro (eurMonths queda por si se quiere volver a euros)
-function benchHTML(){
- if(!remIdx||!remIdx.m)return '';
- const FX=remIdx.m['EURUSD=X']||{},inEur=benchCur==='EUR'&&FX,cv=(v,y,i)=>{if(v==null||!inEur)return v;const f=FX[y]&&FX[y][i];return f==null?null:((1+v/100)/(1+f/100)-1)*100};
- const E0=(typeof MR_EFF!=='undefined'&&MR_EFF)?MR_EFF.m:MR_ETORO.m,E={};Object.keys(E0).forEach(y=>E[y]=E0[y].map((v,i)=>cv(v,+y,i)));
- const syms=Object.keys(remIdx.m).filter(s=>s!=='EURUSD=X'),nm=remIdx.names||{},now=new Date(),cy=now.getFullYear(),cm=now.getMonth();
- const keys=[];Object.keys(E).sort().forEach(y=>E[y].forEach((v,i)=>{if(v!=null)keys.push([+y,i])}));
- const cmp=keys.slice(1);if(!cmp.length)return '';                       // el primer mes de la cuenta es parcial: no se compara
- const val=(src,y,i)=>src&&src[y]?cv(src[y][i],y,i):null,chain=f=>{let a=1,n=0;cmp.forEach(([y,i])=>{const v=f(y,i);if(v!=null){a*=1+v/100;n++}});return n?(a-1)*100:null};
- const me=chain((y,i)=>E[y][i]),ref=syms.map(s=>({s,n:nm[s]||s,tot:chain((y,i)=>val(remIdx.m[s],y,i))}));
- const w=syms[0],beat=cmp.filter(([y,i])=>{const r=val(remIdx.m[w],y,i);return r!=null&&E[y][i]>r}).length,tot=cmp.filter(([y,i])=>val(remIdx.m[w],y,i)!=null).length;
- const [fy,fi]=cmp[0],from=MR_MON[fi].toLowerCase()+' '+fy,cell=(v,b)=>v==null?'<td class="muted">—</td>':`<td class="${v>=0?'g':'r'}"${b?' style="font-weight:700"':''}>${sgn(v)}${pct(v)}</td>`;
- const years=[...new Set(cmp.map(k=>k[0]))];
- const rows=years.map(y=>{const yi=cmp.filter(k=>k[0]===y).map(k=>k[1]),yr=f=>{let a=1,n=0;yi.forEach(i=>{const v=f(i);if(v!=null){a*=1+v/100;n++}});return n?(a-1)*100:null};
-  const mine=`<tr><td rowspan="${syms.length+1}"><b>${y}</b></td><td><b>Tú</b></td>${MR_MON.map((_,i)=>{if(!yi.includes(i))return (y===keys[0][0]&&i===keys[0][1])?`<td class="${E[y][i]>=0?'g':'r'}" style="opacity:.6" title="Mes parcial: la cuenta empezó a operar a final de mes">${sgn(E[y][i])}${pct(E[y][i])}*</td>`:'<td></td>';const v=E[y][i],r=val(remIdx.m[w],y,i);return cell(v,r!=null&&v>r)}).join('')}${cell(MR_EFF&&MR_EFF.yr[y]!=null?MR_EFF.yr[y]:yr(i=>E[y][i]),false)}</tr>`;
-  return mine+syms.map(s=>`<tr><td class="muted">${esc(nm[s]||s)}</td>${MR_MON.map((_,i)=>yi.includes(i)?cell(val(remIdx.m[s],y,i)):'<td></td>').join('')}${cell(yr(i=>val(remIdx.m[s],y,i)))}</tr>`).join('')}).join('');
- const best=ref.filter(r=>r.tot!=null).sort((a,b)=>b.tot-a.tot)[0],ahead=me!=null&&ref.every(r=>r.tot==null||me>=r.tot);
- return `<div class="card" style="margin-top:18px"><div class="lbl">¿Le ganas al índice? <span style="text-transform:none;letter-spacing:0">· ${benchCur==='EUR'?'en euros':'en dólares'}</span></div>
- <p class="why" style="margin:8px 0">Desde ${from}: <b class="${me>=0?'g':'r'}">tú ${sgn(me)}${pct(me)}</b>${ref.map(r=>r.tot==null?'':` · ${esc(r.n)} <b class="${r.tot>=0?'g':'r'}">${sgn(r.tot)}${pct(r.tot)}</b>`).join('')}. ${ahead?'<b>Vas por delante de los índices.</b>':`<b>Vas por detrás del ${esc(best.n)}</b> por ${pct(best.tot-me)} (puntos).`} Has superado al ${esc(nm[w]||w)} en <b>${beat} de ${tot}</b> meses.</p>
- <div class="sc"><table class="mrt">${MR_COLS}<tr><th>Año</th><th></th>${MR_MON.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
- <p class="muted" style="font-size:12px;margin:8px 0 0">${benchCur==='EUR'?'En euros: tu rentabilidad oficial de eToro (que eToro da en dólares, sin contar aportaciones) y la de los índices, pasadas a euros con el cambio EUR/USD de cada fin de mes. Es lo que ve un inversor en euros: cuando el dólar sube frente al euro (como en 2026) suma a todo lo que cotiza en dólares, y cuando baja (como en 2025) resta.':'En dólares, como los da eToro: tu rentabilidad oficial (sin contar aportaciones) y la de los índices.'} Índices: ETF URTH (MSCI World) y SPY (S&P 500) con dividendos reinvertidos. En negrita, los meses en que superaste al MSCI World. El primer mes de la cuenta no se compara porque fue parcial; el mes en curso cambia hasta que acabe.</p><p class="muted" style="font-size:12px;margin:4px 0 0">* Mes parcial (la cuenta empezó a operar a final de mes): cuenta en el total anual de eToro, pero no en la comparación con los índices.</p></div>`;
-}
-// Un único selector de moneda para la tabla de eToro y la comparación: siempre cuadran entre sí.
 function eurMonths(m){const FX=remIdx&&remIdx.m&&remIdx.m['EURUSD=X'];if(!FX)return null;const o={};Object.keys(m).forEach(y=>o[y]=m[y].map((v,i)=>{if(v==null)return null;const f=FX[y]&&FX[y][i];return f==null?null:+(((1+v/100)/(1+f/100)-1)*100).toFixed(2)}));return o}
-const _renderMonthRet=renderMonthRet;renderMonthRet=function(S,body){
- const em=benchCur==='EUR'?eurMonths(MR_ETORO.m):null,save={m:MR_ETORO.m,yr:MR_ETORO.yr};
- if(em){MR_ETORO.m=em;MR_ETORO.yr={};Object.keys(em).forEach(y=>{const v=em[y].filter(x=>x!=null);if(v.length)MR_ETORO.yr[y]=+((v.reduce((a,x)=>a*(1+x/100),1)-1)*100).toFixed(2)})}
- try{_renderMonthRet(S,body)}finally{MR_ETORO.m=save.m;MR_ETORO.yr=save.yr}
- const FXok=!!(remIdx&&remIdx.m&&remIdx.m['EURUSD=X']);
- if(false&&FXok&&!body.querySelector('.curbar'))body.insertAdjacentHTML('afterbegin',`<div class="curbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px"><span class="muted">${benchCur==='EUR'?'Cifras en euros: las de eToro (que las da en dólares) convertidas con el cambio EUR/USD de cada fin de mes.':'Cifras en dólares, tal como las da eToro.'}</span><div class="seg" role="group" aria-label="Moneda"><button type="button" data-act="benchCur" data-c="EUR" class="${benchCur==='EUR'?'on':''}">En euros</button><button type="button" data-act="benchCur" data-c="USD" class="${benchCur==='USD'?'on':''}">En dólares</button></div></div>`);
-const h=benchHTML();if(h&&!body.querySelector('.benchmark'))body.insertAdjacentHTML('beforeend',h.replace('class="card"','class="card benchmark"'))};

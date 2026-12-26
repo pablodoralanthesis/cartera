@@ -73,6 +73,7 @@ out.push({date,t:a.t,ex,g,tax:g*(RET[a.t]??RET[a.t.split('.')[1]]??0),paid:date<
 }}
 return out
 }
+window.divRows=autoRows
 function calendar(){
 let all=y=>[...book.map((r,i)=>({...r,i})).filter(r=>+r.date.slice(0,4)===y),...autoRows(y)],rows=all(year),old=all(year-1)
 let net=(R,m,paid)=>R.filter(r=>(!m||+r.date.slice(5,7)===m)&&(paid==null||r.paid===paid)).reduce((s,r)=>s+r.g-r.tax,0)

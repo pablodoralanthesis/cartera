@@ -30,11 +30,15 @@ function evoHover(e){
 }
 document.addEventListener('pointermove',evoHover);document.addEventListener('pointerdown',evoHover);
 window.addEventListener('resize',()=>{if(curView==='dashboard')renderEvo()});
+// Última sesión en euros. Solo cuenta precios de Yahoo (mtime): el de eToro no trae la variación de la sesión.
+function dayStats(){
+ const own=allStats().L.filter(x=>x.v>0),L=own.filter(x=>x.day!=null&&x.q.mtime>0),base=L.reduce((s,x)=>s+x.v/(1+x.day/100),0),last=L.length?moodDk(Math.max(...L.map(x=>x.q.mtime))):'';
+ return {own,L,base,ch:L.reduce((s,x)=>s+x.v,0)-base,last,today:last===moodDk(Date.now()/1000)};
+}
 function kpiExtra(){
- // Solo cuenta precios de Yahoo (mtime): el de eToro no trae la variación de la sesión.
- const own=allStats().L.filter(x=>x.v>0),L=own.filter(x=>x.day!=null&&x.q.mtime>0),base=L.reduce((s,x)=>s+x.v/(1+x.day/100),0),ch=L.reduce((s,x)=>s+x.v,0)-base,last=L.length?moodDk(Math.max(...L.map(x=>x.q.mtime))):'';
+ const {own,L,base,ch,last,today}=dayStats();
  const y=Object.keys(MR_ETORO.yr).sort().pop(),yr=dataReady?MR_ETORO.yr[y]:null,c=v=>v>=0?'g':'r';
- return `<div class="metric"><span class="muted"><span>${last&&last===moodDk(Date.now()/1000)?'Variación de hoy':'Última sesión'}</span>${helpIcon('Lo que ha cambiado el valor de tus posiciones desde el cierre anterior de cada activo, según Yahoo Finance. No incluye el movimiento del euro frente al dólar.')}</span>${L.length?`<b class="${c(ch)}">${sgn(ch)}${peur(ch)}</b><small class="muted"><span class="${c(ch)}">${sgn(ch)}${pct(ch/base*100)}</span> · ${L.length<own.length?`<span>${L.length} de ${own.length} activos</span>`:`<span>al ${last.split('-').reverse().join('/')}</span>`}</small>`:'<b>—</b><small class="muted">Sin datos de Yahoo Finance</small>'}</div>
+ return `<div class="metric"><span class="muted"><span>${today?'Variación de hoy':'Última sesión'}</span>${helpIcon('Lo que ha cambiado el valor de tus posiciones desde el cierre anterior de cada activo, según Yahoo Finance. No incluye el movimiento del euro frente al dólar.')}</span>${L.length?`<b class="${c(ch)}">${sgn(ch)}${peur(ch)}</b><small class="muted"><span class="${c(ch)}">${sgn(ch)}${pct(ch/base*100)}</span> · ${L.length<own.length?`<span>${L.length} de ${own.length} activos</span>`:`<span>al ${last.split('-').reverse().join('/')}</span>`}</small>`:'<b>—</b><small class="muted">Sin datos de Yahoo Finance</small>'}</div>
  <div class="metric"><span class="muted"><span>Rentabilidad ${y}</span>${helpIcon('Rentabilidad oficial de tu cuenta en eToro en lo que va de año, sin contar aportaciones.')}</span>${yr==null?'<b>—</b>':`<b class="${c(yr)}">${sgn(yr)}${pct(yr)}</b><small class="muted">eToro, al ${MR_ETORO.asOf.split('-').reverse().join('/')}</small>`}</div>`;
 }
 // Línea de estado: de cuándo son los precios que se ven.

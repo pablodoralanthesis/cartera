@@ -49,7 +49,6 @@ document.addEventListener('click',e=>{
   else if(act==='addOk')confirmAdd();
   else if(act==='addCancel'){hideAddForm();document.getElementById('searchInput').focus()}
   else if(act==='mrRetry'){for(const k in mrCache)if(!mrCache[k])delete mrCache[k];mrState='idle';renderApp()}
-  else if(act==='benchCur'){benchCur=b.dataset.c==='USD'?'USD':'EUR';renderApp()}
   else if(act==='theme'){toggleTheme();paintTools()}
   else if(act==='ccy'){toggleCcy();paintTools();renderApp()}
   else if(act==='lang'){try{localStorage.setItem('carteraLang',LANG==='en'?'es':'en')}catch(e){}location.reload()}
