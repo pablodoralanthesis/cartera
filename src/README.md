@@ -14,7 +14,7 @@ statement.json (extracto eToro)           ─┘
 ```
 
 `build.js` toma del HTML original el `<style>`, el `<script>` y las secciones
-(`s-hoy`, `s-compuesto`, `s-proyeccion`, `s-flujos`, `s-extracto`),
+(`s-hoy`),
 las parchea y las inyecta en `shell.html` junto con los módulos de abajo.
 
 ### Reconstruir
