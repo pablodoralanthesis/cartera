@@ -199,9 +199,7 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 .hseg{flex-wrap:wrap}.hseg button{padding:4px 9px;font-size:12px}
 .hsum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;margin-top:6px}.hsum b{font-size:16px}
 .hpt:hover{fill:#ffffff22}
-/* ===== Legibilidad: etiquetas y pestaña Proyección con la misma fuente que el resto ===== */
 .lbl{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:11.5px;font-weight:600;letter-spacing:.07em}
-#v-proyeccion .metric b,#v-proyeccion td,#v-proyeccion .tier-card,#v-proyeccion .chart-tip{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 
 /* Ideas de moneyheap: ficha, eventos, noticias agrupadas */
 .shortans{border-left:3px solid var(--ac)}
@@ -344,22 +342,6 @@ td,th,.metric b,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-numeric:tabul
 .topsearch.addbtn .ico{color:var(--bl)}
 .padd{display:grid;place-items:center;width:26px;height:26px;margin-left:8px;border-radius:8px;border:1px solid var(--bd);color:var(--bl);font:700 16px/1 Inter,sans-serif;flex:none;cursor:pointer;transition:background .15s,border-color .15s}
 .padd:hover{background:color-mix(in srgb,var(--bl) 14%,transparent);border-color:var(--bl)}
-/* Tema azul también en Proyección y Extracto eToro */
-#v-proyeccion .card,#v-extracto .card{position:relative;overflow:hidden;border-radius:20px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -18px rgba(0,0,0,.55);transition:border-color .2s}
-#v-proyeccion .card::before,#v-extracto .card::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--bl),transparent 70%);opacity:.55}
-#v-proyeccion .card:hover,#v-extracto .card:hover{border-color:color-mix(in srgb,var(--bl) 45%,var(--bd))}
-#v-proyeccion .card>h2,#v-extracto .card>h2,#v-proyeccion .card-head h2,#v-extracto .card-head h2,#v-proyeccion .card>h3,#v-extracto .card>h3{font-size:17px;font-weight:700;letter-spacing:0;color:var(--tx)}
-#v-proyeccion label,#v-extracto label{color:var(--mu);font-size:12.5px}
-#v-proyeccion input,#v-proyeccion select{border-radius:12px;transition:border-color .2s,box-shadow .2s}
-#v-proyeccion input:focus,#v-proyeccion select:focus{outline:0;border-color:var(--bl);box-shadow:0 0 0 3px color-mix(in srgb,var(--bl) 22%,transparent)}
-#calculateProjection{background:linear-gradient(135deg,var(--bl),color-mix(in srgb,var(--bl) 60%,#4f46e5))!important;color:#06122b!important;border-radius:12px!important;box-shadow:0 8px 22px -10px var(--bl)}
-:root[data-theme="light"] #calculateProjection{color:#fff!important}
-#calculateProjection:hover{filter:brightness(1.08)}
-#v-proyeccion .metric>b,#v-extracto .metric>b{color:var(--bl)}
-#v-proyeccion .metric,#v-extracto .metric{border-radius:16px}
-#v-proyeccion th,#v-extracto th{color:var(--mu);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
-#v-proyeccion tbody tr:hover,#v-extracto tbody tr:hover,#v-proyeccion table tr:hover td,#v-extracto table tr:hover td{background:color-mix(in srgb,var(--bl) 7%,transparent)}
-#v-proyeccion .warn,#v-proyeccion [class*="note"],#v-proyeccion .notice{border-left-color:var(--bl)}
 .su-catn>div{gap:10px}.su-catn>div span{flex:1}.su-catn>div b{color:var(--tx);font-size:15px}
 .su-catcard .su-cat{grid-template-columns:1fr 1fr}
 
@@ -479,3 +461,16 @@ html,body{overflow-x:clip}
 @media(max-width:760px){.su-fin td:first-child,.su-fin th:first-child,.su-est td:first-child,.su-est th:first-child{position:sticky;left:0;z-index:1;background:var(--card);min-width:128px;max-width:142px;white-space:normal}.su-cl{min-width:170px}}
 .su-novs{align-items:start!important}.su-novs .su-news{max-height:820px;overflow:auto}
 .su-m .wr{color:inherit;white-space:normal}.su-mg.two{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:560px){.su-mg.two{grid-template-columns:minmax(0,1fr)}}
+/* ===== Proyección y Extracto ===== */
+#v-proyeccion .card,#v-extracto .card{margin:0 0 18px}#v-proyeccion .card h2,#v-extracto .card h2{font-size:17px;margin:0 0 14px}
+.k3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.warn2{font-size:13px;margin:10px 0 0}
+#compoundKpis{gap:12px;margin-bottom:16px}#compoundKpis .metric{padding:14px 16px}#compoundKpis .metric b{font-size:20px}
+.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;font-size:14px}.fold>summary::-webkit-details-marker{display:none}.fold>summary{position:relative;padding-right:26px}.fold>summary::after{content:"▾";color:var(--mu);position:absolute;right:2px;top:0}.fold[open]>summary::after{content:"▴"}.fold>summary b{font-weight:600}.fold p{font-size:13px;margin:12px 0 0}.fold .sc{margin-top:14px}.card.fold>summary>b{font-size:16px}
+#projForm{border-top:1px solid var(--bd);margin-top:16px;padding-top:16px}#projForm .form{margin-top:16px}#projSum{display:flex;gap:4px 18px;flex-wrap:wrap;color:var(--mu);font-size:13px}#projSum b{color:var(--tx)}
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.tier-card{border:1px solid var(--bd);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:10px 8px;font-size:14px}.tier-card b{font-weight:600}.tier-card .tb,.tier-card small{grid-column:1/-1}.tb{height:6px;border-radius:3px;background:var(--bd);overflow:hidden}.tb i{display:block;height:100%;background:var(--ac)}.tier-card.ok .tb i{background:var(--up)}.tier-card small{color:var(--mu);font-size:12.5px}
+#projectionTable .tot td{font-weight:600}#projectionTable td,#projectionTable th{white-space:nowrap}
+#summary{width:100%}#summary th{text-align:left;padding:18px 0 8px;color:var(--mu);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}#summary tr:first-child th{padding-top:0}#summary td{padding:11px 0;text-align:right;font-weight:600;white-space:nowrap}#summary td:first-child{text-align:left;font-weight:400;white-space:normal;padding-right:16px}#summary td b{font-weight:600;display:block}#summary td small{color:var(--mu);font-size:12.5px}
+@media(max-width:1000px){.tiers{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.k3{grid-template-columns:1fr 1fr!important}#v-proyeccion .card,#v-extracto .card{padding:16px}#projForm .form{grid-template-columns:1fr 1fr}#compoundKpis>:last-child{grid-column:1/-1}}
+@media(max-width:480px){.tiers{grid-template-columns:1fr}.tier-card{padding:12px 14px}}
+#projectionTable .tot td:first-child{white-space:normal;min-width:110px}

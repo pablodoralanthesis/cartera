@@ -165,7 +165,7 @@ function route(){
  curView=v;document.getElementById('ccyBtn').hidden=v!=='dashboard'&&v!=='proyeccion';
  document.querySelectorAll('.view').forEach(s=>{s.hidden=s.id!=='v-'+v});
  document.querySelectorAll('.rail [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===(v==='asset'?'portfolio':v)));
- closeSearch();renderApp();window.scrollTo(0,0);
+ closeSearch();renderApp();if(v==='proyeccion')simulate();else if(v==='extracto')renderMonthly();window.scrollTo(0,0);
 }
 /* --- Paleta de búsqueda: páginas, acciones, tus activos y mercado --- */
 let palItems=[],palSel=0,palMode='all',mvSort=null,palType='all',palExc='';

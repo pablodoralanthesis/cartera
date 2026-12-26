@@ -46,14 +46,33 @@
 
 <section class="view" id="v-proyeccion" hidden>
  <div class="page-head"><div><h1>Proyección</h1><p>Escenario a largo plazo con tus aportaciones.</p></div></div>
- <!--SEG:s-proyeccion-->
- <!--SEG:s-compuesto-->
+ <div class="grid dkpi k3" id="projectionKpis"></div>
+ <div class="card" id="s-proyeccion"><h2>Cómo crecería tu cartera</h2><div id="projection"></div>
+  <p class="muted warn2">Es una simulación, no una predicción. La rentabilidad anual ya incluye los dividendos.</p>
+  <details class="fold" id="projForm"><summary><b>Cambiar los supuestos</b><span id="projSum"></span></summary><div class="form">
+   <div><label id="lblStart" for="start">Patrimonio actual ($)</label><input id="start" type="number" step="100"></div>
+   <div><label id="lblInv" for="investedStart">Dinero aportado hasta hoy ($)</label><input id="investedStart" type="number" step="100"></div>
+   <div><label id="lblPm" for="pm">Aportación mensual futura ($)</label><input id="pm" type="number" step="5" oninput="pmEdited=true"></div>
+   <div><label for="stepup">Subida anual de la aportación (%)</label><input id="stepup" type="number" value="0" step="0.5"></div>
+   <div><label for="ret">Rentabilidad total anual (%)</label><input id="ret" type="number" value="7" step=".5"></div>
+   <div><label for="infl">Inflación anual (%)</label><input id="infl" type="number" value="2.5" step=".1"></div>
+   <div><label for="years">Años de proyección</label><input id="years" type="number" value="36" min="1" max="100" step="1"></div>
+   <div><label for="div">Dividendo anual estimado (%) · automático</label><input id="div" type="number" value="1.5" step=".1"></div>
+   <div><label for="drip">Tratamiento de dividendos</label><select id="drip"><option value="yes">Reinvertirlos (DRIP)</option><option value="no">Cobrarlos y acumular efectivo</option></select></div>
+   <div><label id="lblTax" for="taxtop">Tipo del último tramo del ahorro, más de 300.000 $ (%)</label><input id="taxtop" type="number" value="30" step="1" min="0" max="60"></div>
+  </div><p class="muted" id="planNote"></p></details></div>
+ <div class="card"><h2>Club eToro</h2><div id="clubTierCards" class="tiers" aria-live="polite"></div></div>
+ <div class="card" id="s-compuesto"><h2>Lo que aportas y lo que gana la cartera</h2><div class="grid k3" id="compoundKpis"></div><div class="su-leg"><span><i style="background:#d97706"></i><span>Dinero aportado</span></span><span><i style="background:var(--ac)"></i><span>Rendimiento acumulado</span></span></div><div id="compound"></div></div>
+ <details class="card fold"><summary><b>Ver año a año</b></summary><div class="sc"><table id="projectionTable"></table></div><p class="muted">Dividendos del año: estimación sin descontar impuestos de lo que reparten TSM, SAP y LVMH; el resto de tus fondos los reinvierte dentro.</p><p class="muted" id="taxNote"></p></details>
 </section>
 
 <section class="view" id="v-extracto" hidden>
- <div class="page-head"><div><h1>Extracto eToro</h1><p>Movimientos, flujos mensuales y resultado.</p></div></div>
- <!--SEG:s-flujos-->
- <!--SEG:s-extracto-->
+ <div class="page-head"><div><h1>Extracto eToro</h1><p>Movimientos y resultado hasta el <span id="stDate"></span>, en dólares.</p></div></div>
+ <div class="grid dkpi" id="kpis"></div>
+ <div class="card" id="s-flujos"><h2>Movimientos por mes</h2><div class="su-leg" id="depositsLeg"></div><div id="deposits"></div></div>
+ <div class="card" id="s-extracto"><h2>Resumen de la cuenta</h2><table id="summary"></table></div>
+ <details class="card fold"><summary><b>Cómo leer estos datos</b></summary><p class="muted" id="stBase"></p><p class="muted">No sumes depósitos, traspasos y compras como si todo fuera dinero nuevo: un traspaso interno puede pagar una compra. En noviembre de 2025, por ejemplo, no hubo depósitos, pero sí un traspaso y compras.</p>
+ <p class="muted"><b>Tipo de cambio:</b> 1 EUR = <span id="fxDisplay">Consultando…</span> · <span id="fxStatus">Obteniendo el último tipo de cambio disponible.</span> Se usa para convertir entre dólares y euros; no es el tipo histórico de eToro.</p></details>
 </section>
 
 </main>

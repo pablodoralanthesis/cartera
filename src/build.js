@@ -9,7 +9,7 @@ let js=h.slice(h.indexOf('<script>')+8,h.lastIndexOf('</script>'));
 const bStart=h.indexOf('<div class="card" id="s-hoy">'),bEnd=h.indexOf('</main>');
 must(bStart>0&&bEnd>bStart,'cuerpo no encontrado');
 const body=h.slice(bStart,bEnd);
-const ids=['s-hoy','s-compuesto','s-proyeccion','s-flujos','s-extracto'];
+const ids=['s-hoy'];
 const pos=ids.map(i=>body.indexOf('<div class="card" id="'+i+'"'));
 pos.forEach((p,i)=>must(p>=0&&(i===0||p>pos[i-1]),'sección '+ids[i]+' no encontrada o fuera de orden'));
 const seg={};ids.forEach((id,i)=>{seg[id]=body.slice(pos[i],i+1<ids.length?pos[i+1]:body.length)});
@@ -28,7 +28,6 @@ js=rep1(js,'INVESTED=14814.37,cash=','INVESTED=14814.37+customCost(),cash=','inv
 js=rep1(js,'const fmt=(n,d=2)=>','loadCustom();const fmt=(n,d=2)=>','cargar añadidos');
 const rl='renderLive(total,valid.length,valid.filter(a=>priceCache[a.t].fresh).length);}';
 js=rep1(js,rl,rl.slice(0,-1)+'scheduleApp();}','hook precios');
-js=rep1(js,'const end=rows[rows.length-1],realEnd=','const end=rows[rows.length-1];lastProj={end,finalYear};scheduleApp();const realEnd=','hook proyección');
 must(js.split('YF[a.t]').length>=5,'usos de YF[a.t]');
 js=js.split('YF[a.t]').join('(YF[a.t]||a.t)');
 const rd=f=>fs.readFileSync(path.join(dir,f),'utf8').replace(/\r\n/g,'\n');
@@ -45,28 +44,8 @@ js=rep1(js,"if(key==='y1')cur.closesY=hist.closes.slice(-260)}","if(key==='y1'){
 // Extracto: datos y cifras oficiales inyectados desde statement.json (generado por parse_statement.py).
 const st=JSON.parse(rd('statement.json'));
 js=rep1(js,'loadCustom();const fmt=','Object.assign(D,{assets:STATEMENT.assets,monthly:STATEMENT.monthly,monthlyFlows:STATEMENT.monthlyFlows});loadCustom();const fmt=','datos del extracto');
-const n2=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,useGrouping:'always'}),S=st.summary,fig=(k,i)=>S[k][i].toFixed(2);
-const repAll=(a,b,what)=>{const n=js.split(a).length-1;must(n>=1,'no encontrado: '+what);js=js.split(a).join(b)};
-repAll('usdToEur(12396.65)','usdToEur('+fig('Deposits','usd')+')','depósitos');
-repAll('eur(14835.53)','usd('+fig('Ending Realized Equity','usd')+')','equity realizado');
-repAll('eur(17809.01)','usd('+fig('Ending Unrealized Equity','usd')+')','equity no realizado');
-repAll('eur(26.04)','usd('+fig('Profit or Loss (Closed positions only)','usd')+')','P/L cerradas');
-repAll('eur(25.96)','usd('+fig('Dividends','usd')+')','dividendos');
-repAll('eur(344.70)','usd('+fig('Adjustments','usd')+')','ajustes');
-repAll('eur(-39.30)','usd('+fig('Opening and Closing Spread','usd')+')','spreads');
-repAll('usdToEur(-82.58)','usdToEur('+fig('Deposit/Withdrawal FX Conversion Fee','usd')+')','comisiones conversión');
-repAll('usdToEur(4328.72)','usdToEur('+fig('Transfer to Trading (from eToro Money)','usd')+')','transferencias');
-repAll('usdToEur(-458.25)','usdToEur('+fig('Transfer to eToro Money (from Trading)','usd')+')','transferencias salida');
-repAll('usdToEur(-59.50)','usdToEur('+fig('Withdrawals','usd')+')','retiradas');
-seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="17392.35"','value="'+st.equityUsd.toFixed(2)+'"','patrimonio inicial');
-seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="14814.37"','value="'+st.realizedUsd.toFixed(2)+'"','capital inicial');
-{const m=seg['s-extracto'].match(/<b>Base de partida:<\/b>[^<]*14\/10\/2026\./);must(m,'nota base de partida');
- seg['s-extracto']=seg['s-extracto'].replace(m[0],'<b>Base de partida:</b> extracto eToro del '+st.dateEs+': patrimonio oficial '+n2(st.equityUsd)+' $ (equity no realizado), capital invertido '+n2(st.realizedUsd)+' $ (equity realizado) y efectivo '+n2(st.cashUsd)+' $. '+st.positions_open+' posiciones abiertas reconstruidas desde Account Activity.')}
-// Línea de puntos en el año en que el rendimiento acumulado supera lo aportado.
-js=rep1(js,"const items=[['Rendimiento sobre la cartera final'",rd('cross.js').trim()+"\nconst items=[['Rendimiento sobre la cartera final'",'línea de cruce');
-seg['s-compuesto']=rep1(seg['s-compuesto'],'</div><svg id="compound"','<span><i class="dotl"></i>Año en que el rendimiento acumulado supera lo aportado</span></div><svg id="compound"','leyenda cruce');
 ids.forEach(id=>put('<!--SEG:'+id+'-->',seg[id]));   // los segmentos se pegan al final, con todas sus ediciones
-const fullJs=('const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('dca.js')+'\n'+rd('hist.js')+'\n'+rd('monthret.js')+'\n'+rd('preview.js')+'\n'+rd('insight.js')+'\n'+rd('extra.js')+'\n'+rd('evo.js')+'\n'+rd('diaria.js')+'\n'+rd('cartera.js')+'\n'+rd('su-core.js')+'\n'+rd('su.js')+'\n'+rd('su-tabs.js')+'\n'+rd('su-gen.js')+'\n'+rd('su-div.js')+'\n'+rd('adddlg.js')+'\n'+js+'\n'+rd('post.js')+'\n'+rd('i18n.js').replace('/*DICT*/{}/*END*/',()=>rd('i18n-en.json'))).split("NumberFormat('es-ES'").join('NumberFormat(LOC').split("toLocaleString('es-ES',{minimumFractionDigits").join('toLocaleString(LOC,{minimumFractionDigits');
+const fullJs=('const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('dca.js')+'\n'+rd('hist.js')+'\n'+rd('monthret.js')+'\n'+rd('preview.js')+'\n'+rd('insight.js')+'\n'+rd('extra.js')+'\n'+rd('evo.js')+'\n'+rd('proy.js')+'\n'+rd('diaria.js')+'\n'+rd('cartera.js')+'\n'+rd('su-core.js')+'\n'+rd('su.js')+'\n'+rd('su-tabs.js')+'\n'+rd('su-gen.js')+'\n'+rd('su-div.js')+'\n'+rd('adddlg.js')+'\n'+js+'\n'+rd('post.js')+'\n'+rd('i18n.js').replace('/*DICT*/{}/*END*/',()=>rd('i18n-en.json'))).split("NumberFormat('es-ES'").join('NumberFormat(LOC').split("toLocaleString('es-ES',{minimumFractionDigits").join('toLocaleString(LOC,{minimumFractionDigits');
 must(!/<\/script/i.test(fullJs),'el JS contiene </script');
 new Function(fullJs);
 put('/*JS*/',fullJs);

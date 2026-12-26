@@ -23,13 +23,13 @@ function axHover(e){
  const box=e.target.closest&&e.target.closest('.axbox');
  document.querySelectorAll('.axbox').forEach(k=>{if(k!==box){k.querySelector('.axx').setAttribute('visibility','hidden');k.querySelector('.su-tip').hidden=true}});
  if(!box||!box._ax)return;
- const c=box._ax,o=c.o,x=box.querySelector('.axx'),tip=box.querySelector('.su-tip'),R=box.querySelector('svg').getBoundingClientRect(),i=Math.max(0,Math.min(c.n,Math.round(((e.clientX-R.left)/R.width*c.W-c.l)/(c.W-c.l-c.r)*c.n))),px=c.X(i);
+ const c=box._ax,o=c.o,x=box.querySelector('.axx'),tip=box.querySelector('.su-tip'),R=box.querySelector('svg').getBoundingClientRect(),u=(e.clientX-R.left)/R.width*c.W,i=c.ix?c.ix(u):Math.max(0,Math.min(c.n,Math.round((u-c.l)/(c.W-c.l-c.r)*c.n))),px=c.X(i);
  const ln=x.querySelector('line');ln.setAttribute('x1',px);ln.setAttribute('x2',px);x.querySelectorAll('circle').forEach((q,k)=>{q.setAttribute('cx',px);q.setAttribute('cy',c.Y(o.S[k].v[i]))});x.setAttribute('visibility','visible');
- tip.innerHTML=`<b>${o.lab(i)}</b>`+o.S.map(s=>`<div><span style="color:${s.c}">●</span> <span>${esc(s.n)}</span> <b>${o.ft(s.v[i])}</b></div>`).join('');tip.hidden=false;
+ tip.innerHTML=o.tip?o.tip(i):`<b>${o.lab(i)}</b>`+o.S.map(s=>`<div><span style="color:${s.c}">●</span> <span>${esc(s.n)}</span> <b>${o.ft(s.v[i])}</b></div>`).join('');tip.hidden=false;
  tip.style.top='8px';tip.style.left=Math.max(0,px+12+tip.offsetWidth>c.W?px-12-tip.offsetWidth:px+12)+'px';
 }
 document.addEventListener('pointermove',axHover);document.addEventListener('pointerdown',axHover);
-let axW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===axW)return;axW=innerWidth;if(curView==='dashboard')renderEvo();else if(curView==='proyeccion')simulate();else if(curView==='asset')scheduleApp()});
+let axW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===axW)return;axW=innerWidth;if(curView==='dashboard')renderEvo();else if(curView==='proyeccion')simulate();else if(curView==='extracto')renderMonthly();else if(curView==='asset')scheduleApp()});
 function renderEvo(){
  const box=document.getElementById('evo');if(!box||!box.clientWidth)return;
  if(!dataReady){box.innerHTML='<p class="muted">Cargando rentabilidad…</p>';return}

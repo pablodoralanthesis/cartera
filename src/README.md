@@ -41,7 +41,7 @@ node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
 | `dca.js` | Compra mensual automática (DCA) el **día 2**: unidades por activo con el cierre y el EUR/USD de ese día. Se guarda en `localStorage` (`carteraDCA2`), con Deshacer. Los meses hasta `STATEMENT.ym` los fija el extracto. |
 | `hist.js` | Historial de precios 7d…máx con cursor. «Máx.» empalma un índice de referencia desde 1996 (`HPROXY`, línea discontinua). |
 | `monthret.js` | Datos de la rentabilidad mensual. Las cifras oficiales de eToro están en el objeto `MR_ETORO`; los meses posteriores son estimación propia. |
-| `cross.js` | Marca el año en que el rendimiento compuesto supera lo aportado. |
+| `proy.js` | Proyección (`simulate`, Club eToro, aportado frente a ganado, tabla por años) y Extracto eToro (cifras de `statement.json`). `barChart`: gráfico de barras común a las dos. |
 | `insight.js`, `mood.js`, `preview.js`, `adddlg.js` | Resumen de 1/3/6/12 meses, estado de la cartera, vista previa de activos, diálogo «Añadir activo», tablas y paleta. |
 | `extra.js` | Ideas de moneyheap: «La respuesta corta», indicadores técnicos y ficha «Sobre» (`ABOUT`) en la página del activo. |
 | `diaria.js` | Edición diaria: Resumen, Movimientos, Rentabilidad (tú, índices y diferencia) y Eventos (`EVENTS` con fechas confirmadas, reglas orientativas, calendario económico y dividendos previstos de `lab.html`). |
