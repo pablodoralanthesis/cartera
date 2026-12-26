@@ -41,7 +41,7 @@ function shortAnswer(x,I,news,S){
  let s=`${t} ${x.day>=0?'sube':'baja'} un ${pct(Math.abs(x.day))} en la última sesión, `+(z>=2?'<b>un movimiento fuerte</b> para lo que suele moverse':z>=1?'algo más de lo habitual':'dentro de su movimiento normal')+(sd?` (suele variar ±${fmt(sd,2)} % al día).`:'.');
  if(avg!=null)s+=Math.sign(avg)===Math.sign(x.day)&&Math.abs(avg)>=Math.abs(x.day)*.5?` Se mueve en línea con el resto de tu cartera (media ${sgn(avg)}${pct(avg)}), así que parece un movimiento general del mercado.`:` El resto de tu cartera hace ${sgn(avg)}${pct(avg)} de media, así que el movimiento es más propio de ${t}.`;
  const n=news.filter(n=>n.ts&&Date.now()/1000-n.ts<3*86400).sort((a,b)=>b.ts-a.ts)[0];
- return `<div class="card shortans"><div class="lbl">La respuesta corta</div><p class="why" style="margin:8px 0 0">${s}</p>${n?`<p class="muted" style="margin:10px 0 0">Titular reciente que puede estar relacionado: <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a> <span>(${esc(n.pub)}, ${ago(n.ts)})</span></p>`:''}</div>`;
+ return `<div class="card shortans"><div class="lbl">La respuesta corta</div><p class="why" style="margin:8px 0 0">${s}</p>${n?`<p class="muted" style="margin:10px 0 0">Titular reciente que puede estar relacionado: <a href="${suOk(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a> <span>(${esc(n.pub)}, ${ago(n.ts)})</span></p>`:''}</div>`;
 }
 function aboutCard(t){
  const A=ABOUT[t];if(!A)return '';
@@ -60,26 +60,31 @@ renderAsset=function(S){
 
 // Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
 const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNewsEs=null,remNews=null,remEvents=null,remIdx=null,dataReady=false;
-(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['su-cats.json',j=>{SUCATS=j.items;try{if(curView==='asset')renderApp()}catch(e){}}],['noticias-es.json',j=>{remNewsEs=j.items;try{if(curView==='asset'||curView==='dashboard'||curView==='daily')renderApp()}catch(e){}}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}dataReady=true;scheduleApp()})();
+(async()=>{const F=[...(LANG==='en'?[['noticias.json',j=>remNews=j.items]]:[]),['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['su-cats.json',j=>{SUCATS=j.items;try{if(curView==='asset')renderApp()}catch(e){}}],['noticias-es.json',j=>{remNewsEs=j.items;try{if(curView==='asset'||curView==='dashboard'||curView==='daily')renderApp()}catch(e){}}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]];
+ // Se descargan a la vez y se aplican en este orden.
+ const J=F.map(([f])=>fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit',signal:AbortSignal.timeout(15000)}).then(r=>r.ok?r.json():null).catch(()=>null));
+ for(let i=0;i<F.length;i++)try{const j=await J[i];if(j)F[i][1](j)}catch(e){}
+ dataReady=true;document.dispatchEvent(new Event('posiciones'));scheduleApp()})();
 // Posiciones reales de eToro (API, leídas en GitHub cada 3 h): sustituyen unidades y coste del extracto + compras simuladas.
 let realPos=null;
 const _applyLegs=applyLegs;applyLegs=function(e,sign){if(realPos)return;_applyLegs(e,sign)};
 function useRealPositions(j){
  if(!j||!Array.isArray(j.assets)||!j.assets.length||Date.now()-Date.parse(j.updated)>3*86400e3)return;
  const by={};j.assets.forEach(x=>by[x.symbol]=x);
- realPos={updated:j.updated,by,missing:j.assets.filter(x=>!D.assets.some(a=>a.t===x.symbol)).map(x=>x.symbol)};
+ realPos={updated:j.updated,by,cashUsd:j.cashUsd,missing:j.assets.filter(x=>!D.assets.some(a=>a.t===x.symbol))};
  D.assets.forEach(a=>{if(a.custom)return;const x=by[a.t];a.u=x?x.units:0;a.cost=x?x.investedUsd:0;a.first=x&&x.first?x.first.slice(0,10):'';a.exu=x&&x.exu;const q=priceCache[a.t];if(q&&q.unitEur>0)q.eurValue=q.unitEur*a.u});
  eToroPrices();afterDcaChange();
 }
 // Si no hay un precio de Yahoo más reciente que la lectura de eToro, vale el precio por unidad de eToro (en dólares).
+const pxOk=(t,unitEur)=>{const x=realPos&&realPos.by[t],e=x&&x.units>0?usdToEur(x.valueUsd/x.units):0;return !(e>0)||Math.abs(unitEur/e-1)<=.25};   // un precio que se aleja más de un 25 % del de eToro no se cree
 function eToroPrices(){
  if(!realPos)return;const at=Date.parse(realPos.updated);
- D.assets.forEach(a=>{const x=realPos.by[a.t],q=priceCache[a.t]||{};if(a.custom||!x||!(x.units>0&&x.valueUsd>0)||q.fresh||q.mtime*1000>at)return;
+ D.assets.forEach(a=>{const x=realPos.by[a.t],q=priceCache[a.t]||{};if(a.custom||!x||!(x.units>0&&x.valueUsd>0)||(q.fresh||q.mtime*1000>at)&&pxOk(a.t,q.unitEur))return;
   const u=x.valueUsd/x.units,unitEur=usdToEur(u),inEur=q.currency==='EUR';
   priceCache[a.t]=Object.assign(q,{price:inEur?unitEur:u,currency:inEur?'EUR':'USD',unitEur,eurValue:unitEur*a.u,symbol:'eToro',mtime:0,marketTime:new Date(at).toLocaleString('es-ES'),fresh:false})});
 }
 const _renderDca=renderDca;renderDca=function(){_renderDca();if(!realPos)return;const d=new Date(realPos.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- const el=document.getElementById('dcaCard');if(el&&!el.querySelector('.realnote'))el.insertAdjacentHTML('beforeend',`<p class="muted realnote" style="font-size:12px;margin:6px 0 0"><b>Unidades reales:</b> las posiciones vienen de eToro (${d}), así que las compras de arriba ya están incluidas en ellas y no se suman dos veces.</p>`)};
+ const el=document.getElementById('dcaCard');if(el&&!el.querySelector('.realnote'))el.querySelector('.dhow').insertAdjacentHTML('beforeend',`<p class="muted realnote"><b>Unidades reales:</b> las posiciones vienen de eToro (${d}), así que las compras de arriba ya están incluidas en ellas y no se suman dos veces.</p>`)};
 // Compras mensuales calculadas en GitHub: rellenan los meses que este navegador no tiene (lo marcado como «Deshacer» aquí se respeta).
 function dcaMergeRemote(list){
  if(!Array.isArray(list))return;let ch=false;

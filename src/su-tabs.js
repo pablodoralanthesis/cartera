@@ -7,7 +7,9 @@ const SU_ES={bankNonInterestExpense:'Gastos no financieros',bankNonInterestIncom
  netOperatingCashFlow:'Flujo de caja operativo',netIncomeStartingLine:'Beneficio neto (punto de partida)',stockBasedCompensation:'Remuneración en acciones',depreciationAmortization:'Amortizaciones',deferredTaxesInvestmentTaxCredit:'Impuestos diferidos',changesinWorkingCapital:'Variación del capital circulante',cashInterestPaid:'Intereses pagados',cashTaxesPaid:'Impuestos pagados',otherFundsNonCashItems:'Otras partidas sin caja',netInvestingCashFlow:'Flujo de inversión',capex:'Inversiones (capex)',otherInvestingCashFlowItemsTotal:'Otros flujos de inversión',netCashFinancingActivities:'Flujo de financiación',issuanceReductionDebtNet:'Emisión/reducción de deuda',netCommonStockIssuance:'Emisión/recompra de acciones',dividendsPaid:'Dividendos pagados',changeInCash:'Variación de caja',freeCashFlow:'Flujo de caja libre',ocfExcludingSbc:'Flujo operativo sin remuneración en acciones',fcfExcludingSbc:'FCF sin remuneración en acciones',sbcFcfMargin:'Remuneración en acciones / FCF',
  margins:'Márgenes',grossMargin:'Margen bruto',sgaMargin:'Margen de gastos generales',operatingMargin:'Margen operativo',ebitdaMargin:'Margen EBITDA',netMargin:'Margen neto',freeCashFlowMargin:'Margen de flujo de caja libre',operatingCashFlowMargin:'Margen de flujo operativo',valuationRatios:'Valoración',marketCap:'Capitalización',enterpriseValue:'Valor de empresa',priceToBook:'Precio / valor contable',priceToTangibleBook:'Precio / contable tangible',priceToSales:'Precio / ventas',priceToGross:'Precio / beneficio bruto',priceToOperatingCashFlow:'Precio / flujo operativo',priceToOperatingCashFlowExcludingSbc:'Precio / flujo operativo sin SBC',priceToOperatingIncome:'Precio / resultado operativo',priceToEbitda:'Precio / EBITDA',priceToEarnings:'PER',priceToFreeCashFlow:'Precio / FCF',priceToFreeCashFlowExcludingSbc:'Precio / FCF sin SBC',management:'Gestión',returnOnAssets:'ROA',returnOnCapitalEmployed:'ROCE',returnOnEquity:'ROE',returnOnInvestedCapital:'ROIC',dividends:'Dividendos',dividendPerShare:'Dividendo por acción',fcfPayoutRatio:'Payout sobre FCF',payoutRatio:'Payout',stockBasedCompensationMargins:'Remuneración en acciones',sbcOcfMargin:'SBC / flujo operativo',sbcRevenueMargin:'SBC / ingresos',fcfExcludingSbcYield:'Rend. FCF sin SBC',ocfExcludingSbcYield:'Rend. flujo operativo sin SBC',perShare:'Por acción',bookValuePerShare:'Valor contable por acción',cashPerShare:'Caja por acción',freeCashFlowPerShare:'FCF por acción',operatingCashFlowPerShare:'Flujo operativo por acción',revenuePerShare:'Ingresos por acción',employeeData:'Empleados',employeeCount:'Nº de empleados',revenuePerEmployee:'Ingresos por empleado',ebitPerEmployee:'EBIT por empleado',netIncomePerEmployee:'Beneficio neto por empleado',operatingCashFlowPerEmployee:'Flujo operativo por empleado',freeCashFlowPerEmployee:'FCF por empleado',financialHealth:'Salud financiera',currentRatio:'Ratio corriente',debtToEbitdaRatio:'Deuda / EBITDA',debtToEquityRatio:'Deuda / capital',interestCoverageRatio:'Cobertura de intereses',netDebt:'Deuda neta',totalDebt:'Deuda total'};
 const SU_VN={priceToEarnings:'PER',priceToEbitda:'P/EBITDA',priceToFreeCashFlow:'P/FCF',priceToOperatingCashFlow:'P/OCF',priceToOperatingIncome:'P/RO',priceToSales:'P/Ventas',priceToBook:'P/B',evToEarnings:'EV/Beneficio',evToEbit:'EV/EBIT',evToEbitda:'EV/EBITDA',evToFreeCashFlow:'EV/FCF',evToOperatingCashFlow:'EV/OCF',evToSales:'EV/Ventas',forwardPe:'PER futuro'};
-const SU_FQ={Quarterly:'Trimestral',Annually:'Anual','Semi-Annually':'Semestral',Monthly:'Mensual',Irregular:'Irregular'};
+const SU_FQ={Quarterly:'Trimestral',Annually:'Anual','Semi-Annually':'Semestral','Semi-annually':'Semestral',Special:'Extraordinario',Monthly:'Mensual',Irregular:'Irregular'};
+// Cuentas en las que subir no es ni bueno ni malo por sí mismo: su variación no lleva color.
+const SU_NEU=/^(cost|research|sga|provision|capex|stockBased|sbc|price|ev[A-Z]|enterprise|payout|fcfPayout|dividendsPaid|accountsPayable|accrued|cash(Interest|Taxes)Paid|loanLoss|policyAcq|benefits|changesin|deferred|depreciation|nonRecurring|inventory|netInvesting|netCashFinancing|other|issuance|netCommonStock)|Expense|Liabilit|liabilit|Debt|debt|SharesOutstanding/;
 const SU_ACT={Init:'Inicia cobertura',Upgrade:'Mejora',Downgrade:'Rebaja',Maintain:'Mantiene',Reiterate:'Reitera',Initiate:'Inicia cobertura'};
 const suYM=s=>s?new Date(String(s).slice(0,7)+'-15').toLocaleDateString('es-ES',{month:'short',year:'numeric'}):'—';
 const suAgo=ts=>{if(!ts)return '';const h=(Date.now()/1000-ts)/3600;return h<1?'hace minutos':h<24?'hace '+Math.floor(h)+' h':h<48?'ayer':'hace '+Math.floor(h/24)+' d'};
@@ -31,7 +33,7 @@ function suLine(pts,o){
 function suCols(items,fm,col,full){ // [[etiqueta, valor, estimado?]]
  v=items.map(x=>x[1]).filter(x=>x!=null);if(!v.length)return '';const W=suCw(!full),H=210,pl=8,pb=24,pt=14,mx=Math.max(...v,0),mn=Math.min(...v,0),r=(mx-mn)||1,gw=(W-pl)/items.length,lab=Math.ceil((items.length>16?24:34)/gw),bw=Math.min(54,gw*.6),Z=pt+(mx/r)*(H-pt-pb);
  let g=`<line x1="${pl}" x2="${W}" y1="${Z}" y2="${Z}" stroke="var(--bd)"/>`;
- items.forEach((x,i)=>{if(x[1]==null)return;const h=Math.abs(x[1])/r*(H-pt-pb),cx=pl+gw*i+gw/2,y=x[1]>=0?Z-h:Z;g+=`<rect x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(1,h)}" rx="4" fill="${x[2]?'var(--ac)':col||'#10b981'}" opacity="${x[2]?.55:1}"><title>${x[0]}: ${fm(x[1])}${x[2]?' (estimado)':''}</title></rect>${i%lab===0||i===items.length-1?`<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mu)">${items.length>16&&/^\d{4}$/.test(x[0])?"'"+x[0].slice(2):x[0]}</text>`:''}${gw>=34?`<text x="${cx}" y="${(x[1]>=0?y-4:y+h+11)}" text-anchor="middle" font-size="11" fill="var(--tx)">${fm(x[1])}</text>`:''}`});
+ items.forEach((x,i)=>{if(x[1]==null)return;const h=Math.abs(x[1])/r*(H-pt-pb),cx=pl+gw*i+gw/2,y=x[1]>=0?Z-h:Z;g+=`<rect x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(1,h)}" rx="4" fill="${x[2]?'var(--ac)':col||'#10b981'}" opacity="${x[2]?.55:1}"><title>${esc(x[0])}: ${fm(x[1])}${x[2]?' (estimado)':''}</title></rect>${i%lab===0||i===items.length-1?`<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mu)">${items.length>16&&/^\d{4}$/.test(x[0])?"'"+x[0].slice(2):esc(x[0])}</text>`:''}${gw>=34?`<text x="${cx}" y="${(x[1]>=0?y-4:y+h+11)}" text-anchor="middle" font-size="11" fill="var(--tx)">${fm(x[1])}</text>`:''}`});
  return `<svg viewBox="0 0 ${W} ${H}" class="su-bars" role="img">${g}</svg>`;
 }
 const SU_RC=['#15803d','#4ade80','#f59e0b','#f97316','#ef4444'],SU_RN=['Compra fuerte','Compra','Mantener','Venta','Venta fuerte'];
@@ -49,14 +51,14 @@ async function suEnsureDet(t,k){
  if(!d){
   const key='carteraSUD:'+t;try{const c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&Date.now()-c.ts<216e5)d=c.d}catch(e){}
   if(!d){const get=async u=>{try{const r=await fetch(YF_PROXY+SU_API+u,{credentials:'omit'});return r.ok?await r.json():null}catch(e){return null}};
-   try{d=suNormDetail(t,await suFetchDetail(t,k,get));if(d)try{sessionStorage.setItem(key,JSON.stringify({ts:Date.now(),d}))}catch(e){}}catch(e){}}
+   try{d=suNormDetail(t,await suFetchDetail(t,k,get));if(d&&d.k==='stock'&&suVac(d.div)&&suVac(d.fin.sec))d=null;if(d)try{sessionStorage.setItem(key,JSON.stringify({ts:Date.now(),d}))}catch(e){}}catch(e){}}
  }
  if(d)SU.det[t]=suPorAdrDet(t,d);SU.dstate[t]=d?'ok':'fail';scheduleApp();
 }
 /* --- General (lo que ya había) + barra de pestañas --- */
-function suTabBar(d){const cur=SU.tab[d.t]||'general';return `<div class="tabs su-tabs" role="tablist" aria-label="Secciones de la ficha">${SU_TABS[d.k].map(x=>`<button type="button" role="tab" aria-selected="${cur===x[0]}" class="${cur===x[0]?'on':''}" data-su="tab" data-t="${esc(d.t)}" data-k="${x[0]}">${x[1]}</button>`).join('')}</div>`}
+function suTabBar(d){if(suMetal(d))return '';const cur=SU.tab[d.t]||'general';return `<div class="tabs su-tabs" role="tablist" aria-label="Secciones de la ficha">${SU_TABS[d.k].map(x=>`<button type="button" role="tab" aria-selected="${cur===x[0]}" class="${cur===x[0]?'on':''}" data-su="tab" data-t="${esc(d.t)}" data-k="${x[0]}">${x[1]}</button>`).join('')}</div>`}
 function suTabbed(d){
- const tab=SU.tab[d.t]||'general';let body;
+ const tab=suMetal(d)?'general':SU.tab[d.t]||'general';let body;
  if(tab==='general')body=suPage(d);
  else if(tab==='scores')body=suScores(d);
  else{
@@ -69,13 +71,13 @@ function suTabbed(d){
 function suReading(d){
  const s=d.stock,ok=[],ko=[],f=suF;
  if(s.revYoy!=null)(s.revYoy>=15?ok:s.revYoy<0?ko:[]).push(`Ingresos ${s.revYoy>=0?'creciendo':'cayendo'} un ${fmt(Math.abs(s.revYoy),1)} % en 12 meses.`);
- if(s.eps3!=null&&s.eps3>=15)ok.push(`El beneficio por acción crece un ${fmt(s.eps3,1)} % anual en 3 años.`);
- if(s.roe!=null)(s.roe>=15?ok:s.roe<5?ko:[]).push(`ROE del ${fmt(s.roe,1)} %.`);
- if(s.om!=null)(s.om>=20?ok:s.om<5?ko:[]).push(`Margen operativo del ${fmt(s.om,1)} %.`);
- if(s.de!=null)(s.de<=.6?ok:s.de>=1.5?ko:[]).push(`Deuda sobre capital de ${f(s.de)}.`);
- if(s.cr!=null)(s.cr>=1.5?ok:s.cr<1?ko:[]).push(`Ratio corriente de ${f(s.cr)}${s.cr<1?': liquidez ajustada a corto plazo':''}.`);
- if(s.pe!=null&&s.pe5!=null)(s.pe<=s.pe5*.9?ok:s.pe>=s.pe5*1.15?ko:[]).push(`PER de ${f(s.pe,1)} frente a su media de 5 años (${f(s.pe5,1)}).`);
- if(s.fcfYield!=null&&s.fcfYield<2)ko.push(`Rendimiento de flujo de caja bajo (${fmt(s.fcfYield,1)} %).`);else if(s.fcfYield>=5)ok.push(`Rendimiento de flujo de caja alto (${fmt(s.fcfYield,1)} %).`);
+ if(s.eps3!=null&&s.eps3>=15)ok.push(`El beneficio por acción crece un ${fmt(s.eps3,1)} % anual en 3 años.`);else if(s.eps3<0)ko.push(`El beneficio por acción cae un ${fmt(-s.eps3,1)} % anual en 3 años.`);
+ if(s.roe!=null)(s.roe>=15?ok:s.roe<5?ko:[]).push(`${s.roe<0?'Pierde':'Gana'} ${fmt(Math.abs(s.roe),1)} $ al año por cada 100 $ de sus accionistas (ROE).`);
+ if(s.om!=null)(s.om>=20?ok:s.om<5?ko:[]).push(s.om<0?`Por cada 100 $ que vende, pierde ${fmt(-s.om,1)} $ tras los gastos del negocio (margen operativo).`:`De cada 100 $ que vende, le quedan ${fmt(s.om,1)} $ tras los gastos del negocio (margen operativo).`);
+ if(s.de!=null)(s.de<0?ko:s.de<=.6?ok:s.de>=1.5?ko:[]).push(s.de<0?'Debe más de lo que tiene: su patrimonio es negativo.':`Debe ${f(s.de)} $ por cada dólar propio.`);
+ if(s.cr!=null)(s.cr>=1.5?ok:s.cr<1?ko:[]).push(`Tiene ${f(s.cr)} $ por cada dólar que debe pagar en un año.`);
+ if(s.pe>0&&s.pe5>0)(s.pe<=s.pe5*.9?ok:s.pe>=s.pe5*1.15?ko:[]).push(`Se paga a ${f(s.pe,1)} veces su beneficio; su media de 5 años es ${f(s.pe5,1)} (PER).`);
+ if(s.fcfYield!=null&&s.fcfYield<2)ko.push(s.fcfYield<0?'No genera caja libre: gasta más de lo que ingresa.':`Genera ${fmt(s.fcfYield,1)} $ de caja libre al año por cada 100 $ que cuesta: poco.`);else if(s.fcfYield>=5)ok.push(`Genera ${fmt(s.fcfYield,1)} $ de caja libre al año por cada 100 $ que cuesta: mucho.`);
  if(s.payout!=null&&s.payout>=90)ko.push(`Reparte el ${fmt(s.payout,0)} % de su beneficio: poco margen.`);
  if(s.an&&s.an.mean&&s.an.cur){const u=(s.an.mean/s.an.cur-1)*100;(u>=15?ok:u<=-5?ko:[]).push(`Objetivo medio de analistas ${u>=0?'un '+fmt(u,0)+' % por encima':'un '+fmt(-u,0)+' % por debajo'} del precio.`)}
  return {ok,ko};
@@ -101,11 +103,11 @@ function suFin(d,D){
  const rows=F.sec[SU.fsec]||[],dates=[...new Set(rows.flatMap(r=>r[ix].map(x=>x[0])))].sort().reverse().slice(0,pi);
  const body=rows.map(r=>{
   const dup=rows.some(z=>z!==r&&z[0]===r[0]&&z[2]>r[2]),nm=(dup&&({Assets:'Activos',Liabilities:'Pasivos'}[r[1]]))||SU_ES[r[0]]||r[1];if(r[4]==='displayOnly')return `<tr class="su-grp"><td colspan="${dates.length+2}">${esc(nm)}</td></tr>`;
-  const m=Object.fromEntries(r[ix]),v0=m[dates[0]],v1=m[dates[1]],ch=v0!=null&&v1!=null&&v1!==0?(r[4]==='percent'?v0-v1:(v0/Math.abs(v1)-1)*100):null;
-  return `<tr class="${r[3]?'su-b':''}"><td style="padding-left:${10+r[2]*14}px">${esc(nm)}</td>${dates.map(x=>`<td>${m[x]!=null&&SU_PS.test(r[0])?suPrice(m[x],F.ccy):m[x]!=null&&/SharesOutstanding$/.test(r[0])?suBig(m[x]*1e3,''):suFv(r[4],m[x],F.ccy)}</td>`).join('')}<td class="${ch==null?'':ch>=0?'g':'r'}">${ch==null?'—':(r[4]==='percent'?(ch>=0?'+':'')+fmt(ch,1)+' pp':suS(ch,1))}</td></tr>`}).join('');
+  const m=Object.fromEntries(r[ix]),v0=m[dates[0]],v1=m[dates[1]],up=v0!=null&&v1!=null?v0-v1:null,ch=up==null?null:r[4]==='percent'?up:v0*v1>0?(v0/v1-1)*100:null;   // con signos distintos un % no dice nada
+  return `<tr class="${r[3]?'su-b':''}"><td style="padding-left:${10+r[2]*14}px">${esc(nm)}</td>${dates.map(x=>`<td>${m[x]!=null&&SU_PS.test(r[0])?suPrice(m[x],F.ccy):m[x]!=null&&/SharesOutstanding$/.test(r[0])?suBig(m[x]*1e3,''):suFv(r[4],m[x],F.ccy)}</td>`).join('')}<td class="${ch==null||SU_NEU.test(r[0])?'':up>=0?'g':'r'}">${ch==null?'—':(r[4]==='percent'?(ch>=0?'+':'')+fmt(ch,1)+' pp':suS(ch,1))}</td></tr>`}).join('');
  return `<div class="card"><div class="su-ph"><h3>Financieros</h3><span class="muted">Importes en dólares${F.ccy&&F.ccy!=='USD'?' · la empresa presenta en '+esc(F.ccy):''}</span></div>
  <div class="su-chips">${secs.map(s=>`<button type="button" class="chip${SU.fsec===s[0]?' on':''}" data-su="fsec" data-k="${s[0]}">${s[1]}</button>`).join('')}<span class="su-sp"></span>${per.map(s=>`<button type="button" class="chip${SU.fper===s[0]?' on':''}" data-su="fper" data-k="${s[0]}">${s[1]}</button>`).join('')}</div>
- ${dates.length?`<div class="sc"><table class="su-t su-fin"><tr><th></th>${dates.map(x=>`<th>${suYM(x)}</th>`).join('')}<th>Var.</th></tr>${body}</table></div>`:'<p class="muted">Sin datos para este periodo.</p>'}
+ ${dates.length?`<div class="sc"><table class="su-t su-fin"><tr><th></th>${dates.map(x=>`<th>${suYM(x)}</th>`).join('')}<th>${dates[1]?'Var. frente a '+suYM(dates[1]):'Var.'}</th></tr>${body}</table></div>`:'<p class="muted">Sin datos para este periodo.</p>'}
  <p class="muted su-src" style="margin-top:10px">Stock Unlock solo muestra gratis los últimos 4 años / trimestres. Los KPI propios de cada empresa (por segmento o región) no se incluyen.</p></div>`;
 }
 /* --- Valoración --- */
@@ -113,7 +115,7 @@ function suFin(d,D){
 const SU_VG=[['Ratios de precio',['priceToEarnings','priceToSales','priceToBook','priceToFreeCashFlow','priceToOperatingCashFlow','priceToEbitda','priceToOperatingIncome','forwardPe']],['Ratios de valor de empresa (EV)',['evToEarnings','evToEbitda','evToSales','evToEbit','evToFreeCashFlow','evToOperatingCashFlow']]];
 const SU_VCOL=['#22c55e','#22d3ee','#f59e0b','#a78bfa','#f472b6','#60a5fa','#f97316','#84cc16','#e879f9','#2dd4bf','#facc15','#fb7185','#38bdf8','#a3e635'];
 SU.vsel={};SU.vr={};
-const suVcol=k=>SU_VCOL[SU_VG.flatMap(g=>g[1]).indexOf(k)%SU_VCOL.length];
+const suVcol=k=>`color-mix(in srgb,${SU_VCOL[SU_VG.flatMap(g=>g[1]).indexOf(k)%SU_VCOL.length]} var(--serie,100%),#000)`;   // más oscuros con el tema claro
 // Una serie solo vale si tiene valores positivos (un ratio ≤ 0 no significa nada).
 const suVok=(V,k)=>!!(V.s[k]&&V.s[k].some(x=>x!=null&&x>0));
 function suVsel(t,V){
@@ -132,7 +134,7 @@ function suVal(d,D){
  const V=D.val;if(!V||!Object.keys(V.s).length)return suMsg('No hay histórico de ratios de valoración para este activo.');
  const t=d.t,sel=suVsel(t,V),R=suVrange(t,V),rk=(SU.vr[t]||{}).k||'all';
  const last=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null};
- const rows=Object.keys(V.s).map(q=>{const c=last(V.s[q]),a=V.avg[q+'5']!=null?V.avg[q+'5']:V.avg[q],ap=V.avg[q+'5']!=null,df=c!=null&&a?(c/a-1)*100:null;return `<tr><td>${SU_VN[q]||q}</td><td>${suF(c)}</td><td>${suF(a)}${ap?'':' <span class="muted" title="Media del periodo mostrado (~2 años)">*</span>'}</td><td class="${df==null?'':df<=0?'g':'r'}">${df==null?'—':suS(df,1)}</td></tr>`});
+ const rows=Object.keys(V.s).map(q=>{const c=last(V.s[q]),a=V.avg[q],a5=V.avg[q+'5'],df=c!=null&&a?(c/a-1)*100:null;return `<tr><td>${SU_VN[q]||q}</td><td>${suF(c)}</td><td>${suF(a)}</td><td class="${df==null||Math.abs(df)<=5?'':df<0?'g':'r'}">${df==null?'—':suS(df,1)}</td><td>${suF(a5)}</td></tr>`});
  const groups=SU_VG.map(g=>{const ks=g[1].filter(k=>V.s[k]);if(!ks.length)return '';
   return `<div class="su-vg"><div class="lbl">${g[0]}</div><div class="su-chips">${ks.map(k=>{const ok=suVok(V,k),on=sel.includes(k);return `<button type="button" class="chip su-vchip${on?' on':''}"${ok?'':' disabled'} data-su="vsel" data-t="${esc(t)}" data-k="${k}" ${on?`style="--vc:${suVcol(k)}"`:''}><i style="background:${suVcol(k)}"></i>${esc(SU_VN[k]||k)}</button>`}).join('')}</div></div>`}).join('');
  const rb=[['6m','6 M'],['1y','1 A'],['2y','2 A'],['all','Todo']].map(x=>`<button type="button" class="${rk===x[0]?'on':''}" data-su="vrg" data-t="${esc(t)}" data-k="${x[0]}">${x[1]}</button>`).join('');
@@ -140,7 +142,7 @@ function suVal(d,D){
  <div class="su-vbar"><label>Desde <input type="date" id="suVa" data-t="${esc(t)}" min="${R.first}" max="${R.last}" value="${R.a}"></label><label>Hasta <input type="date" id="suVb" data-t="${esc(t)}" min="${R.first}" max="${R.last}" value="${R.b}"></label><span class="su-rb su-vrb">${rb}</span></div>
  ${sel.length?`<div class="su-chbox"><svg id="suVsvg" role="img" aria-label="Ratios de valoración históricos"></svg><div id="suVtip" class="su-tip" hidden></div></div><div class="su-leg" id="suVleg"></div>`:'<p class="muted">Elige al menos un ratio.</p>'}
  ${groups}</div>
- <div class="card"><div class="su-ph"><h3>Ratios actuales frente a su media</h3><span class="muted">Verde: por debajo de su media (más barato)</span></div>${suTbl(['Ratio','Actual','Media','Frente a la media'],rows)}<p class="muted su-src" style="margin-top:10px">Media de 5 años cuando Stock Unlock la ofrece; * = media del periodo mostrado (~2 años). Stock Unlock bloquea el histórico más antiguo sin cuenta.</p></div>`;
+ <div class="card"><div class="su-ph"><h3>Ratios actuales frente a su media</h3><span class="muted">Verde: más barato que su media de 2 años · rojo: más caro</span></div>${suTbl(['Ratio','Actual','Media 2 años','Frente a la media','Media 5 años'],rows)}<p class="muted su-src" style="margin-top:10px">Hasta un 5 % de diferencia no lleva color. La media de 5 años aparece cuando Stock Unlock la da.</p></div>`;
 }
 function suDrawVal(){
  const svg=document.getElementById('suVsvg');if(!svg)return;const t=curAsset,D=SU.det[t],V=D&&D.val;if(!V)return;
@@ -156,8 +158,7 @@ function suDrawVal(){
  const sp=idx.length;for(let k=0;k<=nx;k++){const i=Math.round(k*(sp-1)/nx),dd=new Date(V.dates[idx[i]]+'T00:00:00Z');g+=`<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${pt}" y2="${H-pb}" stroke="var(--bd)" opacity=".5"/><text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="${k===0?'start':k===nx?'end':'middle'}" font-size="11" fill="var(--mu)">${dd.toLocaleDateString('es-ES',{month:'short',year:'2-digit',timeZone:'UTC'})}</text>`}
  const paths=ser.map(s2=>{let d='',pen=false;s2.v.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});return `<path d="${d}" fill="none" stroke="${s2.col}" stroke-width="1.8" stroke-linejoin="round"/><circle id="suVd${s2.k}" r="4" fill="${s2.col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/>`}).join('');
  svg.innerHTML=g+paths+`<line id="suVx" x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="var(--mu)" stroke-dasharray="4 4" visibility="hidden"/>`;
- const ls=k=>{const a=V.avg[k+'5']!=null?V.avg[k+'5']:V.avg[k];return a};
- document.getElementById('suVleg').innerHTML=ser.map(s2=>{const l=[...s2.v].reverse().find(x=>x!=null);return `<span><i style="background:${s2.col}"></i>${esc(s2.n)} <b>${l==null?'—':fmt(l,2)}</b>${ls(s2.k)!=null?` <small>(media ${fmt(ls(s2.k),2)})</small>`:''}</span>`}).join('');
+ document.getElementById('suVleg').innerHTML=ser.map(s2=>{const l=[...s2.v].reverse().find(x=>x!=null);return `<span><i style="background:${s2.col}"></i>${esc(s2.n)} <b>${l==null?'—':fmt(l,2)}</b>${V.avg[s2.k]!=null?` <small>(media ${fmt(V.avg[s2.k],2)})</small>`:''}</span>`}).join('');
  SU.vc={t,V,idx,ser,X,Y,W,H,pl,pr,mx,mn};
 }
 function suValHover(e){
@@ -236,15 +237,15 @@ function suFc(d,D){
  const A=D.an,E=A.est,s=d.stock,ccy=A.ccy||s.repCcy;if(!E||!Object.keys(E).length)return suMsg('No hay previsiones de analistas para este activo.');
  const NM={eps:'BPA',revenue:'Ingresos',netIncome:'Beneficio neto',ebitda:'EBITDA',fcf:'Flujo de caja libre',dps:'Dividendo por acción'},big=k=>k==='eps'||k==='dps'?x=>fmt(suCv(x,ccy),2):x=>suBig(x,ccy);
  const yrs=[...new Set(Object.values(E).flatMap(a=>a.map(x=>x[0])))].sort(),now=String(new Date().getFullYear());
- const row=k=>{const m=Object.fromEntries((E[k]||[]).map(x=>[x[0],x]));return `<tr><td><b>${NM[k]}</b></td>${yrs.map(y=>{const x=m[y];if(!x)return '<td>—</td>';const real=x[5]!=null&&y<now,fut=y>=now;return `<td>${big(k)(real?x[5]:x[1])}${!fut?'':' <span class="muted" title="Estimación media de analistas">e</span>'}${fut&&x[2]!=null?`<br><small class="muted">${big(k)(x[3])} – ${big(k)(x[2])}</small>`:''}</td>`}).join('')}</tr>`};
- const eps=(E.eps||[]).map(x=>[x[0],x[5]!=null&&x[0]<now?x[5]:x[1],x[0]>=now]);
- const e1=(E.eps||[]).filter(x=>x[0]>=now).map(x=>x),pe0=s.pe5||s.pe||15,lp=s.lp;
+ const row=k=>{const m=Object.fromEntries((E[k]||[]).map(x=>[x[0],x]));return `<tr><td><b>${NM[k]}</b></td>${yrs.map(y=>{const x=m[y];if(!x)return '<td>—</td>';const real=x[5]!=null&&y<now,fut=y>=now;return `<td>${big(k)(real?x[5]:x[1])}${real?'':' <span class="muted" title="Estimación media de analistas">e</span>'}${fut&&x[2]!=null?`<br><small class="muted">${big(k)(x[3])} – ${big(k)(x[2])}</small>`:''}</td>`}).join('')}</tr>`};
+ const eps=(E.eps||[]).map(x=>{const r=x[5]!=null&&x[0]<now;return [x[0],r?x[5]:x[1],!r]});
+ const e1=(E.eps||[]).filter(x=>x[0]>=now).map(x=>x),pe0=s.pe5||s.pe||15,lp=suCv(suCurPx(d),d.price.ccy);
  return `<div class="su-two"><div class="card"><div class="su-ph"><h3>BPA: real y previsto</h3><span class="muted">USD por acción</span></div>${suCols(eps.map(x=>[x[0],suCv(x[1],ccy),x[2]]),x=>fmt(x,2))}<p class="muted su-src">Barras tenues = estimación media de analistas.</p></div>
  <div class="card"><div class="su-ph"><h3>Claves</h3></div><div class="su-mg one">${suM('PER actual',suF(s.pe),'pe')}${suM('PER futuro',suF(s.fpe),'fpe')}${suM('PER medio 5 años',suF(s.pe5))}${suM('Rend. beneficios',suP(s.earnYield),'ey')}${suM('CAGR BPA 3 años',suP(s.eps3))}${suM('Rentab. dividendo',suP(s.divYield))}${suM('Rentab. dividendo media 5 años',suP(s.dy5))}</div></div></div>
- <div class="card"><div class="su-ph"><h3>Estimaciones de analistas</h3><span class="muted">USD · «e» = estimación (media, con rango mín–máx)</span></div>${suTbl([''].concat(yrs),Object.keys(NM).filter(k=>E[k]).map(row),'su-est')}</div>
- ${e1.length&&lp?`<div class="card" id="suPeBox"><div class="su-ph"><h3>¿Qué precio saldría con tu PER?</h3><span class="muted">Precio en ${esc(s.exchange||s.primary)}: ${suPrice(lp,s.mcapCcy||ccy)}</span></div>
- <label class="muted">PER objetivo <input type="number" step="0.5" min="1" value="${fmt(pe0,1).replace(',','.')}" data-su="pe" class="su-in"></label>
- ${suTbl(['Año','BPA estimado','Precio implícito','Frente al precio actual'],e1.map(x=>`<tr data-eps="${x[1]}" data-lp="${lp}" data-cc="${esc(s.mcapCcy||ccy)}"><td>${x[0]}</td><td>${fmt(suCv(x[1],ccy),2)}</td><td class="su-pi"></td><td class="su-pu"></td></tr>`))}</div>`:''}`;
+ <div class="card"><div class="su-ph"><h3>Estimaciones de analistas</h3><span class="muted">USD · «e» = estimación (media, con rango mín–máx)</span></div>${suTbl([''].concat(yrs.map(esc)),Object.keys(NM).filter(k=>E[k]).map(row),'su-est')}</div>
+ ${e1.length&&lp?`<div class="card" id="suPeBox"><div class="su-ph"><h3>¿Qué precio saldría con tu PER?</h3><span class="muted">Precio actual: ${suPrice(suCurPx(d),d.price.ccy)}</span></div>
+ <label class="muted">PER objetivo <input type="number" step="0.5" min="1" value="${SU.pe&&SU.pe[d.t]!=null?esc(SU.pe[d.t]):fmt(pe0,1).replace(',','.')}" data-su="pe" class="su-in"></label>
+ ${suTbl(['Año','BPA estimado','Precio implícito','Frente al precio actual'],e1.map(x=>`<tr data-eps="${suCv(x[1],ccy)}" data-lp="${lp}"><td>${esc(x[0])}</td><td>${fmt(suCv(x[1],ccy),2)}</td><td class="su-pi"></td><td class="su-pu"></td></tr>`))}</div>`:''}`;
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-su]');if(!b)return;const a=b.dataset.su;
@@ -253,6 +254,6 @@ document.addEventListener('click',e=>{
  else if(a==='amode'){SU.amode=b.dataset.k;scheduleApp()}
  else if(a==='vrg'){SU.vr[b.dataset.t]={k:b.dataset.k};scheduleApp()}
 });
-function suPeCalc(){document.querySelectorAll('#suPeBox tr[data-eps]').forEach(tr=>{const i=document.querySelector('#suPeBox input[data-su="pe"]'),pe=Number(i&&i.value),eps=Number(tr.dataset.eps),lp=Number(tr.dataset.lp);if(!(pe>0)){tr.querySelector('.su-pi').textContent='—';tr.querySelector('.su-pu').textContent='—';return}const p=pe*eps,u=(p/lp-1)*100;tr.querySelector('.su-pi').textContent=fmt(p*suRate(tr.dataset.cc),2);const c=tr.querySelector('.su-pu');c.textContent=(u>=0?'+':'')+fmt(u,1)+' %';c.className='su-pu '+(u>=0?'g':'r')})}
-document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-su="pe"]'))suPeCalc()});
+function suPeCalc(){document.querySelectorAll('#suPeBox tr[data-eps]').forEach(tr=>{const i=document.querySelector('#suPeBox input[data-su="pe"]'),pe=Number(i&&i.value),eps=Number(tr.dataset.eps),lp=Number(tr.dataset.lp);if(!(pe>0)){tr.querySelector('.su-pi').textContent='—';tr.querySelector('.su-pu').textContent='—';return}const p=pe*eps,u=(p/lp-1)*100;tr.querySelector('.su-pi').textContent=fmt(p,2);const c=tr.querySelector('.su-pu');c.textContent=(u>=0?'+':'')+fmt(u,1)+' %';c.className='su-pu '+(u>=0?'g':'r')})}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-su="pe"]')){(SU.pe||(SU.pe={}))[curAsset]=e.target.value;suPeCalc()}});
 const _renderAssetTabs=renderAsset;renderAsset=function(S){_renderAssetTabs(S);suPeCalc();suDrawVal();const b=document.querySelector('#assetBody .su-tabs'),o=b&&b.querySelector('.on');if(o)b.scrollLeft+=o.getBoundingClientRect().left-b.getBoundingClientRect().left-(b.clientWidth-o.offsetWidth)/2};

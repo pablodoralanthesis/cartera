@@ -14,33 +14,47 @@ function barChart(box,o){
 }
 const tipRows=R=>R.map(([n,v,c])=>`<div>${c?`<span style="color:${c}">●</span> `:''}<span>${n}</span> <b>${v}</b></div>`).join('');
 const axEur=v=>v>=1e6?fmt(v/1e6,v%1e6?1:0)+' M'+pSym():v?fmt(v/1e3,v<1e4&&v%1e3?1:0)+' k'+pSym():'0 '+pSym();
-const mkpi=(n,v,h)=>`<div class="metric"><span class="muted"><span>${n}</span>${helpIcon(h)}</span><b>${v}</b></div>`;
+const mkpi=(n,v,h,s)=>`<div class="metric"><span class="muted"><span>${n}</span>${helpIcon(h)}</span><b>${v}</b>${s?`<small class="muted">${s}</small>`:''}</div>`;
 
+// Activos que reparten dividendo: su rentabilidad de hoy (dividendo anual por acción de Stock Unlock entre el precio) y lo que recibe cada uno del plan.
+function divPayers(){
+ const L=planLegs();return D.assets.filter(a=>a.u>0).map(a=>{const d=SU.data[a.t]||{},s=d.stock||{},q=priceCache[a.t]||{};
+  return {t:a.t,v:q.eurValue||0,y:s.divRate>0&&q.unitEur>0?s.divRate*suRate(s.mcapCcy)/fxRate()/q.unitEur:d.etf&&d.etf.yield>0?d.etf.yield/100:0,add:(L.find(l=>l.t===a.t)?.usd||0)/fxRate()}}).filter(p=>p.y>0);
+}
+// La proyección parte del cierre de año más cercano a hoy; al cargar llega hasta 2062.
+const Y0=new Date(Date.now()-182*864e5).getFullYear();document.getElementById('years').value=2062-Y0;
+// Dividendos brutos del primer año: la suma de los pagos de Cartera → Dividendos entre lo que da este cálculo con el plan sin tocar.
+function divScale(){
+ const T=divState==='ok'&&window.divRows?window.divRows(Y0+1).reduce((s,r)=>s+r.g,0)/fxRate():0,mRet=Math.pow(1.07,1/12)-1,own=divPayers().reduce((s,p)=>{for(let m=0;m<12;m++){p.v=p.v*(1+mRet)+p.add;s+=p.v*p.y/12}return s},0);
+ return T>0&&own>0?T/own:1;
+}
 function simulate(){
+ if(curView==='proyeccion'&&divState==='idle')divLoad().then(simulate);
  projLabels();syncPlanPm();
- const $=id=>document.getElementById(id),val=id=>+$(id).value||0,start=Math.max(0,val('start'))/projMul(),pm=Math.max(0,val('pm'))/projMul(),step=val('stepup')/100,ret=val('ret')/100,inf=val('infl')/100,div=Math.min(Math.max(0,val('div')/100),Math.max(0,ret)),drip=$('drip').value==='yes';
- const investedStart=Math.max(0,val('investedStart'))/projMul(),yrs=Math.max(1,Math.min(100,Math.floor(val('years')||36))),finalYear=2026+yrs,rows=[{year:2026,nom:start,invested:investedStart}];let capital=start,cash=0,contrib=0,currentPm=pm;
- const tp=priceCache['TSM'],sp=priceCache['SAP.DE'],lp=priceCache['MC.PA'],tsmY=tp&&tp.currency==='USD'&&tp.price>0?4.43/tp.price:.0106,sapY=sp&&sp.price>0?2.5/sp.price:.012,lvY=lp&&lp.price>0?13/lp.price:.034,mRet=Math.pow(1+ret,1/12)-1,tsmAdd=25/fxRate();let tsmV=(tp&&tp.eurValue)||0,sapV=(sp&&sp.eurValue)||0,lvV=(lp&&lp.eurValue)||0;
+ const $=id=>document.getElementById(id),val=id=>+$(id).value||0,start=Math.max(0,val('start'))/projMul(),pm=Math.max(0,val('pm'))/projMul(),step=Math.max(-.99,val('stepup')/100),ret=Math.max(-.99,val('ret')/100),inf=Math.max(-.5,val('infl')/100),top=Math.min(.6,Math.max(0,val('taxtop')/100)),div=Math.min(Math.max(0,val('div')/100),Math.max(0,ret)),drip=$('drip').value==='yes';
+ const investedStart=Math.max(0,val('investedStart'))/projMul(),yrs=Math.max(1,Math.min(100,Math.floor(val('years')||36))),finalYear=Y0+yrs,rows=[{year:Y0,nom:start,invested:investedStart}];let capital=start,cash=0,contrib=0,currentPm=pm;
+ const pays=divPayers(),mRet=Math.pow(1+ret,1/12)-1,plan=planUsd()/fxRate()||1,sc=divScale(),edited=$('div').dataset.touched||$('start').dataset.touched;   // si escribes el capital o el dividendo, mandan sobre los activos de hoy
  const monthlyRate=Math.pow(1+(drip?ret:Math.max(-.99,ret-div)),1/12)-1;
- for(let y=1;y<=yrs;y++){let yearDiv=0;for(let m=0;m<12;m++){tsmV=tsmV*(1+mRet)+tsmAdd;sapV*=1+mRet;lvV*=1+mRet;yearDiv+=(tsmV*tsmY+sapV*sapY+lvV*lvY)/12;capital=capital*(1+monthlyRate)+currentPm;contrib+=currentPm;if(!drip)cash+=Math.max(0,capital)*div/12}rows.push({year:2026+y,nom:capital+cash,invested:investedStart+contrib,yearDiv});currentPm*=1+step}
- const end=rows[rows.length-1],real=r=>r.nom/Math.pow(1+inf,r.year-2026),tax=taxES(end.nom-end.invested,Math.max(0,val('taxtop'))/100),net=end.nom-tax;
+ for(let y=1;y<=yrs;y++){let yearDiv=0;for(let m=0;m<12;m++){if(edited)yearDiv+=capital*div/12;else pays.forEach(p=>{p.v=p.v*(1+mRet)+p.add*currentPm/plan;yearDiv+=p.v*p.y/12*sc});capital=capital*(1+monthlyRate)+currentPm;contrib+=currentPm;if(!drip)cash+=Math.max(0,capital)*div/12}rows.push({year:Y0+y,nom:capital+cash,invested:investedStart+contrib,yearDiv:SU.fileState==='ok'?yearDiv:null});currentPm*=1+step}
+ const end=rows[rows.length-1],real=r=>r.nom/Math.pow(1+inf,r.year-Y0),tax=taxES(end.nom-end.invested,top),net=end.nom-tax;
  lastProj={end,finalYear};scheduleApp();
- $('projectionKpis').innerHTML=mkpi('Tu cartera en '+finalYear,peur(end.nom),'Valor estimado ese año, sin descontar la inflación.')+mkpi('En dinero de hoy',peur(real(end)),'Lo mismo, descontando la inflación: lo que podrías comprar con ello a precios de hoy.')+mkpi('Dinero aportado',peur(end.invested),'Lo que has puesto hasta hoy más las aportaciones futuras previstas.')+mkpi('Ganancia',peur(end.nom-end.invested),'El valor de la cartera menos el dinero aportado.')+mkpi('Impuestos si vendes en '+finalYear,peur(tax),'IRPF del ahorro en España sobre la ganancia, si vendieras todo de una vez ese año.')+mkpi('Te quedaría tras impuestos',peur(net),'El valor de la cartera menos esos impuestos. En dinero de hoy: '+peur(net/Math.pow(1+inf,yrs))+'.');
+ $('projectionKpis').innerHTML=mkpi('Tu cartera en '+finalYear,peur(end.nom),'Valor estimado ese año, sin descontar la inflación.')+mkpi('En dinero de hoy',peur(real(end)),'Lo mismo, descontando la inflación: lo que podrías comprar con ello a precios de hoy.')+mkpi('Dinero aportado',peur(end.invested),'Lo que has puesto hasta hoy más las aportaciones futuras previstas.')+mkpi('Ganancia',peur(end.nom-end.invested),'El valor de la cartera menos el dinero aportado.')+mkpi('Impuestos si vendes en '+finalYear,peur(tax),'IRPF del ahorro en España sobre la ganancia, si vendieras todo de una vez ese año.')+mkpi('Te quedaría tras impuestos',peur(net),'El valor de la cartera menos esos impuestos.','<span>'+peur(net/Math.pow(1+inf,yrs))+' en dinero de hoy</span>');
  $('projSum').innerHTML=[['Aportas al mes',peur(pm)],['Rentabilidad al año',pct(ret*100)],['Inflación',pct(inf*100)],['Años',yrs]].map(x=>`<span><span>${x[0]}</span> <b>${x[1]}</b></span>`).join('');
  // Un punto real de 2025 por delante de la proyección.
- const all=[{year:2025,nom:10534.88,invested:10979.61/(12374.43/10534.88)},...rows],M=projMul();
+ const all=Y0===2026?[{year:2025,nom:usdToEur(12374.43),invested:usdToEur(10979.61)},...rows]:rows,M=projMul();
  axChart($('projection'),{S:[{n:'Tu cartera',v:all.map(r=>r.nom*M),c:'var(--ac)'},{n:'En dinero de hoy',v:all.map(r=>real(r)*M),c:'#0d9488'},{n:'Dinero aportado',v:all.map(r=>r.invested*M),c:'#d97706'}],lab:i=>all[i].year,fy:axEur,ft:v=>peur(v/M),H:innerWidth<=640?260:340,aria:'Tu cartera, en dinero de hoy y dinero aportado por año'});
  renderClub(rows,finalYear);renderCompound(all);
  $('projectionTable').innerHTML='<tr><th>Año</th><th>Tu cartera</th><th>En dinero de hoy</th><th>Dinero aportado</th><th>Dividendos del año</th></tr>'+rows.map(r=>`<tr><td>${r.year}</td><td>${peur(r.nom)}</td><td>${peur(real(r))}</td><td>${peur(r.invested)}</td><td>${r.yearDiv==null?'—':peur(r.yearDiv)}</td></tr>`).join('')+`<tr class="tot"><td>${finalYear} · tras impuestos (España)</td><td>${peur(net)}</td><td>${peur(net/Math.pow(1+inf,yrs))}</td><td>Impuestos: ${peur(tax)}</td><td>—</td></tr>`;
- $('taxNote').textContent='Impuestos: escala del ahorro del IRPF (19 %, 21 %, 23 %, 27 % y el tipo que indiques arriba desde 300.000 '+pSym()+') sobre la ganancia de '+peur(end.nom-end.invested)+', como si vendieras todo en '+finalYear+'. No incluye dividendos anuales, comisiones futuras, divisa ni volatilidad. El último tramo es 28 % o 30 % según la fuente: confírmalo en la Agencia Tributaria. Orientativo.';
+ $('divNames').textContent=divPayers().map(p=>p.t).join(', ')||'—';
+ $('taxNote').textContent='Impuestos: escala del ahorro del IRPF (19 %, 21 %, 23 %, 27 % y, desde 300.000 €, el que indiques arriba) sobre la ganancia de '+peur(end.nom-end.invested)+', como si vendieras todo en '+finalYear+'. No incluye dividendos anuales, comisiones futuras, divisa ni volatilidad. Orientativo.';
 }
-// Niveles del Club eToro (umbrales en dólares) y mes estimado en que se alcanzan.
+// Niveles del Club eToro (umbrales en dólares) y mes estimado en que se alcanzan. eToro mira lo invertido más el efectivo, no el valor de mercado.
 function renderClub(rows,finalYear){
- const now=rows[0].nom,names=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+ const now=rows[0].invested,names=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
  document.getElementById('clubTierCards').innerHTML=[['Silver',5000],['Gold',10000],['Platinum',25000],['Platinum+',50000],['Diamond',250000]].map(([n,u])=>{
-  const e=u/fxRate(),i=rows.findIndex(r=>r.nom>=e),p=Math.min(100,now/e*100);let when;
+  const e=u/fxRate(),i=rows.findIndex(r=>r.invested>=e),p=Math.min(100,now/e*100);let when;
   if(i===0)when='Ya alcanzado';else if(i<0)when='No se alcanza en '+finalYear;
-  else{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+Math.max(1,Math.ceil((i-1+(e-rows[i-1].nom)/(rows[i].nom-rows[i-1].nom))*12)));when=names[d.getMonth()]+' de '+d.getFullYear()}
+  else{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+Math.max(1,Math.ceil((i-1+(e-rows[i-1].invested)/(rows[i].invested-rows[i-1].invested))*12)));when=names[d.getMonth()]+' de '+d.getFullYear()}
   return `<div class="tier-card${i===0?' ok':''}"><b>${n}</b><span class="muted">${PROJ_EUR?fmt(e,0)+' €':fmt(u,0)+' $'}</span><i class="tb"><i style="width:${p.toFixed(1)}%"></i></i><small>${i===0?'<span class="g">✓</span> ':''}<span>${when}</span></small></div>`}).join('');
 }
 function renderCompound(rows){

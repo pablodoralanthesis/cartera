@@ -9,7 +9,7 @@ const suP=(v,d=2)=>v==null?'—':fmt(v,d)+' %';
 const suS=(v,d=2)=>v==null?'—':(v>=0?'+':'')+fmt(v,d)+' %';
 const SUFX={usd:{EUR:0,GBP:1.27,TWD:0.0305,JPY:0.0066,CHF:1.12,HKD:0.128,CNY:0.138,CAD:0.72,AUD:0.65,KRW:0.00072,INR:0.012,SEK:0.095,DKK:0.15,NOK:0.093}};
 const suRate=c=>{c=String(c||'USD');if(c==='USD'||c==='')return 1;if(c==='GBp'||c==='GBX')return suRate('GBP')/100;if(c==='EUR')return fxRate();const k=fxExtra[c];if(k>0)return k*fxRate();return SUFX.usd[c]||1};
-fetch(DATA_URL+'fx.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.usd){Object.assign(SUFX.usd,j.usd);scheduleApp()}}).catch(()=>{});
+fetch(DATA_URL+'fx.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.usd){Object.assign(SUFX.usd,j.usd);renderPriceSummary();simulate()}}).catch(()=>{});
 const suCv=(v,c)=>v==null?v:v*suRate(c);
 function suBig(v,c){
  if(v==null)return '—';if(c)v=suCv(v,c);const a=Math.abs(v);
@@ -56,11 +56,16 @@ const suPorAdrDet=(t,D)=>{
  if(v){v.pay.forEach(p=>p[2]*=k);v.dps.forEach(p=>p[1]*=k);if(v.cur?.rate)v.cur.rate*=k}
  for(const f of ['eps','dps'])(D.an?.est?.[f]||[]).forEach(x=>[1,2,3,5].forEach(i=>{if(x[i]!=null)x[i]*=k}));
  Object.values(D.fin?.sec||{}).flat().forEach(r=>{const m=SU_PS.test(r[0])?k:/SharesOutstanding$/.test(r[0])?1/k:1;if(m!==1)[5,6,7].forEach(i=>r[i].forEach(x=>{if(x[1]!=null)x[1]*=m}))});
+ // El dividendo por acción de las cuentas ya viene en otra unidad: se rehace con lo pagado entre las acciones (ADR).
+ const R=Object.values(D.fin?.sec||{}).flat(),pd=R.find(r=>r[0]==='dividendsPaid'),sh=R.find(r=>r[0]==='dilutedAverageSharesOutstanding');
+ if(pd&&sh)R.filter(r=>r[0]==='dividendPerShare').forEach(r=>[5,6,7].forEach(i=>r[i].forEach(x=>{const a=pd[i].find(y=>y[0]===x[0]),b=sh[i].find(y=>y[0]===x[0]);x[1]=a&&b&&b[1]>0?Math.abs(a[1])*1e3/b[1]:null})));
  return D};
+// Oro y plata: el fondo guarda metal, no empresas. No tienen PER, dividendos ni puntuación.
+const suMetal=d=>d.k==='etf'&&/^(Gold|Silver|Precious Metals)$/.test(d.etf.segment||'');
 const SU_PS=/^dilutedEps|PerShare$/;
 // Ancho real de una tarjeta de la ficha (entera o media): así el texto de los gráficos no se encoge al escalar el SVG.
 const suCw=half=>{const w=document.getElementById('assetBody').clientWidth||1100;return Math.max(260,Math.round(half&&innerWidth>=960?(w-16)/2-48:w-(innerWidth<=640?48:48)))};
-const suM=(l,v,h)=>`<div class="su-m"><span${h?` title="${esc(SUH[h]||h)}"`:''}>${l}${h?' <i>?</i>':''}</span><b>${v}</b></div>`;
+const suM=(l,v,h)=>`<div class="su-m"><span>${l}${h?helpIcon(SUH[h]||h):''}</span><b>${v}</b></div>`;
 /* --- carga: archivo de GitHub primero, API en vivo (vía proxy) para el resto --- */
 /* Traducciones al español de textos de Stock Unlock (descripciones y avisos): archivo de GitHub, caché del navegador y, si falta, traducción en vivo */
 const SU_TR={file:{},busy:{},ls:(()=>{try{return JSON.parse(localStorage.getItem('carteraTr')||'{}')}catch(e){return {}}})()};
@@ -70,10 +75,12 @@ function suTr(t){
  if(!SU_TR.busy[k]){SU_TR.busy[k]=1;suGtx(t).then(o=>{if(o){SU_TR.ls[k]=o;try{localStorage.setItem('carteraTr',JSON.stringify(SU_TR.ls))}catch(e){}scheduleApp()}})}
  return t;
 }
-async function suLoadFile(){
- if(SU.fileState!=='idle')return;SU.fileState='loading';
+let suFile=null;
+const suLoadFile=()=>suFile||(suFile=suReadFile());
+async function suReadFile(){
+ SU.fileState='loading';
  try{const r=await fetch(DATA_URL+'stockunlock.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();Object.keys(j.items||{}).forEach(t=>{if(!SU.data[t])SU.data[t]=suPorAdr(t,j.items[t])});SU.updated=j.updated;SU.fileState='ok'}
- catch(e){SU.fileState='fail'}
+ catch(e){SU.fileState='fail';suFile=null}   // así el siguiente intento vuelve a descargarlo
 }
 async function suLive(t){
  const key='carteraSU:'+t;
@@ -84,7 +91,7 @@ async function suLive(t){
  return d;
 }
 async function suEnsure(t){
- if(!t||SU.data[t]||SU.busy[t])return;SU.busy[t]=1;SU.state[t]='loading';
+ if(!t||SU.data[t]||SU.busy[t]||SU.state[t]==='fail')return;SU.busy[t]=1;SU.state[t]='loading';
  const to=setTimeout(()=>{if(SU.busy[t]&&!SU.data[t]){SU.state[t]='fail';scheduleApp()}},12000);   // si tarda demasiado, se enseña la vista de respaldo en vez de esperar sin fin
  try{await suLoadFile();if(!SU.data[t]){const d=await suLive(t);if(d)SU.data[t]=suPorAdr(t,d)}}catch(e){}
  clearTimeout(to);SU.state[t]=SU.data[t]?'ok':'fail';SU.busy[t]=0;scheduleApp();
@@ -101,7 +108,7 @@ function suBars(f,half){
  const S=[['Ingresos',f.rev,'#10b981'],['Beneficio',f.ni,'#6366f1'],['Flujo de caja libre',f.fcf,'#f87171']],val=(a,y)=>{const r=a.find(x=>x[0]===y);return r?r[1]:null};
  const mx=Math.max(...S.flatMap(s=>s[1].map(x=>x[1])),1),W=suCw(half),H=230,pl=84,pb=24,gw=(W-pl)/yrs.length,bw=Math.min(34,gw/4);
  let g='';[0,.5,1].forEach(k=>{const y=H-pb-k*(H-pb-14);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${pl-6}" y="${y+3}" text-anchor="end" font-size="11" fill="var(--mu)">${k?suBig(mx*k,f.ccy).replace(/,\d+/,''):'0'}</text>`});
- yrs.forEach((y,i)=>{const cx=pl+gw*i+gw/2;S.forEach((s,j)=>{const v=val(s[1],y);if(v==null)return;const h=Math.max(0,v/mx*(H-pb-14)),x=cx+(j-1)*(bw+3)-bw/2;g+=`<rect x="${x.toFixed(1)}" y="${(H-pb-h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3" fill="${s[2]}"><title>${s[0]} ${y}: ${suBig(v,f.ccy)}</title></rect>`});g+=`<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mu)">${y}</text>`});
+ yrs.forEach((y,i)=>{const cx=pl+gw*i+gw/2;S.forEach((s,j)=>{const v=val(s[1],y);if(v==null)return;const h=Math.max(0,v/mx*(H-pb-14)),x=cx+(j-1)*(bw+3)-bw/2;g+=`<rect x="${x.toFixed(1)}" y="${(H-pb-h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3" fill="${s[2]}"><title>${s[0]} ${esc(y)}: ${suBig(v,f.ccy)}</title></rect>`});g+=`<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mu)">${esc(y)}</text>`});
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ingresos, beneficio y flujo de caja por año" class="su-bars">${g}</svg><div class="su-leg">${S.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]}</span>`).join('')}</div>`;
 }
 /* --- bloques de la ficha --- */
@@ -116,7 +123,7 @@ function suHoldings(d){
  const rows=SU.rows[d.t]||10,pages=Math.max(1,Math.ceil(H.length/rows)),pg=Math.min(SU.page[d.t]||0,pages-1);
  return `<div class="card"><div class="su-ph"><h3>Principales posiciones</h3><span class="muted">${H.length} de ${fmt(d.etf.hCount||H.length,0)} · a ${suDate(d.etf.hDate)}</span></div>
  <div class="sc"><table class="su-t"><tr><th>Ticker</th><th>Empresa</th><th>Puntuación</th><th>% del ETF</th><th>Valor de mercado</th><th>Acciones</th></tr>
- ${H.slice(pg*rows,pg*rows+rows).map(h=>`<tr${h[0]?` data-go="#/t/${encodeURIComponent(h[0])}" style="cursor:pointer"`:''}><td><b>${esc(h[0]||'—')}</b></td><td>${esc(h[1])}</td><td>${suBadge(h[2])}</td><td>${suP(h[3])}</td><td>${h[4]==null?'—':fmt(h[4],0)+' $'}</td><td>${h[5]==null?'—':fmt(h[5],0)}</td></tr>`).join('')}</table></div>
+ ${H.slice(pg*rows,pg*rows+rows).map(h=>`<tr${h[0]?` data-go="#/t/${encodeURIComponent(h[0])}" style="cursor:pointer"`:''}><td>${h[0]?`<a href="${goT(h[0])}"><b>${esc(h[0])}</b></a>`:'—'}</td><td>${esc(h[1])}</td><td>${suBadge(h[2])}</td><td>${suP(h[3])}</td><td>${h[4]==null?'—':fmt(h[4],0)+' $'}</td><td>${h[5]==null?'—':fmt(h[5],0)}</td></tr>`).join('')}</table></div>
  <div class="su-pg"><button type="button" class="chip" data-su="pg" data-t="${esc(d.t)}" data-d="-1"${pg?'':' disabled'}>Anterior</button><span class="muted">Página ${pg+1} de ${pages}</span><button type="button" class="chip" data-su="pg" data-t="${esc(d.t)}" data-d="1"${pg<pages-1?'':' disabled'}>Siguiente</button>
  <label class="muted">Filas <select data-su="rows" data-t="${esc(d.t)}">${[10,25,50,100].map(n=>`<option${n===rows?' selected':''}>${n}</option>`).join('')}</select></label></div></div>`;
 }
@@ -135,22 +142,23 @@ function suPeers(s){
 const suWait=t=>`<div class="card su-wrap"><p class="muted" style="margin:0">${SU.state[t]==='fail'?'No hay ficha de Stock Unlock para '+esc(t)+' (o no se pudo cargar).':'Cargando métricas de Stock Unlock…'}</p></div>`;
 /* --- Cartera: tabla comparativa con las métricas de todos tus activos --- */
 const SU_COLS=[
- ['name','Activo',d=>d.t,0],['score','Puntuación',d=>d.score,1],['px','Precio',d=>suCurPx(d),1],['day','Hoy',d=>suCurPct(d),1],
- ['cost','TER / Dividendo',d=>d.k==='etf'?d.etf.ter:d.stock.divYield,1],['pe','PER',d=>d.k==='etf'?d.etf.pe:d.stock.pe,1],['pb','P/B',d=>d.k==='etf'?d.etf.pb:d.stock.pb,1],
- ['size','Tamaño',d=>d.k==='etf'?d.etf.aum:d.stock.mcapUsd||d.stock.mcap,1],['seg','Segmento / sector',d=>d.k==='etf'?d.etf.segment:d.stock.sector,0]
+ ['name','Activo',d=>d.t,0],['score','Puntuación',d=>d.score,1],['px','Precio',d=>suCv(suCurPx(d),d.price.ccy),1],['day','1 día',d=>suCurPct(d),1],['w','Peso',d=>SU.w[d.t],1],
+ ['ter','Coste anual (TER)',d=>d.k==='etf'?d.etf.ter:null,1],['dy','Dividendo',d=>(d.k==='etf'?d.etf.yield:d.stock.divYield)||null,1],['pe','PER',d=>d.k==='etf'?d.etf.pe:d.stock.pe,1],['pb','P/B',d=>d.k==='etf'?d.etf.pb:d.stock.pb,1],
+ ['size','Tamaño',d=>d.k==='etf'?suCv(d.etf.aum,d.etf.aumCcy):d.stock.mcapUsd||suCv(d.stock.mcap,d.stock.mcapCcy),1],['seg','Segmento / sector',d=>(d.k==='etf'?suSeg(d.etf.segment):suSec(d.stock.sector))||null,0]
 ];
 function renderSuPort(){
  const host=document.getElementById('suPort');if(!host)return;
  const L=D.assets.map(a=>a.t);L.forEach(suEnsure);
- const rows=L.map(t=>SU.data[t]).filter(Boolean),wait=L.length-rows.length;
+ const S=allStats(),fc=fundCost(S);SU.w={};S.L.forEach(x=>{if(x.v>0)SU.w[x.a.t]=x.w});
+ const rows=L.map(t=>SU.data[t]).filter(Boolean),bad=L.filter(t=>!SU.data[t]&&SU.state[t]==='fail').length,wait=L.length-rows.length-bad;
  const col=SU_COLS.find(c=>c[0]===SU.sort.k)||SU_COLS[1],s=SU.sort.d;
  rows.sort((a,b)=>{const x=col[2](a),y=col[2](b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*s});
  const th=SU_COLS.map(c=>`<th aria-sort="${c[0]===SU.sort.k?(s>0?'ascending':'descending'):'none'}"><button type="button" class="thb" data-su="sort" data-k="${c[0]}">${c[1]} <span>${c[0]===SU.sort.k?(s>0?'▲':'▼'):'↕'}</span></button></th>`).join('');
- const tr=rows.map(d=>{const e=d.k==='etf',x=e?d.etf:d.stock;return `<tr data-go="#/t/${encodeURIComponent(d.t)}" style="cursor:pointer"><td><b>${esc(d.t)}</b><br><span class="muted">${esc(d.name)}</span></td><td>${suBadge(d.score)}${d.warn&&d.warn.n?` <span class="su-warn sm" title="Avisos de Stock Unlock: ${d.warn.n}">⚠ ${d.warn.n}</span>`:''}</td><td>${suPrice(suCurPx(d),d.price.ccy)}</td><td class="${(suCurPct(d)||0)>=0?'g':'r'}">${suS(suCurPct(d))}</td>
-  <td>${e?(x.ter==null?'—':fmt(x.ter,2)+' % <span class="muted">TER</span>'):(x.divYield?suP(x.divYield)+' <span class="muted">div.</span>':'—')}</td><td>${suF(e?x.pe:x.pe)}</td><td>${suF(x.pb)}</td>
+ const tr=rows.map(d=>{const e=d.k==='etf',x=e?d.etf:d.stock;return `<tr data-go="#/t/${encodeURIComponent(d.t)}" style="cursor:pointer"><td><a href="${goT(d.t)}"><b>${esc(d.t)}</b></a><br><span class="muted">${esc(d.name)}</span></td><td>${suBadge(d.score)}${d.warn&&d.warn.n?` <span class="su-warn sm" title="Avisos de Stock Unlock: ${d.warn.n}">⚠ ${d.warn.n}</span>`:''}</td><td>${suPrice(suCurPx(d),d.price.ccy)}</td><td class="${(suCurPct(d)||0)>=0?'g':'r'}">${suS(suCurPct(d))}</td>
+  <td>${SU.w[d.t]?pct(SU.w[d.t]):'—'}</td><td>${e&&x.ter!=null?pct(x.ter):'—'}</td><td>${(e?x.yield:x.divYield)?suP(e?x.yield:x.divYield):'—'}</td><td>${suF(e?x.pe:x.pe)}</td><td>${suF(x.pb)}</td>
   <td>${e?suBig(x.aum,x.aumCcy):suBig(x.mcapUsd||x.mcap,x.mcapUsd?'USD':x.mcapCcy)}</td><td>${esc((e?suSeg(x.segment):suSec(x.sector))||'—')}</td></tr>`}).join('');
- host.innerHTML=`<div class="card"${wait?` style="min-height:${L.length*62+130}px"`:''}><div class="su-ph"><h3>Métricas de tus activos</h3><span class="muted">${rows.length} de ${L.length}${wait?' · cargando '+wait+'…':''}${SU.updated?' · Stock Unlock, '+new Date(SU.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div>
- ${rows.length?`<div class="sc"><table class="su-t"><tr>${th}</tr>${tr}</table></div><p class="muted" style="margin:10px 0 0;font-size:12.5px">Pulsa un activo para ver su ficha completa: perfil, puntuación, composición y posiciones principales.</p>`:'<p class="muted">Cargando métricas…</p>'}</div>`;
+ host.innerHTML=`<div class="card"${wait?` style="min-height:${L.length*62+130}px"`:''}><div class="su-ph"><h3>Métricas de tus activos</h3><span class="muted">${rows.length} de ${L.length}${wait?' · cargando '+wait+'…':''}${bad?' · '+bad+' sin ficha':''}${SU.updated?' · Stock Unlock, '+new Date(SU.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div>
+ ${rows.length?`<div class="sc"><table class="su-t"><tr>${th}</tr>${tr}</table></div>${fc?`<p class="muted dsub">Coste medio de tu cartera: ${pct(fc.p)} al año. Las acciones no tienen comisión de gestión.</p>`:''}<p class="muted dsub">Pulsa un activo para ver su ficha completa: perfil, puntuación, composición y posiciones principales.</p>`:'<p class="muted">Cargando métricas…</p>'}</div>`;
 }
 /* --- enganches --- */
 const _renderAppSU=renderApp;

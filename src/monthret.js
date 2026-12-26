@@ -7,6 +7,8 @@ const mrCache={};let mrState='idle';
 const MR_ETORO={asOf:'2026-11-21',since:'26/02/2025',
  m:{2025:[null,-1.70,0,2.13,3.20,4.54,1.62,0.48,3.79,3.38,-0.85,1.39],2026:[2.82,1.44,-7.45,12.16,6.84,0.18,-4.26,4.81,1.09,-4.75,-9.84,null]},
  yr:{2025:19.29,2026:0.95}};
+// La comparación con los índices empieza en mayo de 2025 (año·100 + mes desde 0), el primer mes completo con dinero invertido.
+const MR_FROM=202504;
 async function mrFetch(t){
  const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(t)+'?range=5y&interval=1mo';
  const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw new Error('HTTP '+r.status);

@@ -5,13 +5,13 @@ const ES=/\b(de|la|el|los|las|en|con|por|para|del|que|se|un|una|su|sus|al|más|t
 const isEs=t=>/[áéíóúñ¿¡]/i.test(t)&&(t.match(ES)||[]).length>=2||(t.match(ES)||[]).length>=4;
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function pick(j,t,name){
- const base=t.split(/[.\-=]/)[0],w=String(name||'').split(/[ ,]/)[0]||'',re=new RegExp('\\b'+esc(base)+'\\w?\\b'+(w.length>=4&&!/^(ishares|invesco|vanguard|spdr|amundi|wisdomtree|xtrackers|the|global)$/i.test(w)?'|'+esc(w):''),'i');
- return (Array.isArray(j.news)?j.news:[]).filter(n=>{const ti=String(n.title||'');return isEs(ti)&&(re.test(ti)||(n.relatedTickers||[]).includes(t))&&/^https:\/\//.test(n.link||'')})
+ const base=t.split(/[.\-=]/)[0],w=String(name||'').split(/[ ,]/)[0]||'',re=new RegExp('\\b'+esc(base)+'\\w?\\b'),nm=w.length>=4&&!/^(ishares|invesco|vanguard|spdr|amundi|wisdomtree|xtrackers|the|global)$/i.test(w)?new RegExp('\\b'+esc(w)+'\\b','i'):null;   // el ticker, solo en mayúsculas: «Sap» o «cola» no son SAP ni COLA
+ return (Array.isArray(j.news)?j.news:[]).filter(n=>{const ti=String(n.title||'');return isEs(ti)&&(re.test(ti)||nm&&nm.test(ti)||(n.relatedTickers||[]).includes(t))&&/^https:\/\//.test(n.link||'')})
   .map(n=>[Number(n.providerPublishTime)||0,String(n.title),String(n.publisher||'Yahoo Finanzas'),String(n.link)]);
 }
 // Noticias genéricas del mercado para los ETF: según el índice o materia prima que siguen (nombre del fondo -> búsqueda + palabras del titular)
 const GEN=/renta variable|wall street|ibex|nasdaq|s&p|dow jones|mercados? (financieros|burs[aá]tiles|de valores|globales)|bolsas? (mundial|global|europe|asi[aá]tic|de (valores|nueva york|madrid))|\bfed\b|tipos de inter[eé]s|inversores/i;
-const FIN=/precio|cotiza|mercado|bolsa|futuros|onza|xau|xag|d[oó]lar|\bfed\b|inversor|wall street|ibex|nasdaq|puntos|[ií]ndice|tipos|rendimiento|acciones|previsi[oó]n/i,NEG=/medalla|esqu[ií]|balonmano|deport|copa del mundo|campe|tienda|f[uú]tbol|baloncesto|tenis|boxeo|barranco|pescar|joyer[ií]a/i;
+const FIN=/precio|cotiza|mercado|bolsa|futuros|onza|xau|xag|d[oó]lar|\bfed\b|inversor|wall street|ibex|nasdaq|puntos|[ií]ndice|tipos|rendimiento|acciones|previsi[oó]n/i,NEG=/medalla|esqu[ií]|balonmano|deport|copa del mundo|campe|tienda|f[uú]tbol|baloncesto|tenis|boxeo|barranco|pescar|joyer[ií]a|\bcenas?\b/i;
 const THEMES=[[/nasdaq/i,['Nasdaq','tecnológicas bolsa'],/nasdaq|tecnol|nvidia|apple|microsoft|big tech|chips?|inteligencia artificial/i],
 [/s&p ?500|core s&p/i,['S&P 500','Wall Street'],/s&p|wall street|bolsa de (ee|estados)|dow jones|nasdaq|fed\b/i],
 [/msci acwi|all country|world|global/i,['bolsa mundial','mercados globales','Wall Street'],GEN],
@@ -46,7 +46,7 @@ async function run(out,fetchImpl=fetch){
   await new Promise(r=>setTimeout(r,250));
  }
  let old=null;try{old=JSON.parse(fs.readFileSync(path.join(out,'noticias-es.json'),'utf8'))}catch(e){}
- if(old&&old.items)Object.keys(old.items).forEach(t=>{if(!(t in items))items[t]=old.items[t]});
+ if(old&&old.items)Object.keys(old.items).forEach(t=>{if(!(items[t]||[]).length)items[t]=old.items[t]});
  fs.writeFileSync(path.join(out,'noticias-es.json'),JSON.stringify({updated:new Date().toISOString(),src:'Yahoo Finanzas (es-US)',items}));
  console.log('noticias-es:',Object.entries(items).map(([t,v])=>t+'='+v.length).join(' '));
 }

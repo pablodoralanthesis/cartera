@@ -23,17 +23,16 @@ const dateRules=s=>{let m;const M='('+Object.keys(MES).join('|')+')',W='('+Objec
  ||t('hace (\\d+) (h|d|min)',m=>m[1]+' '+m[2]+' ago')
  ||t('(.+?) · hace (\\d+) (h|d|min)',m=>m[1]+' · '+m[2]+' '+m[3]+' ago')
  ||null};
-const head=(h)=>{const k=nk(h);return D[k]!=null?D[k]:null};
 const rules=[
  [/^(.+?) · cotización: (.+)$/,m=>m[1]+' · quote: '+fin(m[2])],
  [/^(\S+) (con reinversión \(DRIP\)|retorno total|solo precio)(:?)(.*)$/,m=>m[1]+' '+({'con reinversión (DRIP)':'DRIP','retorno total':'total return','solo precio':'price only'})[m[2]]+m[3]+m[4]],
  [/^Dividendos (\d+)\/(\d+) · (.+)$/,m=>'Dividends '+m[1]+'/'+m[2]+' · '+m[3]],[/^hace (\d+) (h|d|min) · (.+)$/,m=>m[1]+' '+m[2]+' ago · '+m[3]],[/^hace minutos · (.+)$/,m=>'minutes ago · '+m[1]],[/^ayer · (.+)$/,m=>'yesterday · '+m[1]],
- [/^(Ene|Abr|Ago|Dic)$/,m=>mesEn(m[1])],[/^Dividendo de (.+)$/,m=>m[1]+' dividend'],[/^Ver noticias de (.+)$/,m=>'News for '+m[1]],[/^Resaltar (.+)$/,m=>'Highlight '+m[1]],[/^Ver (.+) en Yahoo Finance$/,m=>'View '+m[1]+' on Yahoo Finance'],
- [/^Último: (.+?)( · la fuente no registra cambios más recientes)?$/,m=>'Latest: '+fin(m[1])+(m[2]?' · the source has no more recent changes':'')],
+ [/^(Ene|Abr|Ago|Dic)$/,m=>mesEn(m[1])],[/^Dividendo de (.+)$/,m=>m[1]+' dividend'],[/^Resultados de (.+)$/,m=>m[1]+' earnings'],[/^Ver noticias de (.+)$/,m=>'News for '+m[1]],[/^Resaltar (.+)$/,m=>'Highlight '+m[1]],[/^Ver (.+) en Yahoo Finance$/,m=>'View '+m[1]+' on Yahoo Finance'],
+ [/^Último: (.+?)( · la fuente no registra cambios más recientes)?$/,m=>'Latest: '+tr(m[1])+(m[2]?' · the source has no more recent changes':'')],
  [/^(.+?) → (.+)$/,m=>{const a=dateRules(m[1]),b=dateRules(m[2]);return a&&b?a+' → '+b:null}],
  [/^Añadir (.+)$/,m=>'Add '+m[1]],[/^Sobre (.+)$/,m=>'About '+m[1]],[/^Datos de (.+)$/,m=>'Data from '+m[1]],[/^Quitar (.+)$/,m=>'Remove '+m[1]],
- [/^(.+?): (\d[^]*)$/,m=>{const h=head(m[1]);return h?h+': '+fin(m[2],1):null}],
- [/^(.+?) · (.+)$/,m=>{const a=head(m[1]),b=head(m[2]);return a||b?(a||m[1])+' · '+(b||m[2]):null}]
+ [/^(.+?): (\d[^]*)$/,m=>{const h=tr(m[1]);return h!==m[1]?h+': '+fin(m[2],1):null}],
+ [/^(.+?) · (.+)$/,m=>{const a=tr(m[1]),b=tr(m[2]);return a!==m[1]||b!==m[2]?a+' · '+b:null}]
 ];
 function tr(raw){
  raw=pc(raw.replace(/\u00a0/g,' '));
@@ -51,13 +50,13 @@ function tr(raw){
  let a=0,b=0;en=en.replace(reEM,w=>{const src=ms[a++];return src?(full(Object.values({x:mesEn(src)})[0]||w,src.replace('.',''))):w}).replace(reED,w=>{const src=ds[b++];return src?capD(src):w});
  return raw.replace(s,fin(en,1));
 }
-function fin(t,sc){t=t.replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g,'$2/$1/$3');if(sc)t=t.replace(/(\d[\d.,]*) B \$/g,'$1 T $').replace(/(\d[\d.,]*) mil M \$/g,'$1 B $');return t.replace(/(-?\d[\d.,]*(?: [BMkT])?) \$/g,(m,n)=>n.charAt(0)==='-'?'-$'+n.slice(1):'$'+n).replace(/(\d[\d.,]*) ?([kM])\$/g,'$$$1$2')}
+function fin(t,sc){t=t.replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g,(x,d,m,y)=>+m<13?mesEn(Object.keys(MES).filter(k=>k.length===3)[m-1])+' '+ +d+', '+y:x).replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b( (?=\d{4}))?/g,(x,d,m,y)=>m+' '+d+(y?', ':''));if(sc)t=t.replace(/(\d[\d.,]*) B \$/g,'$1 T $').replace(/(\d[\d.,]*) mil M \$/g,'$1 B $');return t.replace(/(-?\d[\d.,]*(?: [BMkT])?) \$/g,(m,n)=>n.charAt(0)==='-'?'-$'+n.slice(1):'$'+n).replace(/(\d[\d.,]*) ?([kM])\$/g,'$$$1$2')}
 const ATTR=['title','placeholder','aria-label','data-tip','alt'];
 const tN=n=>{const p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||p.closest('[data-noi18n]'))return;const v=n.nodeValue;if(v===n.__t)return;const o=tr(v);if(o!==v){n.__t=o;n.nodeValue=o}};
 const tE=e=>{if(e.closest&&e.closest('[data-noi18n]'))return;ATTR.forEach(k=>{const v=e.getAttribute&&e.getAttribute(k);if(v){const o=tr(v);if(o!==v)e.setAttribute(k,o)}})};
 function walk(root){if(root.nodeType===3){tN(root);return}if(root.nodeType!==1)return;tE(root);root.querySelectorAll('[title],[placeholder],[aria-label],[data-tip],[alt]').forEach(tE);const w=document.createTreeWalker(root,4);let n;while(n=w.nextNode())tN(n)}
 let busy=false;
 const mo=new MutationObserver(ml=>{if(busy)return;busy=true;try{ml.forEach(m=>{if(m.type==='characterData')tN(m.target);else if(m.type==='attributes')tE(m.target);else m.addedNodes.forEach(walk)})}finally{busy=false;mo.takeRecords()}});
-const start=()=>{document.documentElement.lang='en';walk(document.body);document.title=tr(document.title);mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR})};
+const start=()=>{document.documentElement.lang='en';walk(document.body);setTitle();mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR})};
 start();
 })()}

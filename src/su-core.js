@@ -151,4 +151,6 @@ function suNormHist(t,R){
  const l=(h.lastDay||[]).filter((x,i,b)=>suN(x.close)!=null&&(i%3===0||i===b.length-1)).map(x=>[x.timestamp,suR(x.close,6)]);
  return {t,ccy:h.currency||'',pc:suN(h.previousClose),d1:l,e};
 }
-if(typeof module!=='undefined')module.exports={suHash,suGtx,suFetchAll,suNormalize,suFetchDetail,suNormDetail,suFetchHist,suNormHist};
+// ¿Bloque sin ningún dato? (nulo, vacío o con todo lo de dentro vacío)
+const suVac=x=>x==null||x===''||typeof x==='object'&&Object.values(x).every(suVac);
+if(typeof module!=='undefined')module.exports={suVac,suHash,suGtx,suFetchAll,suNormalize,suFetchDetail,suNormDetail,suFetchHist,suNormHist};

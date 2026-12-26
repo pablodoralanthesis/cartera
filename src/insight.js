@@ -89,6 +89,6 @@ function renderAsset(S){
  ${priceCard(x)}
  <div class="card"><div class="lbl">Variación por periodo</div><div class="mgrid">${m('Última sesión',p(x.day))}${m('5 sesiones',p(x.week))}${m('1 mes',p(x.month))}${m('3 meses',p(per('m3')))}${m('6 meses',p(per('m6')))}${m('1 año',p(per('y1')))}</div></div>
  <div class="card-head" style="margin:26px 0 0"><div class="h3" style="margin:0">Noticias recientes</div><span class="muted">${news.length?news.length+' '+(news.length===1?'artículo':'artículos'):''}</span></div>
- ${news.length?`<div class="ngrid">${news.map(n=>`<a class="ncard" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${nd(n.ts)}</span></div><b>${esc(n.title)}</b></a>`).join('')}</div>`:`<div class="news">${newsFallback([x.a])}</div>`}
+ ${news.length?`<div class="ngrid">${news.map(n=>`<a class="ncard" href="${suOk(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${nd(n.ts)}</span></div><b>${esc(n.title)}</b></a>`).join('')}</div>`:`<div class="news">${newsFallback([x.a])}</div>`}
  <p class="disc">Estas lecturas se calculan automáticamente a partir de precios y son solo informativas; no son asesoramiento de inversión. Invertir conlleva riesgo, incluida la posible pérdida del capital. Haz tu propio análisis antes de decidir.</p>`;
 }

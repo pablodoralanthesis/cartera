@@ -1,6 +1,8 @@
 /* ===== Aportación periódica (DCA) automática: el día DCA_DAY de cada mes posterior al extracto se añaden
    las unidades del plan a cada activo, al precio de ese día. Se guarda en este navegador. ===== */
 const DCA_DAY=2,LS_DCA='carteraDCA2';
+// Día de la compra de un mes (0-11); si cae en fin de semana, el lunes siguiente.
+const dcaDate=(y,m)=>{const d=new Date(y,m,DCA_DAY);while(d.getDay()%6===0)d.setDate(d.getDate()+1);return d};
 let dcaStore=(()=>{try{const o=JSON.parse(localStorage.getItem(LS_DCA)||'{}');return {list:Array.isArray(o.list)?o.list:[],skip:Array.isArray(o.skip)?o.skip:[]}}catch(e){return {list:[],skip:[]}}})();
 // Los meses que ya cubre el extracto se descartan: el extracto manda.
 dcaStore.list=dcaStore.list.filter(x=>x&&typeof x.ym==='string'&&x.ym>STATEMENT.ym&&Number(x.eur)>0&&Number(x.usd)>0);dcaStore.skip=dcaStore.skip.filter(ym=>typeof ym==='string'&&ym>STATEMENT.ym);
@@ -64,10 +66,10 @@ function dcaLast(){
 function renderDca(){
  const el=document.getElementById('dcaCard');if(!el)return;
  if(dcaAutoRun()){setTimeout(afterDcaChange,0)}
- const now=new Date(),thisYm=ym2(now),due=new Date(now.getFullYear(),now.getMonth(),DCA_DAY),plan=planUsd()/fxRate(),last=dcaLast(),base=STATEMENT.realizedEur+customCost();
+ const now=new Date(),thisYm=ym2(now),due=dcaDate(now.getFullYear(),now.getMonth()),plan=planUsd()/fxRate(),last=dcaLast(),base=STATEMENT.realizedEur+customCost();
  const e=dcaStore.list.find(x=>x.ym===thisYm),skipped=dcaStore.skip.includes(thisYm),inStatement=thisYm<=STATEMENT.ym;
- let next=due;if(now>=due&&(inStatement||e||skipped))next=new Date(now.getFullYear(),now.getMonth()+1,DCA_DAY);
- const legsHtml=x=>`<details class="dlegs"><summary>${x.legs.length} activos · ${x.usd} $ al cambio ${x.fx}</summary><div class="dleg-grid">${x.legs.map(l=>`<span><b>${esc(l.t)}</b> ${fmt(l.units,6)} u · ${fmt(suCv(l.price,l.cur),2)} $${l.when!==x.day?' <small>('+l.when.slice(5).split('-').reverse().join('/')+')</small>':''} · ${l.usd} $</span>`).join('')}</div></details>`;
+ let next=due;if(now>=due&&(inStatement||e||skipped))next=dcaDate(now.getFullYear(),now.getMonth()+1);
+ const legsHtml=x=>`<details class="dlegs"><summary>${x.legs.length} activos · ${x.usd} $ al cambio ${fmt(x.fx,4)}</summary><div class="dleg-grid">${x.legs.map(l=>`<span><b>${esc(l.t)}</b> ${fmt(l.units,6)} u · ${fmt(suCv(l.price,l.cur),2)} $${l.when!==x.day?' <small>('+l.when.slice(5).split('-').reverse().join('/')+')</small>':''} · ${l.usd} $</span>`).join('')}</div></details>`;
  const invRow=x=>realInv()!=null?`<span>Capital invertido según eToro: <b>${peur(realInv())}</b></span>`:`<span>Capital invertido: ${peur(base+dcaTotal()-usdToEur(x.usd))} → <b>${peur(base+dcaTotal())}</b></span>`;
  let status;
  if(inStatement){const st=D.monthlyFlows.find(r=>r[0]===thisYm);status=`<div class="dcaok"><b>✓ ${monthName(thisYm)}: incluida en el extracto eToro del ${STATEMENT.dateEs}</b>${st&&st[1]>0?`<span>${peur(usdToEur(st[1]))} depositados (${fmt(st[1],2)} $)</span>`:''}</div>`}
@@ -77,5 +79,5 @@ function renderDca(){
  else status=`<div class="dcapend"><b>Próxima aportación: ${dayStr(due)}</b><span class="muted">Se añadirá automáticamente ese día, repartida según el plan.</span></div>`;
  const prev=dcaStore.list.filter(x=>x.ym!==thisYm).sort((a,b)=>a.ym<b.ym?1:-1);
  const hist=prev.length?`<div class="dcahist"><span class="lbl" style="display:block;margin:14px 0 6px">Aportaciones automáticas anteriores</span>${prev.map(x=>`<div class="dcarow"><span>${monthName(x.ym)}</span><span>${dcaAmt(x)}</span><span class="muted">${dcaApplied(x)?x.legs.length+' activos':'efectivo'}</span><button type="button" class="chip" data-act="dcaUndo" data-ym="${x.ym}">Deshacer</button></div>`).join('')}</div>`:'';
- el.innerHTML=`<span class="lbl">Aportación periódica (DCA)</span><div class="dcagrid"><div class="metric"><span class="muted">Plan mensual</span><b>${peur(plan)}</b><small class="muted">${planUsd()} $ el día ${DCA_DAY} de cada mes · ${planLegs().length} activos</small></div><div class="metric"><span class="muted">Última aportación</span><b>${last?dcaAmt(last):'—'}</b><small class="muted">${last?monthName(last.ym)+' · '+last.src:'sin registro'}</small></div><div class="metric"><span class="muted">Siguiente</span><b>${dayStr(next)}</b><small class="muted">automática</small></div></div>${status}${hist}<p class="muted" style="font-size:12px;margin:10px 0 0">Cada día ${DCA_DAY} se añaden las unidades del plan (${planLegs().map(l=>l.t+' '+l.usd+' $').join(' · ')}) al precio de cierre de ese día, y el importe se suma al capital invertido. Cuando cargues un extracto nuevo, el extracto sustituye a estas aportaciones. Se calculan también en GitHub, así que se ven igual en todos tus navegadores.</p>`;
+ el.innerHTML=`<span class="lbl">Aportación periódica (DCA)</span><div class="dcagrid"><div class="metric"><span class="muted">Plan mensual</span><b>${peur(plan)}</b><small class="muted">${planUsd()} $ el día ${DCA_DAY} de cada mes · ${planLegs().length} activos</small></div><div class="metric"><span class="muted">Última aportación</span><b>${last?dcaAmt(last):'—'}</b><small class="muted">${last?monthName(last.ym)+' · '+last.src:'sin registro'}</small></div><div class="metric"><span class="muted">Siguiente</span><b>${dayStr(next)}</b><small class="muted">automática</small></div></div>${status}${hist}<details class="dlegs dhow"><summary>Cómo se calcula</summary><p class="muted">Cada día ${DCA_DAY} se añaden las unidades del plan (${planLegs().map(l=>l.t+' '+l.usd+' $').join(' · ')}) al precio de cierre de ese día, y el importe se suma al capital invertido. Cuando cargues un extracto nuevo, el extracto sustituye a estas aportaciones. Se calculan también en GitHub, así que se ven igual en todos tus navegadores.</p></details>`;
 }

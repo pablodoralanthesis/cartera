@@ -6,7 +6,7 @@ const UA={'user-agent':'Mozilla/5.0 (cartera-panel)'};
 const Q={
  'CNDX.L':'"Nasdaq 100" OR "Nasdaq Composite"','CSPX.L':'"S&P 500"','IUSQ.DE':'"global stocks" OR "world stocks" OR "MSCI World"',
  'TSM':'TSMC OR "Taiwan Semiconductor"','PPFB.DE':'"gold price" OR "gold prices"','MEUS.L':'"STOXX 600" OR "European stocks" OR "European shares"',
- 'WSLV.L':'"silver price" OR "silver prices"','SAP.DE':'"SAP SE" OR "SAP shares" OR "SAP stock"','IJPA.L':'Nikkei OR "Japanese stocks" OR "Japan stocks"',
+ 'WSLV.L':'"silver price" OR "silver prices"','SAP.DE':'"SAP SE" OR "SAP shares" OR "SAP stock"','IJPA.L':'"Nikkei 225" OR "Japanese stocks" OR "Japan stocks"',
  'ICGA.DE':'"Chinese stocks" OR "China stocks" OR "Hang Seng"','MC.PA':'LVMH'
 };
 const dec=s=>s.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim();
@@ -20,7 +20,7 @@ async function news(){
    const xml=await r.text();
    for(const it of (xml.match(/<item>[\s\S]*?<\/item>/g)||[]).slice(0,30)){
     const pub=tag(it,'source');let title=tag(it,'title');if(pub&&title.endsWith(' - '+pub))title=title.slice(0,-(pub.length+3));
-    const link=tag(it,'link'),ts=Math.floor(Date.parse(tag(it,'pubDate'))/1000)||0;if(!title||!/^https:\/\//.test(link)||/stock price, news|quote (&|and) history|interactive stock chart|live price|price today|rate today/i.test(title))continue;
+    const link=tag(it,'link'),ts=Math.floor(Date.parse(tag(it,'pubDate'))/1000)||0;if(!title||!/^https:\/\//.test(link)||/stock price, news|quote (&|and) history|interactive stock chart|live price|price today|rate today|seasonal returns|options chain|historical data|per gram|24k|rupees|live chart/i.test(title))continue;
     const k=title.toLowerCase().replace(/\W+/g,' ').trim(),o=byTitle.get(k);
     if(o){if(!o.tks.includes(t))o.tks.push(t)}else byTitle.set(k,{title,link,pub,ts,tks:[t]});
    }

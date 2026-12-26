@@ -1,14 +1,14 @@
 
 /* ===== Panel: navegación y eventos ===== */
-const railItem=(tag,attrs,ico,label)=>`<${tag} ${attrs} title="${label}" aria-label="${label}">${ico}<span class="rl">${label}</span></${tag}>`;
+const railItem=(tag,attrs,ico,label,short)=>`<${tag} ${attrs} title="${label}" aria-label="${label}">${ico}<span class="rl">${label}</span><span class="rs">${short||label}</span></${tag}>`;   // rs: el texto corto del menú del móvil
 document.querySelector('.rail').innerHTML=`<a class="logo" href="#/dashboard" aria-label="Inicio"><span class="mark">${ICO.trend}</span><span class="rl" style="font-weight:700">Mi cartera</span></a>
 <button type="button" class="railtog" data-act="railToggle" aria-label="Desplegar o contraer el menú" aria-expanded="false">${svgIco('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
 ${railItem('button','type="button" data-act="search"',ICO.search,'Buscar')}
 ${railItem('a','data-view="dashboard" href="#/dashboard"',ICO.dash,'Panel')}
 ${railItem('a','data-view="portfolio" href="#/portfolio"',ICO.brief,'Cartera')}
-${railItem('a','data-view="daily" href="#/daily"',ICO.news,'Edición diaria')}
+${railItem('a','data-view="daily" href="#/daily"',ICO.news,'Edición diaria','Diaria')}
 ${railItem('a','data-view="proyeccion" href="#/proyeccion"',ICO.trend,'Proyección')}
-${railItem('a','data-view="extracto" href="#/extracto"',ICO.file,'Extracto eToro')}
+${railItem('a','data-view="extracto" href="#/extracto"',ICO.file,'Extracto eToro','Extracto')}
 <hr>${railItem('button','type="button" data-act="refresh"',ICO.refresh,'Actualizar precios')}
 `;
 const SUN='<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON='<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
@@ -37,7 +37,7 @@ document.addEventListener('click',e=>{
   else if(act==='priceRange'){priceRange=HINT[b.dataset.r]?b.dataset.r:'1mo';renderApp()}
   else if(act==='histRetry'){delete histState[curAsset+'|'+b.dataset.r];renderApp()}
   else if(act==='addPrev'){const t=b.dataset.t;openAdd();showAddForm2({t,n:previewNames[t]||t,ex:''})}
-  else if(act==='prevRetry'){delete previewState[b.dataset.t];renderApp()}
+  else if(act==='prevRetry'){delete previewState[b.dataset.t];delete SU.state[b.dataset.t];renderApp()}
   else if(act==='add2Back'){addBack();document.getElementById('addQ').focus()}
   else if(act==='addPick'){const t=b.dataset.t;showAddForm2(addRes.find(r=>r.t===t)||POPULAR.find(r=>r.t===t))}
   else if(act==='insRange'){insRange=Number(b.dataset.r)===7?7:30;renderApp()}
@@ -80,3 +80,21 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();close
 window.addEventListener('hashchange',route);
 if(customCost()>0)syncInvested();
 route();loadNews();
+// Al repintar una vista se conservan el desplazamiento de las tablas y los apartados abiertos.
+let keepKey='';
+const _renderAppKeep=renderApp;renderApp=function(){
+ const v=document.getElementById('v-'+curView),k=[curView,curAsset,dailyTab,SU.tab[curAsset]].join('|'),q=s=>[...v.querySelectorAll(s)],same=k===keepKey,sc=same?q('.sc').map(e=>e.scrollLeft):[],op=same?q('details').map(e=>e.open):[];
+ _renderAppKeep();keepKey=k;if(!same)return;
+ const S=q('.sc'),O=q('details');
+ if(S.length===sc.length)S.forEach((e,i)=>{if(sc[i])e.scrollLeft=sc[i]});
+ if(O.length===op.length)O.forEach((e,i)=>{if(e.open!==op[i])e.open=op[i]});
+};
+// Y el foco del teclado vuelve al control equivalente cuando el que lo tenía se ha repintado.
+{const F='button,a[href],select,input,[tabindex]';let el,box,i,k;
+document.addEventListener('focusin',e=>{el=e.target;box=el.closest('.view');i=box?[...box.querySelectorAll(F)].indexOf(el):-1;k=JSON.stringify(el.dataset)});
+document.addEventListener('pointerdown',()=>{el=null},true);
+new MutationObserver(()=>{if(!el||el.isConnected||document.activeElement!==document.body||!box||box.hidden)return;const L=[...box.querySelectorAll(F)],x=L.find(x=>k!=='{}'&&JSON.stringify(x.dataset)===k)||L[i];if(x)x.focus({preventScroll:true})}).observe(document.querySelector('main'),{childList:true,subtree:true})}
+// Con un diálogo abierto, lo de detrás no recibe el foco; al cerrarlo, vuelve a donde estaba.
+{const D=[...document.querySelectorAll('#searchOverlay,#addOverlay')],R=[...document.querySelectorAll('.rail,main')];let last=null,back=null;
+document.addEventListener('focusin',e=>{if(!e.target.closest('#searchOverlay,#addOverlay'))last=e.target});
+new MutationObserver(()=>{const on=D.some(d=>!d.hidden);if(on===R[0].inert)return;if(on)back=last;R.forEach(e=>{e.inert=on});if(!on&&back&&back.isConnected)back.focus({preventScroll:true})}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']})}

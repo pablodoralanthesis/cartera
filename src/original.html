@@ -81,24 +81,24 @@ const PLAN=[['IUSQ.DE – MSCI ACWI / All-World',100],['CSPX.L – S&amp;P 500',
 let pmEdited=false;
 let PROJ_EUR=(()=>{try{return localStorage.getItem('carteraProjCcy')==='EUR'}catch(e){return false}})();
 const projMul=()=>PROJ_EUR?1:fxRate(),pSym=()=>PROJ_EUR?'€':'$',peur=n=>fmt(Number(n)*projMul(),2)+'\u00a0'+pSym(),altCcy=n=>PROJ_EUR?eur(n):fmt(n,2)+' €';
-function projLabels(){const en=LANG==='en',y=pSym(),o={lblStart:en?'Current net worth':'Patrimonio actual',lblInv:en?'Contributed so far':'Dinero aportado hasta hoy',lblPm:en?'Future monthly contribution':'Aportación mensual futura'};Object.keys(o).forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=o[id]+' ('+y+')'});const t=document.getElementById('lblTax');if(t)t.textContent=en?'Rate on the last savings bracket, over 300,000 '+y+' (%)':'Tipo del último tramo del ahorro, más de 300.000 '+y+' (%)'}
+function projLabels(){const en=LANG==='en',y=pSym(),o={lblStart:en?'Current net worth':'Patrimonio actual',lblInv:en?'Contributed so far':'Dinero aportado hasta hoy',lblPm:en?'Future monthly contribution':'Aportación mensual futura'};Object.keys(o).forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=o[id]+' ('+y+')'})}
 function syncPlanPm(){const usd=PLAN.reduce((s,p)=>s+p[1],0),pmEl=document.getElementById('pm');if(!pmEdited)pmEl.value=(usd/fxRate()*projMul()).toFixed(2);const n=document.getElementById('planNote');if(n)n.innerHTML='<b>Plan mensual:</b> '+PLAN.map(p=>p[0]+' '+p[1]+' $').join(' · ')+' = <b>'+usd+' $</b>';}
 const priceCache={};
 // Los símbolos de cotización corresponden al mismo instrumento/listado que aparece en el extracto de eToro.
 const quoteSymbols={'CNDX.L':['CNDX.L'],'CSPX.L':['CSPX.L'],'IUSQ.DE':['IUSQ.DE'],'TSM':['TSM'],'PPFB.DE':['PPFB.DE'],'MEUS.L':['MEUS.L'],'WSLV.L':['WSLV.L'],'SAP.DE':['SAP.DE'],'IJPA.L':['IJPA.L'],'ICGA.DE':['ICGA.DE'],'MC.PA':['MC.PA']};
 const YF={'CNDX.L':'CNDX.L','CSPX.L':'CSPX.L','IUSQ.DE':'IUSQ.DE','TSM':'TSM','PPFB.DE':'PPFB.DE','MEUS.L':'MEUS.L','WSLV.L':'WSLV.L','SAP.DE':'SAP.DE','IJPA.L':'IJPA.L','ICGA.DE':'ICGA.DE','MC.PA':'MC.PA'};
 const YF_PROXY='https://proxy.cors.dev/';
-async function yahooChart(symbol){const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range=1d&interval=1d';const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!res)throw new Error((j&&j.chart&&j.chart.error&&j.chart.error.description)||'Sin datos');return res.meta;}
-async function yahooMonthlyChange(symbol,range='1mo'){const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range='+range+'&interval='+(range==='1y'?'1wk':'1d');const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0],closes=res&&res.indicators&&res.indicators.quote&&res.indicators.quote[0]&&res.indicators.quote[0].close;if(!closes)throw new Error('Sin histórico mensual');const valid=closes.filter(v=>Number(v)>0);if(valid.length<2)throw new Error('Histórico mensual insuficiente');return {start:valid[0],end:valid[valid.length-1]};}
-function toEUR(price,currency,eurusd,gbpusd){const raw=String(currency||'');let c=raw.toUpperCase();if(raw==='GBp'||c==='GBX'||c==='GBPENCE'||c==='GBPENNY'||c==='GBP PENCE'){price/=100;c='GBP'}if(c==='GBP'&&gbpusd>0&&eurusd>0)return price*gbpusd/eurusd;if(c==='USD'&&eurusd>0)return price/eurusd;if(c==='EUR')return price;return null;}
+async function yahooChart(symbol){const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range=1d&interval=1d';const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!res)throw new Error((j&&j.chart&&j.chart.error&&j.chart.error.description)||'Sin datos');return res.meta;}
+async function yahooMonthlyChange(symbol,range='1mo'){const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range='+range+'&interval=1d';const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0],all=res&&res.indicators&&res.indicators.quote&&res.indicators.quote[0]&&res.indicators.quote[0].close;if(!all)throw new Error('Sin histórico');const closes=[],times=[];all.forEach((v,i)=>{if(Number(v)>0){closes.push(v);times.push(res.timestamp&&res.timestamp[i])}});if(closes.length<2)throw new Error('Histórico insuficiente');return {start:closes[0],end:closes[closes.length-1],closes,times};}
+function toEUR(price,currency,eurusd,gbpusd){const raw=String(currency||'');let c=raw.toUpperCase();if(raw==='GBp'||c==='GBX'||c==='GBPENCE'||c==='GBPENNY'||c==='GBP PENCE'){price/=100;c='GBP'}if(c==='GBP'&&gbpusd>0&&eurusd>0)return price*gbpusd/eurusd;if(c==='USD'&&eurusd>0)return price/eurusd;if(c==='EUR')return price;if(fxExtra[c]>0)return price*fxExtra[c];return null;}
 function renderPriceSummary(){const valid=D.assets.filter(a=>priceCache[a.t]?.eurValue>0);const total=valid.reduce((s,a)=>s+priceCache[a.t].eurValue,0);renderHoldings();renderLive(total,valid.length,valid.filter(a=>priceCache[a.t].fresh).length);}
-function renderLive(total,n,fresh){const CAPTURE=17392.35,INVESTED=14814.37,cash=Math.max(0,CAPTURE-snapTotal),est=total+cash,pl=est-INVESTED,up=pl>=0,c=up?'var(--up)':'var(--dn)',el=document.getElementById('liveKpis');if(!el)return;
+function renderLive(total,n,fresh){const INVESTED=investedEur(),cash=cashEur(),est=total+cash+missEur()+dcaCash(),pl=est-INVESTED,up=pl>=0,c=up?'var(--up)':'var(--dn)',el=document.getElementById('liveKpis');if(!el)return;
 const st=document.getElementById('start'),dvEl=document.getElementById('div');let changed=false;
 if(st&&!st.dataset.touched){const v=(est*projMul()).toFixed(2);if(st.value!==v){st.value=v;changed=true}}
-if(dvEl&&!dvEl.dataset.touched&&est>0){const pc=(s,y)=>(priceCache[s]&&priceCache[s].eurValue||0)*y,tp=priceCache['TSM'],sp=priceCache['SAP.DE'],lp=priceCache['MC.PA'],ty=tp&&tp.currency==='USD'&&tp.price>0?4.43/tp.price:.0106,sy=sp&&sp.price>0?2.5/sp.price:.012,ly=lp&&lp.price>0?13/lp.price:.034,v=((pc('TSM',ty)+pc('SAP.DE',sy)+pc('MC.PA',ly))/est*100).toFixed(2);if(dvEl.value!==v){dvEl.value=v;changed=true}}
+if(dvEl&&!dvEl.dataset.touched&&est>0&&SU.fileState==='ok'){const v=(divPayers().reduce((t,p)=>t+p.v*p.y,0)/est*100).toFixed(2);if(dvEl.value!==v){dvEl.value=v;changed=true}}
 if(changed)simulate();
-el.innerHTML=`<div class="metric"><span class="muted">Patrimonio estimado${helpIcon('Valor de las posiciones a precios actuales más el efectivo estimado de la captura. Se recalcula cada vez que se actualizan los precios.')}</span><b>${peur(est)}</b><small class="muted">≈ ${altCcy(est)}</small></div><div class="metric"><span class="muted">Ganancia${helpIcon('Patrimonio estimado menos el capital neto invertido estimado de '+peur(INVESTED)+'. No incluye aportaciones hechas después de la captura.')}</span><b style="color:${c}">${up?'+':''}${peur(pl)}</b><small class="muted"><span style="color:${c}">${up?'+':''}${pct(pl/INVESTED*100)}</span> · ≈ ${up?'+':''}${altCcy(pl)}</small></div><div id="kpiX" style="display:contents">${kpiExtra()}</div>`;
-document.getElementById('liveNote').textContent='Efectivo estimado '+peur(cash)+' (captura de '+peur(CAPTURE)+' menos posiciones a precios de la captura); aportaciones posteriores no incluidas. '+n+'/'+D.assets.length+' activos con precio, '+fresh+' consultados ahora.'}
+el.innerHTML=`<div class="metric"><span class="muted">Patrimonio estimado${helpIcon('Lo que valen hoy tus inversiones, más el efectivo.')}</span><b>${peur(est)}</b><small class="muted">≈ ${altCcy(est)}</small></div><div class="metric"><span class="muted">Ganancia${helpIcon('Patrimonio estimado menos lo que has invertido ('+peur(INVESTED)+').')}</span><b style="color:${c}">${up?'+':''}${peur(pl)}</b><small class="muted"><span style="color:${c}">${up?'+':''}${pct(pl/INVESTED*100)}</span> · ≈ ${up?'+':''}${altCcy(pl)}</small></div><div id="kpiX" style="display:contents">${kpiExtra()}</div>`;
+document.getElementById('liveNote').innerHTML=`<span>${realPos?'Efectivo en eToro':'Efectivo según el extracto eToro del '+STATEMENT.dateEs}: ${peur(cash)}.</span> <span>${n}/${D.assets.length} activos con precio, ${fresh} consultados ahora.</span>`}
 const LS='carteraPx';
 const SNAP={p:{'CNDX.L':1685.60,'CSPX.L':829.16,'IUSQ.DE':108.72,'TSM':418.77,'PPFB.DE':70.555,'MEUS.L':353.50,'WSLV.L':55.59,'SAP.DE':207.10,'IJPA.L':81.67,'ICGA.DE':4.593,'MC.PA':383.30}};
 // Si cambia el EUR/USD, lo que cotiza en dólares conserva su valor en dólares: solo se rehace su valor en euros.
@@ -106,35 +106,38 @@ function reFx(from){const k=from/fxRate();Object.values(priceCache).forEach(q=>{
 function applySnap(){const snapCur={'CNDX.L':'USD','CSPX.L':'USD','IUSQ.DE':'EUR','TSM':'USD','PPFB.DE':'EUR','MEUS.L':'USD','WSLV.L':'USD','SAP.DE':'EUR','IJPA.L':'USD','ICGA.DE':'EUR','MC.PA':'EUR'};D.assets.forEach(a=>{const cur=snapCur[a.t],px=SNAP.p[a.t];if(px>0&&!priceCache[a.t]){const u=cur==='EUR'?px:usdToEur(px);priceCache[a.t]={price:px,currency:cur,unitEur:u,eurValue:u*a.u,symbol:'referencia',marketTime:'capturas eToro',fresh:false}}})}
 const STOP=['needs_reauth','server_not_connected','not_in_manifest','approval_required','not_granted','capability_disabled'];
 const infoOf=j=>{const t=j&&(j.Information||j.Note||j['Error Message']||(j.error&&(j.error.message||j.error.detail))||(typeof j==='string'?j:''));return t?String(t).replace(/\b[A-Z0-9]{16}\b/g,'…').slice(0,220):''};
-function savePx(fxv){savedPx={fx:fxv,ts:Date.now(),stamp:new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}),p:priceCache};try{localStorage.setItem(LS,JSON.stringify(savedPx))}catch(e){}}
+function savePx(fxv,ok){savedPx={fx:fxv,ok,ts:Date.now(),stamp:new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}),p:priceCache};try{localStorage.setItem(LS,JSON.stringify(savedPx))}catch(e){}}
 function loadPx(){try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.p){Object.keys(s.p).forEach(k=>{s.p[k].fresh=false});Object.assign(priceCache,s.p);return s}}catch(e){}return null}
 let savedPx=null;
+// Rellena en q la variación de cada periodo a partir del histórico diario de un año.
+const PERIODS=[['month',1],['m3',3],['m6',6],['y1',12]];
+function periodsOf(q,h,u){
+ const k=q.unitEur/q.price,from=m=>{const d=new Date();d.setMonth(d.getMonth()-m);const s=moodDk(d/1000);return m===12?0:h.times.findIndex(t=>moodDk(t)>=s)};
+ PERIODS.forEach(([key,m])=>{const s=h.closes[from(m)];if(!(s>0)){delete q[key+'Pct'];delete q[key+'BaseEur'];delete q[key+'ChangeEur'];return}q[key+'Pct']=(h.end/s-1)*100;q[key+'BaseEur']=s*k*u;q[key+'ChangeEur']=(h.end-s)*k*u});
+ const i=Math.max(0,from(1),h.closes.length-23);q.closes=h.closes.slice(i);q.times=h.times.slice(i);q.closesY=h.closes.slice(-260);q.timesY=h.times.slice(-260);
+ if(q.mtime&&q.times.length&&moodDk(q.mtime)>moodDk(q.times[q.times.length-1])){q.closes.push(q.price);q.times.push(q.mtime)}
+}
 async function refreshPrices(auto){
  const btn=document.getElementById('refreshPrices'),status=document.getElementById('priceStatus');
  const done=()=>{btn.disabled=false;btn.textContent='Actualizar ahora'};
  const old=savedPx?' Se mantienen los últimos precios guardados ('+savedPx.stamp+').':' Se mantienen los precios de referencia de las capturas de eToro.';
  btn.disabled=true;btn.textContent='Actualizando…';status.textContent='Consultando Yahoo Finance…';
  try{
-  await fxReady;const live=await yahooChart('EURUSD=X').catch(()=>null);   // eToro convierte con el cambio del momento, no con el diario
+  await fxReady;const [live,gb]=await Promise.all(['EURUSD=X','GBPUSD=X'].map(s=>yahooChart(s).catch(()=>null)));   // eToro convierte con el cambio del momento, no con el diario
   if(live&&live.regularMarketPrice>0)useFx(Number(live.regularMarketPrice),'(Yahoo Finance'+(live.regularMarketTime?', '+new Date(live.regularMarketTime*1000).toLocaleString('es-ES'):'')+').');
-  const eurusd=fxRate();   // el mismo cambio con el que se pinta: así un precio en dólares sale igual que entró
-  const gbpusd=await yahooChart('GBPUSD=X').then(m=>Number(m.regularMarketPrice)).catch(()=>0);
-  let ok=0,failed=[];
-  for(let i=0;i<D.assets.length;i++){
-   const a=D.assets[i];status.textContent='Consultando '+(i+1)+'/'+D.assets.length+': '+a.t+'…';
-   try{
-    const meta=await yahooChart(YF[a.t]);let price=Number(meta.regularMarketPrice),currency=String(meta.currency||'');
-    if(!(price>0))throw new Error('La fuente no devuelve un precio válido');
-    let unitEur=toEUR(price,currency,eurusd,gbpusd);
-    
-    if(!(unitEur>0))throw new Error('Divisa no reconocida: '+currency);
-    priceCache[a.t]={price,currency,unitEur,eurValue:unitEur*a.u,symbol:YF[a.t],marketTime:meta.regularMarketTime?new Date(meta.regularMarketTime*1000).toLocaleString('es-ES'):(meta.regularMarketPrice?'último precio disponible':'sin fecha'),fresh:true};ok++;renderPriceSummary();
-   }catch(e){failed.push(a.t);console.warn(a.t,e);}
-  }
-  // Estima el P/L mensual de las unidades que se mantienen ahora, comparando el cierre más antiguo disponible del último mes con el último cierre. No incorpora compras/ventas realizadas durante ese periodo.
-  await Promise.allSettled(D.assets.map(async a=>{try{const hist=await yahooMonthlyChange(YF[a.t]);const cur=priceCache[a.t];if(!cur||!(cur.eurValue>0))return;const startEur=toEUR(hist.start,cur.currency,eurusd,gbpusd),endEur=toEUR(hist.end,cur.currency,eurusd,gbpusd);if(!(startEur>0&&endEur>0))return;cur.monthBaseEur=startEur*a.u;cur.monthChangeEur=(endEur-startEur)*a.u;}catch(e){if(priceCache[a.t]){delete priceCache[a.t].monthBaseEur;delete priceCache[a.t].monthChangeEur;}}
-   for(const [range,key] of [['6mo','m6'],['1y','y1']]){try{const hist=await yahooMonthlyChange(YF[a.t],range);const cur=priceCache[a.t];if(!cur||!(cur.eurValue>0))throw 0;const startEur=toEUR(hist.start,cur.currency,eurusd,gbpusd),endEur=toEUR(hist.end,cur.currency,eurusd,gbpusd);if(!(startEur>0&&endEur>0))throw 0;cur[key+'BaseEur']=startEur*a.u;cur[key+'ChangeEur']=(endEur-startEur)*a.u;}catch(e){if(priceCache[a.t]){delete priceCache[a.t][key+'BaseEur'];delete priceCache[a.t][key+'ChangeEur'];}}}}));
-  if(ok>0)savePx(eurusd);
+  const eurusd=fxRate(),gbpusd=Number(gb&&gb.regularMarketPrice)||0,failed=[];   // el mismo cambio con el que se pinta: así un precio en dólares sale igual que entró
+  await Promise.all(D.assets.map(async a=>{const sym=YF[a.t]||a.t;try{
+   const meta=await yahooChart(sym),price=Number(meta.regularMarketPrice),currency=String(meta.currency||'');
+   if(!(price>0))throw new Error('La fuente no devuelve un precio válido');
+   let unitEur=toEUR(price,currency,eurusd,gbpusd);if(!(unitEur>0))unitEur=await toEURExtra(price,currency);
+   if(!(unitEur>0))throw new Error('Divisa no reconocida: '+currency);
+   if(!pxOk(a.t,unitEur))throw new Error('Precio muy distinto del de eToro: '+price+' '+currency);
+   priceCache[a.t]=Object.assign({},priceCache[a.t],{price,currency,unitEur,eurValue:unitEur*a.u,symbol:sym,dayPct:dayPctOf(meta,price),mtime:Number(meta.regularMarketTime)||0,marketTime:meta.regularMarketTime?new Date(meta.regularMarketTime*1000).toLocaleString('es-ES'):'último precio disponible',fresh:true});
+  }catch(e){failed.push(a.t);if(priceCache[a.t])priceCache[a.t].fresh=false;console.warn(a.t,e)}}));
+  const ok=D.assets.length-failed.length;if(ok)savePx(eurusd,ok);renderPriceSummary();
+  // 1, 3 y 6 meses salen del mismo histórico diario de un año. Con las unidades de ahora: no cuenta compras ni ventas del periodo.
+  await Promise.all(D.assets.map(async a=>{const q=priceCache[a.t];if(!q)return;try{periodsOf(q,await yahooMonthlyChange(YF[a.t]||a.t,'1y'),a.u)}catch(e){['closes','times','closesY','timesY'].concat(...PERIODS.map(([k])=>[k+'Pct',k+'BaseEur',k+'ChangeEur'])).forEach(k=>delete q[k])}}));
+  if(ok)savePx(eurusd,ok);
   renderPriceSummary();
   const stamp=new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});status.title=failed.length?'Sin precio nuevo: '+failed.join(', '):'';
   status.textContent=ok?'Consulta del '+stamp+': '+ok+'/'+D.assets.length+' activos actualizados. EUR/USD '+eurusd.toFixed(4).replace('.',',')+'.'+(failed.length?' Los demás conservan su último precio.':''):'Yahoo Finance no responde. Se mantienen los últimos precios disponibles.';
@@ -142,7 +145,7 @@ async function refreshPrices(auto){
  done();
 }
 document.getElementById('refreshPrices').addEventListener('click',()=>refreshPrices(false));
-renderKpis();renderHoldings();renderMonthly();['start','investedStart','pm','stepup','ret','infl','div','drip','taxtop','years'].forEach(id=>document.getElementById(id).addEventListener('input',simulate));simulate();
+renderKpis();renderHoldings();renderMonthly();['start','investedStart','pm','stepup','ret','infl','div','drip','taxtop','years'].forEach(id=>document.getElementById(id).addEventListener('input',simulate));simulate();suLoadFile().then(()=>{renderPriceSummary();simulate()});
 // Un solo cambio EUR/USD para todo el panel; al cambiarlo se repinta lo que depende de él.
 function useFx(rate,note){
  const old=fxRate();statementFxRate=rate;reFx(old);eToroPrices();
@@ -161,12 +164,12 @@ async function loadStatementFX(){
  }catch(e){   // respaldo: el cambio que GitHub guarda junto a los datos de eToro
   try{const j=await(await fetch(DATA_URL+'fx.json',{cache:'no-cache'})).json();rate=Number(j.usd.EUR);note='(datos del panel, '+j.updated.slice(0,10)+').'}catch(x){rate=0}
  }
- if(rate>0)useFx(rate,note);else useFx(fxRate(),'(sin conexión: valor provisional 1,1195; recarga para reintentar).');
+ if(rate>0)useFx(rate,note);else useFx(fxRate(),savedPx&&savedPx.fx>0?'(sin conexión: último cambio conocido, del '+savedPx.stamp+').':'(sin conexión: valor provisional 1,1195; recarga para reintentar).');
 }
 function toggleCcy(){const toEur=!PROJ_EUR;['start','investedStart','pm'].forEach(id=>{const el=document.getElementById(id),v=+el.value||0;el.value=(toEur?v/fxRate():v*fxRate()).toFixed(2)});PROJ_EUR=toEur;try{localStorage.setItem('carteraProjCcy',toEur?'EUR':'USD')}catch(x){}simulate();renderPriceSummary()}
-['start','div'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{e.target.dataset.touched='1'}));
+['start','div'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{e.target.dataset.touched='1'},true));   // antes que simulate, que lo consulta
 const fxReady=loadStatementFX();
-savedPx=loadPx();if(savedPx&&savedPx.fx>0)reFx(savedPx.fx);applySnap();renderPriceSummary();
+savedPx=loadPx();if(savedPx&&savedPx.fx>0){statementFxRate=savedPx.fx;syncInvested()}applySnap();renderPriceSummary();
 {const stEl=document.getElementById('priceStatus');
 stEl.textContent=(savedPx?'Precios guardados de '+savedPx.stamp:'Precios de referencia de tus capturas de eToro (no en vivo)')+'. Actualizando…';refreshPrices(true)}
 setInterval(()=>{const b=document.getElementById('refreshPrices');if(!document.hidden&&b&&!b.disabled)refreshPrices(true)},600000);

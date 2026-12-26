@@ -107,6 +107,8 @@ function suD1Load(t,H){
  }catch(e){SUD1[t]={s:'fail',pts:old,at:Date.now()}}
  if(typeof curView!=='undefined'&&curView==='asset')scheduleApp();})();
 }
+// Día desde el que se mide un periodo: el último cierre de esa fecha o anterior (si no hay ninguno a menos de 10 días, null).
+const suFrom=(E,days)=>{const a=E[E.length-1][0]-days,p=E.filter(x=>x[0]<=a).pop();return p&&a-p[0]<=10?p:null},SU_DAYS={'1m':30,'1y':365,'3y':1095,'5y':1826,'10y':3652};
 function suSeriesFor(t){
  const H=SU.hist[t],g=SU.rg[t]||(SU.rg[t]={k:'1y',m:'p'}),E=suEff(t,H),last=E[E.length-1][0];
  if(g.k==='1d'){
@@ -124,7 +126,7 @@ function suSeriesFor(t){
   return {pts,intra:true,a:E[0][0],b:last};
  }
  let a=E[0][0],b=last;
- if(g.k==='custom'){a=g.a;b=g.b}else if(g.k==='ytd')a=Math.floor(Date.UTC(new Date().getUTCFullYear(),0,1)/864e5);else if(g.k!=='max')a=last-({'1m':30,'1y':365,'3y':1095,'5y':1826}[g.k]||365);
+ if(g.k==='custom'){a=g.a;b=g.b}else if(g.k==='ytd'){const j=Date.UTC(new Date().getUTCFullYear(),0,1)/864e5,p=E.filter(x=>x[0]<j).pop();a=p?p[0]:j}else if(g.k!=='max'){const n=SU_DAYS[g.k]||365,p=suFrom(E,n);a=p?p[0]:last-n}
  let pts=E.filter(x=>x[0]>=a&&x[0]<=b);if(pts.length<2)pts=E.slice(-2);
  return {pts,intra:false,a:pts[0][0],b:pts[pts.length-1][0]};
 }
@@ -140,36 +142,37 @@ function suDrawChart(t){
  const CM=cmps.map((sym,i)=>{const D=suCmpBest(sym,days[0]),raw=suCmpAt(D.e,days),b0=raw.find(v=>v!=null),kr=suRate(D.ccy||H.ccy);
   return {sym,col:SU_CMPC[i%SU_CMPC.length],val:raw.map(v=>v==null?null:rel?(b0?(v/b0-1)*100:null):v*kr)}});
  const allv=val.concat(...CM.map(c=>c.val.filter(v=>v!=null)));
- let mn=Math.min(...allv),mx=Math.max(...allv);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.08;mn-=pd;mx+=pd;
- const X=i=>pl+i/(pts.length-1)*(W-pl-pr),Y=v=>pt+(1-(v-mn)/(mx-mn))*(Hh-pt-pb);
- const fy=v=>rel?fmt(v,1)+' %':fmt(v,Math.abs(v)>=100?0:2)+' $',nx=W<500?3:5;
+ let mn=Math.min(...allv),mx=Math.max(...allv);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.08;mn-=pd;mx+=pd;if(!rel)mn=Math.max(0,mn);
+ // Eje horizontal según la fecha (el historial es semanal en los años antiguos); en el día, por orden.
+ const d0=pts[0][0],sp=pts[pts.length-1][0]-d0||1,X=S.intra?i=>pl+i/(pts.length-1)*(W-pl-pr):i=>pl+(pts[i][0]-d0)/sp*(W-pl-pr),Y=v=>pt+(1-(v-mn)/(mx-mn))*(Hh-pt-pb);
+ const st=niceStep((mx-mn)/6),dc=st<.1?2:st<1?rel?1:2:0,fy=v=>fmt(v||0,dc)+(rel?' %':' $'),nx=W<500?3:5;
  const dt=x=>S.intra?new Date(x*1000):new Date(x*864e5),span=S.intra?0:pts[pts.length-1][0]-pts[0][0];
  const fx=x=>{const d=dt(x);return S.intra?d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):span>1500?String(d.getUTCFullYear()):span>240?d.toLocaleDateString('es-ES',{month:'short',year:'2-digit',timeZone:'UTC'}):d.toLocaleDateString('es-ES',{day:'numeric',month:'short',timeZone:'UTC'})};
- let gr='';for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=Y(v);gr+=`<line x1="${pl}" x2="${W-pr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--bd)"/><text x="${pl-8}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mu)">${fy(v)}</text>`}
- for(let k=0;k<=nx;k++){const i=Math.round(k*(pts.length-1)/nx),x=X(i);gr+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pt}" y2="${Hh-pb}" stroke="var(--bd)" opacity=".6"/><text x="${x.toFixed(1)}" y="${Hh-8}" text-anchor="${k===0?'start':k===nx?'end':'middle'}" font-size="11" fill="var(--mu)">${fx(pts[i][0])}</text>`}
- const up=val[val.length-1]>=val[0],col=up?'var(--up)':'var(--dn)',ln=a=>a.map(([i,v],n)=>(n?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(''),pn=H.real0!=null&&!S.intra?pts.filter(x=>x[0]<H.real0).length:0;
+ let gr='';for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){const y=Y(v);gr+=`<line x1="${pl}" x2="${W-pr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--bd)"/><text x="${pl-8}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mu)">${fy(v)}</text>`}
+ for(let k=0;k<=nx;k++){const i=Math.round(k*(pts.length-1)/nx),x=pl+k/nx*(W-pl-pr);gr+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pt}" y2="${Hh-pb}" stroke="var(--bd)" opacity=".6"/><text x="${x.toFixed(1)}" y="${Hh-8}" text-anchor="${k===0?'start':k===nx?'end':'middle'}" font-size="11" fill="var(--mu)">${fx(S.intra?pts[i][0]:d0+sp*k/nx)}</text>`}
+ const chg=S.intra&&SU.data[t]&&suCurPct(SU.data[t])!=null?suCurPct(SU.data[t]):(pts[pts.length-1][1]/base-1)*100,up=chg>=0,col=up?'var(--up)':'var(--dn)',ln=a=>a.map(([i,v],n)=>(n?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(''),pn=H.real0!=null&&!S.intra?pts.filter(x=>x[0]<H.real0).length:0;
  const line=ln(val.map((v,i)=>[i,v])),dash=pn>1?ln(val.slice(0,pn+1).map((v,i)=>[i,v])):'',solid=pn>1?ln(val.slice(pn).map((v,i)=>[i+pn,v])):line;
  const cmpP=CM.map((c2,k)=>{const seg=[];let cur=[];c2.val.forEach((v,i)=>{if(v==null){if(cur.length>1)seg.push(cur);cur=[]}else cur.push([i,v])});if(cur.length>1)seg.push(cur);
   return seg.map(sg=>`<path d="${ln(sg)}" fill="none" stroke="${c2.col}" stroke-width="1.8" stroke-linejoin="round" opacity=".95"/>`).join('')+`<circle id="suCd${k+1}" r="4" fill="${c2.col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/>`}).join('');
  const E=suEff(t,H),e0=E[0][0],e1=E[E.length-1][0],fa=S.intra?0:(S.a-e0)/(e1-e0),fb=S.intra?1:(S.b-e0)/(e1-e0);
  const yrs=[];for(let y=new Date(e0*864e5).getUTCFullYear()+1;y<=new Date(e1*864e5).getUTCFullYear();y+=Math.max(1,Math.ceil((new Date(e1*864e5).getUTCFullYear()-new Date(e0*864e5).getUTCFullYear())/6))){const f=(Date.UTC(y,0,1)/864e5-e0)/(e1-e0);yrs.push(`<span style="left:${(f*100).toFixed(2)}%">${y}</span>`)}
- const chg=(pts[pts.length-1][1]/base-1)*100;
  box.innerHTML=`<div class="su-chbox"><svg id="suChSvg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Gráfico de precio"><defs><linearGradient id="suGrd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity=".22"/><stop offset="1" stop-color="${up?'#22c55e':'#ef4444'}" stop-opacity="0"/></linearGradient></defs>${gr}${CM.length&&rel?'':`<path d="${line}L${X(pts.length-1).toFixed(1)} ${Hh-pb}L${pl} ${Hh-pb}Z" fill="url(#suGrd)"/>`}${dash?`<path d="${dash}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="1 5" stroke-linecap="round" opacity=".8"/>`:''}<path d="${solid}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>${cmpP}<line id="suCx" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="var(--mu)" stroke-dasharray="4 4" visibility="hidden"/><circle id="suCd" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" visibility="hidden"/></svg><div id="suTip" class="su-tip" hidden></div></div>
  <div class="su-rb">${SU_RB.map(r=>`<button type="button" class="${(g.k===r[0])?'on':''}" data-su="rg" data-k="${r[0]}">${r[1]}</button>`).join('')}<span class="su-chg ${chg>=0?'g':'r'}">${suS(chg,2)}</span>
  <div class="su-sl${S.intra?' off':''}" data-t="${esc(t)}"><i class="su-sb" style="left:${(fa*100).toFixed(2)}%;width:${((fb-fa)*100).toFixed(2)}%"></i><b class="su-sh" data-w="a" style="left:${(fa*100).toFixed(2)}%"></b><b class="su-sh" data-w="b" style="left:${(fb*100).toFixed(2)}%"></b><div class="su-sy">${yrs.join('')}</div></div></div>`;
- SU.cur={t,pts,val,rel,W,Hh,pl,pr,X,Y,fy,intra:S.intra,real0:H.real0,pname:H.pname,CM};
+ SU.cur={t,up,pts,val,rel,W,Hh,pl,pr,X,Y,fy,intra:S.intra,real0:H.real0,pname:H.pname,CM};
 }
 function suHover(e){
  const c=SU.cur,svg=document.getElementById('suChSvg');if(!c||!svg)return;
  const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.W;
  if(x<c.pl||x>c.W-c.pr){suHoverOff();return}
- const i=Math.max(0,Math.min(c.pts.length-1,Math.round((x-c.pl)/(c.W-c.pl-c.pr)*(c.pts.length-1)))),px=c.X(i),py=c.Y(c.val[i]);
+ let i=0;for(let k=1;k<c.pts.length;k++)if(Math.abs(c.X(k)-x)<Math.abs(c.X(i)-x))i=k;
+ const px=c.X(i),py=c.Y(c.val[i]);
  const cx=svg.querySelector('#suCx'),cd=svg.querySelector('#suCd'),tip=document.getElementById('suTip');
  cx.setAttribute('x1',px);cx.setAttribute('x2',px);cx.setAttribute('visibility','visible');cd.setAttribute('cx',px);cd.setAttribute('cy',py);cd.setAttribute('visibility','visible');
  (c.CM||[]).forEach((c2,k)=>{const n=svg.querySelector('#suCd'+(k+1));if(!n)return;const v=c2.val[i];
   if(v==null){n.setAttribute('visibility','hidden')}else{n.setAttribute('cx',px);n.setAttribute('cy',c.Y(v));n.setAttribute('visibility','visible')}});
  const p=c.pts[i],d=c.intra?new Date(p[0]*1000).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):suIso(p[0]);
- tip.innerHTML=`<b>${d}</b><br><span style="color:${c.val[c.val.length-1]>=c.val[0]?'var(--up)':'var(--dn)'}">●</span> ${esc(c.t)}: <b>${c.rel?suS(c.val[i],2):suPrice(p[1],SU.hist[c.t].ccy)}</b>`
+ tip.innerHTML=`<b>${d}</b><br><span style="color:${c.up?'var(--up)':'var(--dn)'}">●</span> ${esc(c.t)}: <b>${c.rel?suS(c.val[i],2):suPrice(p[1],SU.hist[c.t].ccy)}</b>`
  +(c.CM||[]).map(c2=>c2.val[i]==null?'':`<br><span style="color:${c2.col}">●</span> ${esc(c2.sym)}: <b>${c.rel?suS(c2.val[i],2):fmt(c2.val[i],2)+' $'}</b>`).join('')
  +(!c.intra&&c.real0!=null&&p[0]<c.real0?`<br><small>estimado con ${esc(c.pname)}</small>`:'');tip.hidden=false;
  const bw=svg.parentElement.getBoundingClientRect().width,left=px/c.W*r.width;tip.style.left=Math.min(Math.max(left+12,0),bw-150)+'px';tip.style.top=Math.max(0,py/c.Hh*r.height-54)+'px';
@@ -225,7 +228,7 @@ function suWarnCard(d){
 }
 /* --- cabecera --- */
 function suHead(d){
- const p=d.price,E=d.k==='etf'?d.etf:d.stock,tags=[d.k==='etf'?'ETF':LANG==='en'?'Stock':'Acción',d.k==='etf'?suSeg(E.segment):suSec(E.sector),d.k==='etf'?'':E.exchange].filter(Boolean);
+ const p=d.price,E=d.k==='etf'?d.etf:d.stock,tags=[suMetal(d)?'ETC':d.k==='etf'?'ETF':LANG==='en'?'Stock':'Acción',d.k==='etf'?suSeg(E.segment):suSec(E.sector),d.k==='etf'?'':E.exchange].filter(Boolean);
  const logo=d.logo?`<img class="su-logo s${suBand(d.score)}" src="${esc(d.logo)}" alt="" referrerpolicy="no-referrer" onerror="var s=document.createElement('span');s.className='su-logo su-logo0 s${suBand(d.score)}';s.textContent='${esc((d.t||'?').slice(0,2))}';this.replaceWith(s)">`:`<span class="su-logo su-logo0 s${suBand(d.score)}" aria-hidden="true">${esc((d.t||'?').slice(0,2))}</span>`;
  const nw=d.warn?d.warn.n:0,wchip=nw?`<button type="button" class="su-warn" data-su="tab" data-t="${esc(d.t)}" data-k="scores" title="Ver los avisos de Stock Unlock">⚠ ${nw} ${nw===1?'aviso':'avisos'} <i>›</i></button>`:'';
  const cls=v=>v==null?'':v>=0?'g':'r',utc=t=>t?new Date(/Z|[+-]\d\d:?\d\d$/.test(t)?t:t+'Z'):null,tf=dt=>dt?dt.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}):'';
@@ -237,18 +240,18 @@ function suHead(d){
  const main=`<div class="su-px"><b>${suPrice(px,ccy)}</b>${chg!=null?`<span class="${cls(chg)}">${chg>=0?'+':'−'}${fmt(Math.abs(suCv(chg,ccy)),2)} (${suS(pct,2)})</span>`:''}<small>${tag}${stamp?' · '+stamp:''}</small></div>`;
  const extOk=p.ext!=null&&p.extPct!=null&&(!live||(pdt&&pdt.getTime()>q.mtime*1000+60000));
  const ext=extOk?`<div class="su-px su-ext"><b>${suPrice(p.ext,p.ccy)}</b><span class="${cls(p.extPct)}">${suS(p.extPct,3)}</span><small>${p.pre?'pre-mercado':'post-mercado'}${pdt?' · '+tf(pdt):''}</small></div>`:'';
- return `<div class="card su-head">${logo}<div class="su-id"><b>${esc(d.name)}</b><span>${esc(d.t)} · ${tags.map(esc).join(' · ')}</span><div class="su-act"></div></div><div class="su-hr">${main}${ext}${wchip}${suBadge(d.score)}</div></div>`;
+ return `<div class="card su-head">${logo}<div class="su-id"><h1>${esc(d.name)}</h1><span>${esc(d.t)} · ${tags.map(esc).join(' · ')}</span><div class="su-act"></div></div><div class="su-hr">${main}${ext}${wchip}${suMetal(d)?'':suBadge(d.score)}</div></div>`;
 }
 /* --- perfil (dos columnas, como la web) --- */
 const suStar=' <em class="su-star" title="Métrica recomendada por Stock Unlock">★</em>';
 function suProfile(d){
- if(d.k==='etf'){const e=d.etf;
-  return `<div class="card su-prof"><div class="su-ph"><h3>Perfil del ETF</h3>${e.primary&&e.primary!==d.t?`<span class="muted">Datos de ${esc(e.primary)}</span>`:''}</div><div class="su-mg two">
+ if(d.k==='etf'){const e=d.etf,mt=suMetal(d);
+  return `<div class="card su-prof"><div class="su-ph"><h3>${mt?'Perfil del ETC':'Perfil del ETF'}</h3>${e.primary&&e.primary!==d.t?`<span class="muted">Datos de ${esc(e.primary)}</span>`:''}</div><div class="su-mg two">
   ${suM('Patrimonio (AUM)',suBig(e.aum,e.aumCcy),'aum')}${suM('Valor liquidativo (NAV)',e.nav==null?'—':suPrice(e.nav,e.aumCcy),'nav')}
-  ${suM('Gastos anuales (TER)',suP(e.ter),'ter')}${suM('PER medio',suF(e.pe),'pe')}
-  ${suM('Calificación de gastos',e.terGrade?`<em class="su-grade g${esc(e.terGrade)}">${esc(e.terGrade)} · ${esc(SU_GR[e.terLabel]||e.terLabel)}</em>`:'—','ter')}${suM('P/B medio',suF(e.pb),'pb')}
-  ${suM('Volumen medio',e.avgVol==null?'—':suBig(e.avgVol,''))}${suM('Rentab. por dividendo',e.yield?suP(e.yield):'0 % (acumula)','yield')}
-  ${suM('Web',e.site?`<a href="${esc(e.site)}" target="_blank" rel="noopener noreferrer">Ver fondo ↗</a>`:'—')}${suM('Segmento',esc(suSeg(e.segment)||'—'))}
+  ${suM('Gastos anuales (TER)',suP(e.ter),'ter')}${mt?'':suM('PER medio',suF(e.pe),'pe')}
+  ${mt?'':suM('Calificación de gastos',e.terGrade?`<em class="su-grade g${esc(e.terGrade)}">${esc(e.terGrade)} · ${esc(SU_GR[e.terLabel]||e.terLabel)}</em>`:'—','ter')+suM('P/B medio',suF(e.pb),'pb')}
+  ${suM('Volumen medio',e.avgVol==null?'—':suBig(e.avgVol,''))}${mt?'':suM('Rentab. por dividendo',e.yield?suP(e.yield):'0 % (acumula)','yield')}
+  ${suM('Web',e.site?`<a href="${suOk(e.site)}" target="_blank" rel="noopener noreferrer">Ver fondo ↗</a>`:'—')}${suM('Segmento',esc(suSeg(e.segment)||'—'))}
   ${suM('País de domicilio',esc(suPais(e.country)))}${suM('Fecha de inicio',suDate(e.inception))}</div></div>`}
  const s=d.stock;
  return `<div class="card su-prof"><div class="su-ph"><h3>Perfil de la acción</h3>${s.primary&&s.primary!==d.t?`<span class="muted">Datos de ${esc(s.primary)}</span>`:''}<span class="su-star-n">${suStar.trim()} recomendada</span></div><div class="su-mg two">
@@ -266,12 +269,14 @@ function suProfile(d){
 function suMore(d){
  const s=d.stock,H=SU.hist[d.t],E=H?suEff(d.t,H):[],yr=E.length&&E[0][0]<=E[E.length-1][0]-364?E.filter(x=>x[0]>E[E.length-1][0]-365).map(x=>x[1]):null;
  // Máximo y mínimo salen del mismo historial que el gráfico; si no está, los da Stock Unlock.
+ // Las variaciones, igual (sin el tramo estimado con el índice); así salen del ticker que tienes y no de otra bolsa.
+ const own=H&&H.real0!=null?E.filter(x=>x[0]>=H.real0):E,chY=(n,v)=>{if(!own.length)return suS(v);const p=suFrom(own,SU_DAYS[n+'y']);return suS(p?(own[own.length-1][1]/p[1]-1)*100:null)};
  const r52=(f,v)=>yr?suPrice(f(...yr),H.ccy):v==null?'—':suPrice(v,s.mcapCcy);
  return `<div class="card"><div class="su-ph"><h3>Más métricas</h3>${s.primary&&s.primary!==d.t?`<span class="muted">Datos de ${esc(s.primary)}</span>`:''}</div><div class="su-mg">
   ${suM('Margen bruto',suP(s.gm))}${suM('Margen operativo',suP(s.om))}${suM('Margen neto',suP(s.nm))}${suM('Margen FCF',suP(s.fm))}
   ${suM('ROE',suP(s.roe),'roe')}${suM('ROIC',suP(s.roic),'roic')}${suM('Ratio corriente',suF(s.cr),'cr')}${suM('Deuda / capital',suF(s.de),'de')}
   ${suM('Máx. 52 sem.',r52(Math.max,s.hi52))}${suM('Mín. 52 sem.',r52(Math.min,s.lo52))}
-  ${suM('Variación 1 año',suS(s.ch1))}${suM('Variación 3 años',suS(s.ch3))}${suM('Variación 5 años',suS(s.ch5))}${suM('Variación 10 años',suS(s.ch10))}
+  ${suM('Variación 1 año',chY(1,s.ch1))}${suM('Variación 3 años',chY(3,s.ch3))}${suM('Variación 5 años',chY(5,s.ch5))}${suM('Variación 10 años',chY(10,s.ch10))}
   ${suM('CAGR FCF 3 años',suP(s.fcf3))}${suM('PER medio 5 años',suF(s.pe5))}</div></div>`;
 }
 /* --- tarjeta de puntuación (con las categorías bloqueadas, como en la web) --- */
@@ -306,12 +311,12 @@ function suNewsMini(D){
 }
 function suAbout(d){
  const s=d.stock;if(!s.desc)return '';
- return `<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3>${s.site?`<a class="more" style="margin:0" href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Web ↗</a>`:''}</div><p class="why su-clamp" style="margin:0 0 10px">${esc(suTr(s.desc))}${/[.…]$/.test(s.desc)?'':'…'}</p><div class="su-mg one">${suM('Salida a bolsa',suDate(s.ipo))}${suM('Industria','<span class="wr">'+esc(suInd(s.industry)||'—')+'</span>')}${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Bolsa',esc(s.exchange||'—'))}${suM('País',esc(suPais(s.country)))+suM('Moneda de sus cuentas',esc(s.repCcy||'—'))}${suM('Sector GICS',esc(suSec(s.sector)||'—'))}</div></div>`;
+ return `<div class="card"><div class="su-ph"><h3>Sobre la empresa</h3>${s.site?`<a class="more" style="margin:0" href="${suOk(s.site)}" target="_blank" rel="noopener noreferrer">Web ↗</a>`:''}</div><p class="why su-clamp" style="margin:0 0 10px">${esc(suTr(s.desc))}${/[.…]$/.test(s.desc)?'':'…'}</p><div class="su-mg one">${suM('Salida a bolsa',suDate(s.ipo))}${suM('Industria','<span class="wr">'+esc(suInd(s.industry)||'—')+'</span>')}${suM('Empleados',s.employees?fmt(s.employees,0):'—')}${suM('Bolsa',esc(s.exchange||'—'))}${suM('País',esc(suPais(s.country)))+suM('Moneda de sus cuentas',esc(s.repCcy||'—'))}${suM('Sector GICS',esc(suSec(s.sector)||'—'))}</div></div>`;
 }
 function suPage(d){
  suEnsureHist(d.t);if(d.k==='stock')suEnsureDet(d.t,d.k);
  const D=SU.det[d.t];let h=`<div class="su-wrap"><div class="su-chp">${suChartCard(d)}${suProfile(d)}</div>`;
- if(d.k==='etf'){
+ if(suMetal(d));else if(d.k==='etf'){
   const e=d.etf,hold=e.holdings.map(x=>[x[1]||x[0],x[3]||0]);
   h+=`<div class="su-two"><div class="card"><div class="su-ph"><h3>Desglose de posiciones</h3><span class="muted">Top 100 de ${fmt(e.hCount||hold.length,0)}</span></div>${suDonut(hold)}</div>${e.sectors.length?`<div class="card"><div class="su-ph"><h3>Desglose por sectores</h3></div>${suDonut(e.sectors.map(x=>[suSec(x[0]),x[1]]))}</div>`:''}</div>`;
   h+=`<div class="su-two">${e.countries.length?`<div class="card"><div class="su-ph"><h3>Desglose por países</h3></div>${suDonut(e.countries.map(c=>[suPais(c[0]),c[1]]))}</div>`:''}${suScoreCard(d)}</div>`+suHoldings(d);

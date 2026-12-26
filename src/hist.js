@@ -5,7 +5,7 @@ const histCache={},histState={};
 let priceRange='1mo';
 async function yahooRange(symbol,range){
  const yr=range==='7d'?'1mo':range,url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range='+yr+'&interval='+HINT[range];
- const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+ const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('HTTP '+r.status);
  const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0],cl=res&&res.indicators&&res.indicators.quote&&res.indicators.quote[0]&&res.indicators.quote[0].close,ts=res&&res.timestamp;
  if(!cl||!ts)throw new Error('Sin histórico');
  let closes=[],times=[];cl.forEach((v,i)=>{if(Number(v)>0){closes.push(Number(v));times.push(Number(ts[i]))}});

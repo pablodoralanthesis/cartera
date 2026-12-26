@@ -16,22 +16,29 @@ jobs:
           node-version: "22"
       - run: node src/datos.js data
       - run: node src/nube.js data
+        if: ${{ !cancelled() }}
       - run: node src/etoro.js data
+        if: ${{ !cancelled() }}
         env:
           ETORO_API_KEY: ${{ secrets.ETORO_API_KEY }}
           ETORO_USER_KEY: ${{ secrets.ETORO_USER_KEY }}
           ETORO_USER: As_de_ases
       - run: node src/etoro-pos.js data
+        if: ${{ !cancelled() }}
         env:
           ETORO_API_KEY: ${{ secrets.ETORO_API_KEY }}
           ETORO_USER_KEY: ${{ secrets.ETORO_USER_KEY }}
       - run: node src/stockunlock.js data
+        if: ${{ !cancelled() }}
         continue-on-error: true
       - run: node src/divcheck.js data
+        if: ${{ !cancelled() }}
         continue-on-error: true
       - run: node src/noticias-es.js data
+        if: ${{ !cancelled() }}
         continue-on-error: true
       - name: Commit si hay cambios
+        if: ${{ !cancelled() }}
         run: |
           git add data
           if ! git diff --cached --quiet; then
@@ -40,3 +47,7 @@ jobs:
             git commit -m "Datos del panel $(date -u +%Y-%m-%dT%H:%M)"
             git pull --rebase -q && git push
           fi
+      # Si eToro lleva más de 30 h sin responder, el workflow sale en rojo y GitHub avisa por correo.
+      - name: Comprobar que las posiciones son recientes
+        if: ${{ !cancelled() }}
+        run: node -e "const h=(Date.now()-Date.parse(JSON.parse(require('fs').readFileSync('data/posiciones.json')).updated))/36e5;console.log('posiciones de hace',h.toFixed(1),'h');if(!(h<30))process.exit(1)"
