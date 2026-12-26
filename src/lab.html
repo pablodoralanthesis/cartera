@@ -22,7 +22,6 @@ function save(){try{localStorage.setItem('labPortfolio1',JSON.stringify([book,fl
 const btn=(v,k,on=false)=>'<button type="button" class="'+(on?'on':'')+'" data-v="'+esc(String(v))+'">'+k+'</button>',pc=x=>fmt(x*100)+' %',money=x=>fmt(x)+' $',wb=x=>'<span class="wbar"><i style="width:'+Math.min(100,x*100).toFixed(1)+'%"></i></span>',how=t=>'<details class="card"><summary>Cómo se calcula</summary>'+t+'</details>'
 function geo(){
 let groups=new Map(),curr=new Map(),sum=0,missing=[],fallback=0
-const aliases={'United States':'United States of America',US:'United States of America',USA:'United States of America',UK:'United Kingdom','United Kingdom of Great Britain and Northern Ireland':'United Kingdom',Korea:'South Korea','Czech Republic':'Czechia','Korea (South)':'South Korea','Korea, Republic of':'South Korea',TW:'Taiwan',FR:'France',DE:'Germany',CN:'China',JP:'Japan'},names={'United States of America':'Estados Unidos','United Kingdom':'Reino Unido',Germany:'Alemania',France:'Francia',Japan:'Japón','South Korea':'Corea del Sur',Taiwan:'Taiwán',Spain:'España',Switzerland:'Suiza',Netherlands:'Países Bajos',Canada:'Canadá',Italy:'Italia',Sweden:'Suecia',Brazil:'Brasil',Denmark:'Dinamarca',Singapore:'Singapur',Finland:'Finlandia','South Africa':'Sudáfrica',Belgium:'Bélgica',Mexico:'México',Ireland:'Irlanda',Norway:'Noruega',Poland:'Polonia',Malaysia:'Malasia',Thailand:'Tailandia',Greece:'Grecia',Turkey:'Turquía','New Zealand':'Nueva Zelanda',Hungary:'Hungría',Peru:'Perú',Philippines:'Filipinas',Czechia:'Chequia','Hong Kong':'Hong Kong',Austria:'Austria'}
 for(let x of allStats().L){
 let {t,u,cost,cc}=x.a;if(!u)continue
 let v=x.v?x.v*fxRate():cost;if(!v){missing.push(t);continue}if(!x.v)fallback+=v
@@ -32,11 +31,11 @@ curr.set(c,(curr.get(c)||0)+v)
 let fixed={TSM:'Taiwan','SAP.DE':'Germany','MC.PA':'France','IJPA.L':'Japan','ICGA.DE':'China'}[t],parts=['WSLV.L','PPFB.DE'].includes(t)?[['Metales',100]]:d?.etf?.countries?.length?d.etf.countries:[[fixed||d?.stock?.country||'Sin desglose',100]]
 let left=100
 for(let [n,w] of [...parts,['Sin desglose',100]]){
-w=Math.min(left,+w);if(!(w>0))continue;left-=w;n=aliases[n]||n
+w=Math.min(left,+w);if(!(w>0))continue;left-=w;n=SU_ALIAS[n]||n
 if(!groups.has(n))groups.set(n,{v:0,a:[]})
 let g=groups.get(n);g.v+=v*w/100;g.a.push([t,v*w/100])
 }}
-let list=[...groups].sort((a,b)=>b[1].v-a[1].v),label=n=>esc(LANG==='en'&&n!=='Metales'?n:names[n]||n)
+let list=[...groups].sort((a,b)=>b[1].v-a[1].v),label=n=>esc(LANG==='en'&&n!=='Metales'?n:SU_PAIS[n]||n)
 if(!sum)return '<div class="card"><p class="muted">Sin posiciones valoradas.</p></div>'
 if(!groups.has(country))country=list.find(([n])=>world[n])?.[0]||list[0][0]
 let G=groups.get(country),W=n=>(groups.get(n)?.v||0)/sum,top=list[0][1].v/sum
@@ -59,8 +58,8 @@ chart=()=>axChart(panel.querySelector('#perfCh'),{S:[{n:'En dólares',v:U,c:'var
 let pts=(e-v)*100
 return '<div class="grid dkpi">'+dKpi('Rentabilidad acumulada',sp2((v-1)*100),'<span>desde el '+MR_ETORO.since+'</span>',gr(v-1))+dKpi('En euros',ok?sp2((e-1)*100):'—','la misma cartera, medida en euros',ok?gr(e-1):'')+dKpi('Efecto del cambio de divisa',ok?sgn(pts)+fmt(pts)+' <small>puntos</small>':'—',ok?(pts<0?'el dólar ha bajado frente al euro':'el dólar ha subido frente al euro'):'falta el histórico del euro',ok?gr(pts):'')+dKpi('Mayor caída',pc(dd),'desde un máximo, a cierre de mes','r')+'</div><div class="card"><div class="lbl-row"><span class="lbl">Rentabilidad acumulada</span><a class="more" style="margin:0" href="#/daily" onclick="dailyTab=\'ret\'">Ver mes a mes →</a></div><div id="perfCh"></div></div>'+how('<p>Se encadenan las rentabilidades mensuales oficiales de eToro hasta el '+MR_ETORO.asOf.split('-').reverse().join('/')+', que no cuentan tus aportaciones. El último mes puede estar incompleto. En Inicio la cifra es algo distinta porque allí no se cuenta el primer mes, que fue parcial.</p>')+'<details class="card"'+(flows?' open':'')+'><summary>Calcular la rentabilidad anual de tu dinero (TIR)</summary><p>Escribe un movimiento por línea, en dólares y por orden de fecha: aportaciones en negativo, retiradas en positivo y, al final, el valor de tu cuenta. Se guarda solo en este navegador.</p><textarea aria-label="Movimientos" placeholder="2025-01-01 -1000&#10;2026-01-01 1100">'+esc(flows)+'</textarea><button type="button" class="chip" data-v="calc">Calcular</button> <b>'+(flows?irr(flows):'')+'</b></details>'
 }
-// Retención en origen por mercado y acciones ordinarias por ADR (Stock Unlock da el dividendo de TSMC por acción de Taiwán).
-const RET={TSM:.21,DE:.26375,PA:.25},ADR={TSM:5},NP={Monthly:12,Quarterly:4,'Semi-annually':2,Annually:1}
+// Retención en origen por mercado.
+const RET={TSM:.21,DE:.26375,PA:.25},NP={Monthly:12,Quarterly:4,'Semi-annually':2,Annually:1}
 // Compras mensuales del plan hechas antes de una fecha (incl: contando ese mismo día).
 const compras=(d,incl)=>{let [y,m,x]=d.split('-').map(Number);return y*12+m+(x>DCA_DAY||incl&&x===DCA_DAY?1:0)}
 function unitsAt(a,ex){
@@ -80,7 +79,7 @@ let k=y-p[0].slice(0,4);if(k>0)list.push([y+p[0].slice(4),+p[1].slice(0,4)+k+p[1
 }
 for(let [date,ex,p,c,f] of list){
 if(book.some(r=>r.t===a.t&&Math.abs(Date.parse(r.date)-Date.parse(date))<=10*864e5))continue
-let u=unitsAt(a,ex),g=u*p*(ADR[a.t]||1)*suRate(c);if(!g)continue
+let u=unitsAt(a,ex),g=u*p*suRate(c);if(!g)continue
 out.push({date,t:a.t,ex,g,tax:g*(RET[a.t]??RET[a.t.split('.')[1]]??0),paid:date<=today,u,info:(f==='est'?'fecha e importe estimados':ex<=today&&a.exu?.[ex]==null?'unidades estimadas':'')})
 }}
 return out

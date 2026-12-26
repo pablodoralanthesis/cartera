@@ -29,7 +29,7 @@ function axHover(e){
  tip.style.top='8px';tip.style.left=Math.max(0,px+12+tip.offsetWidth>c.W?px-12-tip.offsetWidth:px+12)+'px';
 }
 document.addEventListener('pointermove',axHover);document.addEventListener('pointerdown',axHover);
-window.addEventListener('resize',()=>{if(curView==='dashboard')renderEvo();else if(curView==='proyeccion')simulate()});
+let axW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===axW)return;axW=innerWidth;if(curView==='dashboard')renderEvo();else if(curView==='proyeccion')simulate();else if(curView==='asset')scheduleApp()});
 function renderEvo(){
  const box=document.getElementById('evo');if(!box||!box.clientWidth)return;
  if(!dataReady){box.innerHTML='<p class="muted">Cargando rentabilidad…</p>';return}

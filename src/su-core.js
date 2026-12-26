@@ -100,7 +100,7 @@ function suFlat(nodes,data,dep,out){nodes.forEach(n=>{const m=data[n.kpi]||{},y=
  if(n.format==='displayOnly'||y.length||q.length||t.length)out.push([n.kpi,n.displayName,dep,n.bold?1:0,n.format,y,q,t]);suFlat(n.nestedKpis||[],data,dep+1,out)})}
 const SU_VAL=['priceToEarnings','priceToEbitda','priceToFreeCashFlow','priceToOperatingCashFlow','priceToOperatingIncome','priceToSales','priceToBook','evToEarnings','evToEbit','evToEbitda','evToFreeCashFlow','evToOperatingCashFlow','evToSales','forwardPe'];
 const SU_AVG5={priceToEarnings:'avgPriceToEarnings5yr',priceToEbitda:'avgPriceToEbitda5yr',priceToFreeCashFlow:'avgPriceToFcf5yr',priceToOperatingCashFlow:'avgPriceToOcf5yr',priceToOperatingIncome:'avgPriceToOi5yr',priceToSales:'avgPriceToSales5yr'};
-const suTrim=a=>{if(a.length<3)return a;const i=a.findIndex(x=>x[1]!==a[0][1]);return i<0?a:a.slice(Math.max(0,i-1))};
+const suTrim=a=>{if(a.length<3)return a;const i=a.findIndex(x=>x[1]!==a[0][1]);return i<2?a:a.slice(i)};
 function suNormDiv(D){
  if(!D||!(D.allDividendPayments||[]).length&&!D.currentDividendData)return null;
  const c=D.currentDividendData;

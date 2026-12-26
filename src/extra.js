@@ -29,7 +29,7 @@ function techCard(x,I){
  const rs=T.rsi==null?null:Math.round(T.rsi),rsTxt=rs==null?'':rs>=70?'sobrecompra (≥ 70)':rs<=30?'sobreventa (≤ 30)':'zona normal';
  const notes=[];
  if(T.m50!=null&&T.m200!=null)notes.push(T.m50>=0&&T.m200>=0?'Cotiza por encima de sus medias de 50 y 200 sesiones: tendencia de fondo positiva.':T.m50<0&&T.m200<0?'Cotiza por debajo de sus medias de 50 y 200 sesiones: tendencia de fondo débil.':'Está entre sus medias de 50 y 200 sesiones: señales mixtas.');
- if(T.hi>-2)notes.push('Está cerca de su máximo de '+(T.full?'52 semanas':'el periodo')+'.');
+ if(T.hi>-2)notes.push('Está cerca de su máximo '+(T.full?'de 52 semanas':'del periodo')+'.');
  return `<div class="card"><div class="lbl">Indicadores técnicos</div><div class="mgrid">${m('RSI (14 sesiones)',rs==null?'—':rs,rsTxt)}${m('Frente a la media de 50 sesiones',pc(T.m50))}${m('Frente a la media de 200 sesiones',pc(T.m200),T.m200==null?'hacen falta 200 cierres':'')}${m(T.full?'Desde el máximo de 52 semanas':'Desde el máximo del periodo',pc(T.hi))}${m(T.full?'Desde el mínimo de 52 semanas':'Desde el mínimo del periodo',pc(T.lo))}${m('Volatilidad (1 mes, anualizada)',T.vol==null?'—':pct(T.vol))}</div>${notes.length?`<p class="muted" style="margin:10px 0 0">${notes.join(' ')}</p>`:''}<p class="muted" style="font-size:12px;margin:6px 0 0">Calculado con los cierres diarios de Yahoo Finance en la moneda de cotización.</p></div>`;
 }
 

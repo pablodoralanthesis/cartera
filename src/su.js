@@ -13,7 +13,7 @@ fetch(DATA_URL+'fx.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=
 const suCv=(v,c)=>v==null?v:v*suRate(c);
 function suBig(v,c){
  if(v==null)return '—';if(c)v=suCv(v,c);const a=Math.abs(v);
- return (a>=1e12?fmt(v/1e12,2)+' B':a>=1e9?fmt(v/1e9,2)+' mil M':a>=1e6?fmt(v/1e6,2)+' M':a>=1e3?fmt(v/1e3,1)+' k':fmt(v,2))+(c?' $':'');
+ return (a>=1e12?fmt(v/1e12,2)+' B':a>=1e9?fmt(v/1e9,2)+(LANG==='en'&&!c?' B':' mil M'):a>=1e6?fmt(v/1e6,2)+' M':a>=1e3?fmt(v/1e3,1)+' k':fmt(v,2))+(c?' $':'');
 }
 const suPrice=(v,c)=>v==null?'—':fmt(c?suCv(v,c):v,2)+(c?' $':'');
 const suDate=s=>{if(!s)return '—';const d=new Date(s.length<=5?'2000-'+s:s);return isNaN(d)?esc(s):d.toLocaleDateString('es-ES',s.length<=5?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'})};
@@ -39,7 +39,27 @@ const SUH={
 };
 const SU_SEC={'Information Technology':'Tecnología','Financials':'Finanzas','Industrials':'Industriales','Health Care':'Salud','Consumer Discretionary':'Consumo discrecional','Communication Services':'Comunicaciones','Consumer Staples':'Consumo básico','Energy':'Energía','Materials':'Materiales','Utilities':'Servicios públicos','Real Estate':'Inmobiliario'};
 const SU_GR={Excellent:'Excelente',Good:'Buena',Average:'Media',Poor:'Mala','Very Poor':'Muy mala'};
-const suSec=n=>SU_SEC[n]||n;
+const suSec=n=>LANG==='en'?n:SU_SEC[n]||n;
+// Países: nombres distintos para el mismo país y su nombre en español (también los usa el mapa de lab.html).
+const SU_ALIAS={'United States':'United States of America',US:'United States of America',USA:'United States of America',UK:'United Kingdom','United Kingdom of Great Britain and Northern Ireland':'United Kingdom',Korea:'South Korea','Czech Republic':'Czechia','Korea (South)':'South Korea','Korea, Republic of':'South Korea',TW:'Taiwan',FR:'France',DE:'Germany',CN:'China',JP:'Japan'},SU_PAIS={'United States of America':'Estados Unidos','United Kingdom':'Reino Unido',Germany:'Alemania',France:'Francia',Japan:'Japón','South Korea':'Corea del Sur',Taiwan:'Taiwán',Spain:'España',Switzerland:'Suiza',Netherlands:'Países Bajos',Canada:'Canadá',Italy:'Italia',Sweden:'Suecia',Brazil:'Brasil',Denmark:'Dinamarca',Singapore:'Singapur',Finland:'Finlandia','South Africa':'Sudáfrica',Belgium:'Bélgica',Mexico:'México',Ireland:'Irlanda',Norway:'Noruega',Poland:'Polonia',Malaysia:'Malasia',Thailand:'Tailandia',Greece:'Grecia',Turkey:'Turquía','New Zealand':'Nueva Zelanda',Hungary:'Hungría',Peru:'Perú',Philippines:'Filipinas',Czechia:'Chequia','Hong Kong':'Hong Kong',Austria:'Austria'};
+const suPais=n=>{if(!n)return '—';if(/^[A-Z]{2}$/.test(n))try{return new Intl.DisplayNames([LANG],{type:'region'}).of(n)}catch(e){return n}n=SU_ALIAS[n]||n;return LANG==='en'?n.replace(' of America',''):SU_PAIS[n]||n};
+const SU_SEG={'Large Cap':'Grandes empresas','Mid Cap':'Empresas medianas','Small Cap':'Empresas pequeñas','Total Market':'Todo el mercado','Broad Market':'Todo el mercado',Gold:'Oro',Silver:'Plata','Precious Metals':'Metales preciosos'};
+const suSeg=n=>LANG==='en'?n:SU_SEG[n]||n;
+// Acciones ordinarias que hay en cada ADR: Stock Unlock da los datos por acción de Taiwán y el panel enseña el ADR.
+const SU_ADR={TSM:5};
+// Deja los datos por acción en la misma unidad que el precio del panel (ficha del listado).
+const suPorAdr=(t,d)=>{const k=SU_ADR[t],s=d.stock;if(k&&s&&!s.adr){['eps','divRate','hi52','lo52','lp'].forEach(f=>{if(s[f]!=null)s[f]*=k});s.adr=k}return d};
+// Lo mismo con el detalle, y quita el primer punto ficticio (6,9 % / 4,2) con que Stock Unlock rellena el tramo bloqueado.
+const suPorAdrDet=(t,D)=>{
+ const k=SU_ADR[t],v=D.div;if(v){if(v.yld?.[0]?.[1]===6.9)v.yld.shift();if(v.dps?.[0]?.[1]===4.2)v.dps.shift()}
+ if(!k||D.adr)return D;D.adr=k;
+ if(v){v.pay.forEach(p=>p[2]*=k);v.dps.forEach(p=>p[1]*=k);if(v.cur?.rate)v.cur.rate*=k}
+ for(const f of ['eps','dps'])(D.an?.est?.[f]||[]).forEach(x=>[1,2,3,5].forEach(i=>{if(x[i]!=null)x[i]*=k}));
+ Object.values(D.fin?.sec||{}).flat().forEach(r=>{const m=SU_PS.test(r[0])?k:/SharesOutstanding$/.test(r[0])?1/k:1;if(m!==1)[5,6,7].forEach(i=>r[i].forEach(x=>{if(x[1]!=null)x[1]*=m}))});
+ return D};
+const SU_PS=/^dilutedEps|PerShare$/;
+// Ancho real de una tarjeta de la ficha (entera o media): así el texto de los gráficos no se encoge al escalar el SVG.
+const suCw=half=>{const w=document.getElementById('assetBody').clientWidth||1100;return Math.max(260,Math.round(half&&innerWidth>=960?(w-16)/2-48:w-(innerWidth<=640?48:48)))};
 const suM=(l,v,h)=>`<div class="su-m"><span${h?` title="${esc(SUH[h]||h)}"`:''}>${l}${h?' <i>?</i>':''}</span><b>${v}</b></div>`;
 /* --- carga: archivo de GitHub primero, API en vivo (vía proxy) para el resto --- */
 /* Traducciones al español de textos de Stock Unlock (descripciones y avisos): archivo de GitHub, caché del navegador y, si falta, traducción en vivo */
@@ -52,7 +72,7 @@ function suTr(t){
 }
 async function suLoadFile(){
  if(SU.fileState!=='idle')return;SU.fileState='loading';
- try{const r=await fetch(DATA_URL+'stockunlock.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();Object.keys(j.items||{}).forEach(t=>{if(!SU.data[t])SU.data[t]=j.items[t]});SU.updated=j.updated;SU.fileState='ok'}
+ try{const r=await fetch(DATA_URL+'stockunlock.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();Object.keys(j.items||{}).forEach(t=>{if(!SU.data[t])SU.data[t]=suPorAdr(t,j.items[t])});SU.updated=j.updated;SU.fileState='ok'}
  catch(e){SU.fileState='fail'}
 }
 async function suLive(t){
@@ -66,7 +86,7 @@ async function suLive(t){
 async function suEnsure(t){
  if(!t||SU.data[t]||SU.busy[t])return;SU.busy[t]=1;SU.state[t]='loading';
  const to=setTimeout(()=>{if(SU.busy[t]&&!SU.data[t]){SU.state[t]='fail';scheduleApp()}},12000);   // si tarda demasiado, se enseña la vista de respaldo en vez de esperar sin fin
- try{await suLoadFile();if(!SU.data[t]){const d=await suLive(t);if(d)SU.data[t]=d}}catch(e){}
+ try{await suLoadFile();if(!SU.data[t]){const d=await suLive(t);if(d)SU.data[t]=suPorAdr(t,d)}}catch(e){}
  clearTimeout(to);SU.state[t]=SU.data[t]?'ok':'fail';SU.busy[t]=0;scheduleApp();
 }
 /* --- gráficos --- */
@@ -76,11 +96,11 @@ function suDonut(items){
  const arcs=top.map((x,i)=>{const len=Math.max(0,x[1]/100*C),s=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${SU_PAL[i%SU_PAL.length]}" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 80 80)"><title>${esc(x[0])}: ${fmt(x[1],2)} %</title></circle>`;off+=len;return s}).join('');
  return `<div class="su-donut"><svg viewBox="0 0 160 160" role="img" aria-label="Reparto">${arcs}</svg><ul>${top.map((x,i)=>`<li><i style="background:${SU_PAL[i%SU_PAL.length]}"></i><span>${esc(x[0])}</span><b>${fmt(x[1],2)} %</b></li>`).join('')}</ul></div>`;
 }
-function suBars(f){
+function suBars(f,half){
  const yrs=(f.rev.length?f.rev:f.ni).map(x=>x[0]);if(!yrs.length)return '';
  const S=[['Ingresos',f.rev,'#10b981'],['Beneficio',f.ni,'#6366f1'],['Flujo de caja libre',f.fcf,'#f87171']],val=(a,y)=>{const r=a.find(x=>x[0]===y);return r?r[1]:null};
- const mx=Math.max(...S.flatMap(s=>s[1].map(x=>x[1])),1),W=900,H=230,pl=78,pb=24,gw=(W-pl)/yrs.length,bw=Math.min(34,gw/4);
- let g='';[0,.5,1].forEach(k=>{const y=H-pb-k*(H-pb-14);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${pl-6}" y="${y+3}" text-anchor="end" font-size="12" fill="var(--mu)">${suBig(mx*k,f.ccy)}</text>`});
+ const mx=Math.max(...S.flatMap(s=>s[1].map(x=>x[1])),1),W=suCw(half),H=230,pl=84,pb=24,gw=(W-pl)/yrs.length,bw=Math.min(34,gw/4);
+ let g='';[0,.5,1].forEach(k=>{const y=H-pb-k*(H-pb-14);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${pl-6}" y="${y+3}" text-anchor="end" font-size="11" fill="var(--mu)">${k?suBig(mx*k,f.ccy).replace(/,\d+/,''):'0'}</text>`});
  yrs.forEach((y,i)=>{const cx=pl+gw*i+gw/2;S.forEach((s,j)=>{const v=val(s[1],y);if(v==null)return;const h=Math.max(0,v/mx*(H-pb-14)),x=cx+(j-1)*(bw+3)-bw/2;g+=`<rect x="${x.toFixed(1)}" y="${(H-pb-h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3" fill="${s[2]}"><title>${s[0]} ${y}: ${suBig(v,f.ccy)}</title></rect>`});g+=`<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mu)">${y}</text>`});
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ingresos, beneficio y flujo de caja por año" class="su-bars">${g}</svg><div class="su-leg">${S.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]}</span>`).join('')}</div>`;
 }
@@ -96,7 +116,7 @@ function suHoldings(d){
  const rows=SU.rows[d.t]||10,pages=Math.max(1,Math.ceil(H.length/rows)),pg=Math.min(SU.page[d.t]||0,pages-1);
  return `<div class="card"><div class="su-ph"><h3>Principales posiciones</h3><span class="muted">${H.length} de ${fmt(d.etf.hCount||H.length,0)} · a ${suDate(d.etf.hDate)}</span></div>
  <div class="sc"><table class="su-t"><tr><th>Ticker</th><th>Empresa</th><th>Puntuación</th><th>% del ETF</th><th>Valor de mercado</th><th>Acciones</th></tr>
- ${H.slice(pg*rows,pg*rows+rows).map(h=>`<tr${h[0]?` data-go="#/t/${encodeURIComponent(h[0])}" style="cursor:pointer"`:''}><td><b>${esc(h[0]||'—')}</b></td><td>${esc(h[1])}</td><td>${suBadge(h[2])}</td><td>${suP(h[3])}</td><td>${h[4]==null?'—':'$'+fmt(h[4],0)}</td><td>${h[5]==null?'—':fmt(h[5],0)}</td></tr>`).join('')}</table></div>
+ ${H.slice(pg*rows,pg*rows+rows).map(h=>`<tr${h[0]?` data-go="#/t/${encodeURIComponent(h[0])}" style="cursor:pointer"`:''}><td><b>${esc(h[0]||'—')}</b></td><td>${esc(h[1])}</td><td>${suBadge(h[2])}</td><td>${suP(h[3])}</td><td>${h[4]==null?'—':fmt(h[4],0)+' $'}</td><td>${h[5]==null?'—':fmt(h[5],0)}</td></tr>`).join('')}</table></div>
  <div class="su-pg"><button type="button" class="chip" data-su="pg" data-t="${esc(d.t)}" data-d="-1"${pg?'':' disabled'}>Anterior</button><span class="muted">Página ${pg+1} de ${pages}</span><button type="button" class="chip" data-su="pg" data-t="${esc(d.t)}" data-d="1"${pg<pages-1?'':' disabled'}>Siguiente</button>
  <label class="muted">Filas <select data-su="rows" data-t="${esc(d.t)}">${[10,25,50,100].map(n=>`<option${n===rows?' selected':''}>${n}</option>`).join('')}</select></label></div></div>`;
 }
@@ -109,8 +129,8 @@ function suAnalyst(s,price){
  <ul class="su-rl">${T.map((n,i)=>`<li><i style="background:${cols[i]}"></i><span>${names[i]}</span><b>${n}</b><span class="muted">${fmt(n/tot*100,0)} %</span></li>`).join('')}</ul>`:''}</div>`;
 }
 function suPeers(s){
- if(!s.peers.length)return '';
- return `<div class="card"><div class="su-ph"><h3>Competidores</h3></div><div class="su-peers">${s.peers.map(p=>`<a href="#/t/${encodeURIComponent(p[0])}"><b>${esc(p[0])}</b><span>${esc(suInd(p[1]))}</span><em>${p[2]==null?'—':suPrice(p[2],p[3])}</em><small class="${(p[4]||0)>=0?'g':'r'}">${suS(p[4])}</small>${p[5]!=null?suBadge(p[5]):''}</a>`).join('')}</div></div>`;
+ const P=s.peers.filter(p=>p[0]!==s.primary);if(!P.length)return '';
+ return `<div class="card"><div class="su-ph"><h3>Competidores</h3></div><div class="su-peers">${P.map(p=>`<a href="#/t/${encodeURIComponent(p[0])}"><b>${esc(p[0])}</b><span>${esc(suInd(p[1]))}</span><em>${p[2]==null?'—':suPrice(p[2],p[3])}</em><small class="${(p[4]||0)>=0?'g':'r'}">${suS(p[4])}</small>${p[5]!=null?suBadge(p[5]):''}</a>`).join('')}</div></div>`;
 }
 const suWait=t=>`<div class="card su-wrap"><p class="muted" style="margin:0">${SU.state[t]==='fail'?'No hay ficha de Stock Unlock para '+esc(t)+' (o no se pudo cargar).':'Cargando métricas de Stock Unlock…'}</p></div>`;
 /* --- Cartera: tabla comparativa con las métricas de todos tus activos --- */
@@ -128,7 +148,7 @@ function renderSuPort(){
  const th=SU_COLS.map(c=>`<th aria-sort="${c[0]===SU.sort.k?(s>0?'ascending':'descending'):'none'}"><button type="button" class="thb" data-su="sort" data-k="${c[0]}">${c[1]} <span>${c[0]===SU.sort.k?(s>0?'▲':'▼'):'↕'}</span></button></th>`).join('');
  const tr=rows.map(d=>{const e=d.k==='etf',x=e?d.etf:d.stock;return `<tr data-go="#/t/${encodeURIComponent(d.t)}" style="cursor:pointer"><td><b>${esc(d.t)}</b><br><span class="muted">${esc(d.name)}</span></td><td>${suBadge(d.score)}${d.warn&&d.warn.n?` <span class="su-warn sm" title="Avisos de Stock Unlock: ${d.warn.n}">⚠ ${d.warn.n}</span>`:''}</td><td>${suPrice(suCurPx(d),d.price.ccy)}</td><td class="${(suCurPct(d)||0)>=0?'g':'r'}">${suS(suCurPct(d))}</td>
   <td>${e?(x.ter==null?'—':fmt(x.ter,2)+' % <span class="muted">TER</span>'):(x.divYield?suP(x.divYield)+' <span class="muted">div.</span>':'—')}</td><td>${suF(e?x.pe:x.pe)}</td><td>${suF(x.pb)}</td>
-  <td>${e?suBig(x.aum,x.aumCcy):suBig(x.mcapUsd||x.mcap,x.mcapUsd?'USD':x.mcapCcy)}</td><td>${esc((e?x.segment:suSec(x.sector))||'—')}</td></tr>`}).join('');
+  <td>${e?suBig(x.aum,x.aumCcy):suBig(x.mcapUsd||x.mcap,x.mcapUsd?'USD':x.mcapCcy)}</td><td>${esc((e?suSeg(x.segment):suSec(x.sector))||'—')}</td></tr>`}).join('');
  host.innerHTML=`<div class="card"${wait?` style="min-height:${L.length*62+130}px"`:''}><div class="su-ph"><h3>Métricas de tus activos</h3><span class="muted">${rows.length} de ${L.length}${wait?' · cargando '+wait+'…':''}${SU.updated?' · Stock Unlock, '+new Date(SU.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div>
  ${rows.length?`<div class="sc"><table class="su-t"><tr>${th}</tr>${tr}</table></div><p class="muted" style="margin:10px 0 0;font-size:12.5px">Pulsa un activo para ver su ficha completa: perfil, puntuación, composición y posiciones principales.</p>`:'<p class="muted">Cargando métricas…</p>'}</div>`;
 }
@@ -142,6 +162,7 @@ renderAsset=function(S){
  const head=el.querySelector('.ahead');if(!head)return;
  suEnsure(t);const d=SU.data[t];
  head.insertAdjacentHTML('afterend',d?suTabbed(d):suWait(t));
+ if(d){const s=el.querySelector('.su-act');head.querySelectorAll('.tagp,.chip').forEach(b=>s.appendChild(b));head.style.display='none'}   // un solo encabezado: el de la ficha
  if(d){const r=el.querySelector('#suRoot');if(r)r.classList.add('su-only')}   // acciones y ETF: solo la ficha de Stock Unlock, sin la vista antigua debajo
  if(!d&&SU.state[t]!=='fail'){const w=head.nextElementSibling;if(w)for(let n=w.nextElementSibling;n;n=n.nextElementSibling)n.style.display='none'}   // cargando: solo cabecera y aviso, sin la vista antigua debajo
  const root=el.querySelector('#suRoot');

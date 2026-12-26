@@ -29,6 +29,8 @@ const rules=[
  [/^(\S+) (con reinversión \(DRIP\)|retorno total|solo precio)(:?)(.*)$/,m=>m[1]+' '+({'con reinversión (DRIP)':'DRIP','retorno total':'total return','solo precio':'price only'})[m[2]]+m[3]+m[4]],
  [/^Dividendos (\d+)\/(\d+) · (.+)$/,m=>'Dividends '+m[1]+'/'+m[2]+' · '+m[3]],[/^hace (\d+) (h|d|min) · (.+)$/,m=>m[1]+' '+m[2]+' ago · '+m[3]],[/^hace minutos · (.+)$/,m=>'minutes ago · '+m[1]],[/^ayer · (.+)$/,m=>'yesterday · '+m[1]],
  [/^(Ene|Abr|Ago|Dic)$/,m=>mesEn(m[1])],[/^Dividendo de (.+)$/,m=>m[1]+' dividend'],[/^Ver noticias de (.+)$/,m=>'News for '+m[1]],[/^Resaltar (.+)$/,m=>'Highlight '+m[1]],[/^Ver (.+) en Yahoo Finance$/,m=>'View '+m[1]+' on Yahoo Finance'],
+ [/^Último: (.+?)( · la fuente no registra cambios más recientes)?$/,m=>'Latest: '+fin(m[1])+(m[2]?' · the source has no more recent changes':'')],
+ [/^(.+?) → (.+)$/,m=>{const a=dateRules(m[1]),b=dateRules(m[2]);return a&&b?a+' → '+b:null}],
  [/^Añadir (.+)$/,m=>'Add '+m[1]],[/^Sobre (.+)$/,m=>'About '+m[1]],[/^Datos de (.+)$/,m=>'Data from '+m[1]],[/^Quitar (.+)$/,m=>'Remove '+m[1]],
  [/^(.+?): (\d[^]*)$/,m=>{const h=head(m[1]);return h?h+': '+fin(m[2],1):null}],
  [/^(.+?) · (.+)$/,m=>{const a=head(m[1]),b=head(m[2]);return a||b?(a||m[1])+' · '+(b||m[2]):null}]

@@ -19,13 +19,13 @@ function suRetSeries(t,v,k){
 function suDrawRet(t,v){
  const box=document.getElementById('suRet');if(!box)return;const k=SU.rr[t]||'5y',R=suRetSeries(t,v,k);
  if(!R){box.innerHTML=SU.hs[t]==='fail'?'<p class="muted">No hay historial de precios para calcular los retornos.</p>':'<p class="muted">Cargando historial de precios…</p>';return}
- const W=900,Hh=420,pl=58,pr=14,pt=14,pb=30,all=R.pts.flatMap(p=>[p[1],p[2],p[3]]).concat(R.spy?R.spy.map(p=>p[1]):[]);
+ const W=suCw(),Hh=W<500?280:400,pl=52,pr=14,pt=14,pb=30,nx=W<500?3:5,all=R.pts.flatMap(p=>[p[1],p[2],p[3]]).concat(R.spy?R.spy.map(p=>p[1]):[]);
  let mn=Math.min(...all,0),mx=Math.max(...all,0);const pd=(mx-mn)*.06;mn-=pd;mx+=pd;
  const sp=R.t1-R.t0||1,X=d=>pl+(d-R.t0)/sp*(W-pl-pr),Y=y=>pt+(1-(y-mn)/(mx-mn))*(Hh-pt-pb);
- let g='';for(let i=0;i<=4;i++){const y=mn+(mx-mn)*i/4,py=Y(y);g+=`<line x1="${pl}" x2="${W-pr}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--bd)"/><text x="${pl-8}" y="${(py+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mu)">${fmt(y,0)}%</text>`}
+ let g='';for(let i=0;i<=4;i++){const y=mn+(mx-mn)*i/4,py=Y(y);g+=`<line x1="${pl}" x2="${W-pr}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--bd)"/><text x="${pl-8}" y="${(py+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mu)">${fmt(y,0)} %</text>`}
  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--mu)" opacity=".5" stroke-dasharray="3 4"/>`;
  const n=sp>1500?Math.ceil(sp/365.25/7):0;
- for(let i=0;i<=5;i++){const d=R.t0+sp*i/5,x=X(d),dd=new Date(d*864e5);g+=`<text x="${x.toFixed(1)}" y="${Hh-9}" text-anchor="${i===0?'start':i===5?'end':'middle'}" font-size="11" fill="var(--mu)">${sp>1000?dd.getUTCFullYear():dd.toLocaleDateString('es-ES',{month:'short',year:'2-digit',timeZone:'UTC'})}</text>`}
+ for(let i=0;i<=nx;i++){const d=R.t0+sp*i/nx,x=X(d),dd=new Date(d*864e5);g+=`<text x="${x.toFixed(1)}" y="${Hh-9}" text-anchor="${i===0?'start':i===nx?'end':'middle'}" font-size="11" fill="var(--mu)">${sp>1000?dd.getUTCFullYear():dd.toLocaleDateString('es-ES',{month:'short',year:'2-digit',timeZone:'UTC'})}</text>`}
  const path=(a,ix)=>a.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[ix]).toFixed(1)).join('');
  const L=[['drip',3,'#22c55e',`${t} con reinversión (DRIP)`],['tot',2,'#60a5fa',`${t} retorno total`],['px',1,'#f59e0b',`${t} solo precio`]];
  let lines=L.map(l=>`<path d="${path(R.pts,l[1])}" fill="none" stroke="${l[2]}" stroke-width="1.8" stroke-linejoin="round"/>`).join('');
@@ -76,7 +76,7 @@ function suDivScore(v,d){
  if(c.yield!=null)parts.push(c.yield>=4?5:c.yield>=2.5?4:c.yield>=1.5?3:c.yield>=.5?2:1);
  return parts.length>=3?+(parts.reduce((a,b)=>a+b,0)/parts.length).toFixed(1):null;
 }
-suDiv=function(d,D){
+function suDiv(d,D){
  const v=D.div;if(!v||!v.cur||(!(v.pay&&v.pay.length)&&!(v.cur.yield>0)))return suNoDiv(d,d.k==='etf'?'No se han encontrado pagos de dividendos para este ETF (acumula: reinvierte dentro del fondo).':'');
  const t=d.t;suEnsureHist(t);suSpy();const yFull=suYieldFull(t,v),sc=suDivScore(v,d);
  const c=v.cur,cg=y=>{const x=v.cagr.find(z=>z[0]===y);return x?suP(x[1],1):'—'},ccy=(v.pay[v.pay.length-1]||[])[3]||'',today=new Date().toISOString().slice(0,10),k=SU.rr[t]||'5y';
@@ -86,7 +86,7 @@ suDiv=function(d,D){
   ['Frecuencia',esc(SU_FQ[c.freq]||c.freq||'—')],['Ex-dividendo',suDate(c.exDiv)],['Fecha de pago',suDate(c.payDate)],...(sc!=null?[['Nota de dividendos (propia)',`<b style="color:var(--bl)">${fmt(sc,1)}</b><span class="muted"> /5</span>`,'Nota propia de 0 a 5: media de cobertura del pago (payout), crecimiento del dividendo (CAGR 5 años), constancia (años sin recorte en la última década) y rentabilidad actual. No es la nota de Stock Unlock.']]:[])])}</div>`;
  const yl=`<div class="card"><div class="su-ph"><h3>Rentabilidad por dividendo histórica</h3>${yFull?`<span class="muted">desde ${yFull[0][0].slice(0,4)} · calculada con pagos y precios</span>`:''}</div>${suLine(yFull||v.yld,{fmt:x=>fmt(x,2)+' %',H:440,label:'Rentabilidad por dividendo',avg:d.k==='stock'?d.stock.dy5:null})}</div>`;
  const yt=suYearTotals(v),tot=yt.reduce((s,x)=>s+x[1],0);
- const yearly=yt.length?`<div class="card"><div class="su-ph"><h3>Dividendos pagados por año</h3><span class="muted">por acción · ${yt[0][0]}–${yt[yt.length-1][0]} · suma total ${fmt(tot,2)} $</span></div>${suCols(yt.map(x=>[x[0].slice(2),x[1]]),x=>fmt(x,2),'#10b981')}</div>`:'';
+ const yearly=yt.length?`<div class="card"><div class="su-ph"><h3>Dividendos pagados por año</h3><span class="muted">por acción · ${yt[0][0]}–${yt[yt.length-1][0]} · suma total ${fmt(tot,2)} $</span></div>${suCols(yt.map(x=>[x[0].slice(2),x[1]]),x=>fmt(x,2),'#10b981',true)}</div>`:'';
  const ret=`<div class="card"><div class="su-ph"><h3>Retornos totales y con reinversión (DRIP)</h3><div class="su-rb su-rr">${SU_RR.map(r=>`<button type="button" class="${k===r[0]?'on':''}" data-su="rr" data-t="${esc(t)}" data-k="${r[0]}">${r[1]}</button>`).join('')}</div></div><div id="suRet"></div><p class="muted su-src">Retorno total = precio + dividendos cobrados sin reinvertir. DRIP = dividendos reinvertidos en el activo el día ex-dividendo. Cálculo propio con precios de Stock Unlock${SU.spy===false?'':' y SPY (Yahoo)'}; sin impuestos ni comisiones.</p></div>`;
  const pays=`<div class="card"><div class="su-ph"><h3>Pagos de dividendos</h3><span class="muted">${v.pay.length} pagos</span></div><div class="su-scroll">${suTbl(['Fecha de pago','Ex-dividendo','Importe','Frecuencia'],v.pay.slice().reverse().map(p=>`<tr><td>${suDate(p[0])}${p[0]>today?' <span class="su-score sc">próximo</span>':''}</td><td>${suDate(p[1])}</td><td>${p[2]==null?'—':fmt(suCv(p[2],p[3]),4)+' $'}</td><td>${esc(SU_FQ[p[4]]||p[4]||'—')}</td></tr>`))}</div></div>`;
  return `<div class="su-two su-dtop">${cur}${yl}</div>${yearly}${ret}${pays}`;
