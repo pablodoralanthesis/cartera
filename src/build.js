@@ -9,15 +9,13 @@ let js=h.slice(h.indexOf('<script>')+8,h.lastIndexOf('</script>'));
 const bStart=h.indexOf('<div class="card" id="s-hoy">'),bEnd=h.indexOf('</main>');
 must(bStart>0&&bEnd>bStart,'cuerpo no encontrado');
 const body=h.slice(bStart,bEnd);
-const ids=['s-hoy','s-reparto','s-posiciones','s-compuesto','s-proyeccion','s-flujos','s-extracto'];
+const ids=['s-hoy','s-compuesto','s-proyeccion','s-flujos','s-extracto'];
 const pos=ids.map(i=>body.indexOf('<div class="card" id="'+i+'"'));
 pos.forEach((p,i)=>must(p>=0&&(i===0||p>pos[i-1]),'sección '+ids[i]+' no encontrada o fuera de orden'));
 const seg={};ids.forEach((id,i)=>{seg[id]=body.slice(pos[i],i+1<ids.length?pos[i+1]:body.length)});
 const rep1=(s,a,b,what)=>{must(s.split(a).length===2,'reemplazo no único: '+what);return s.split(a).join(b)};
-seg['s-posiciones']=rep1(seg['s-posiciones'],'<h2>Posiciones abiertas: unidades y coste acumulado</h2>','<span class="muted" id="assetCount" style="font-size:16px"></span>','h2 posiciones');
 js=rep1(js,'symbol:YF[a.t],marketTime:','symbol:YF[a.t],dayPct:dayPctOf(meta,price),marketTime:','dayPct');
 js=rep1(js,'return {start:valid[0],end:valid[valid.length-1]};','return {start:valid[0],end:valid[valid.length-1],closes:valid};','closes');
-seg['s-posiciones']=rep1(seg['s-posiciones'],'<button type="button" id="viewList">Lista</button></div></div>','<button type="button" id="viewList">Lista</button></div><button type="button" class="topsearch addbtn" data-act="search"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Añadir activo</span></button></div>','botón añadir');
 js=rep1(js,"return {start:valid[0],end:valid[valid.length-1],closes:valid};","const vt=[];closes.forEach((v,i)=>{if(Number(v)>0)vt.push(res.timestamp&&res.timestamp[i])});return {start:valid[0],end:valid[valid.length-1],closes:valid,times:vt};",'fechas de cierre');
 const hk='const hist=await yahooMonthlyChange(YF[a.t]);const cur=priceCache[a.t];if(!cur||!(cur.eurValue>0))return;';
 js=rep1(js,hk,'const hist=await yahooMonthlyChange(YF[a.t]);const cur=priceCache[a.t];if(!cur)return;cur.closes=hist.closes.slice(-23);cur.times=hist.times.slice(-23);cur.monthPct=(hist.end/hist.start-1)*100;if(!(cur.eurValue>0))throw 0;','guardar cierres');
@@ -31,9 +29,6 @@ js=rep1(js,'const fmt=(n,d=2)=>','loadCustom();const fmt=(n,d=2)=>','cargar aña
 const rl='renderLive(total,valid.length,valid.filter(a=>priceCache[a.t].fresh).length);}';
 js=rep1(js,rl,rl.slice(0,-1)+'scheduleApp();}','hook precios');
 js=rep1(js,'const end=rows[rows.length-1],realEnd=','const end=rows[rows.length-1];lastProj={end,finalYear};scheduleApp();const realEnd=','hook proyección');
-const t0=js.indexOf('g.innerHTML=D.assets.map(a=>{const q=priceCache[a.t],v='),t1=js.indexOf("document.addEventListener('DOMContentLoaded'",t0);
-must(t0>0&&t1>t0,'plantilla de tarjetas no encontrada');
-js=js.slice(0,t0)+"g.innerHTML=D.assets.map(tileHTML).join('')+addTileHTML();}\n"+js.slice(t1);
 must(js.split('YF[a.t]').length>=5,'usos de YF[a.t]');
 js=js.split('YF[a.t]').join('(YF[a.t]||a.t)');
 const rd=f=>fs.readFileSync(path.join(dir,f),'utf8').replace(/\r\n/g,'\n');
@@ -63,8 +58,6 @@ repAll('usdToEur(-82.58)','usdToEur('+fig('Deposit/Withdrawal FX Conversion Fee'
 repAll('usdToEur(4328.72)','usdToEur('+fig('Transfer to Trading (from eToro Money)','usd')+')','transferencias');
 repAll('usdToEur(-458.25)','usdToEur('+fig('Transfer to eToro Money (from Trading)','usd')+')','transferencias salida');
 repAll('usdToEur(-59.50)','usdToEur('+fig('Withdrawals','usd')+')','retiradas');
-seg['s-posiciones']=rep1(seg['s-posiciones'],'hasta 14/10/2026','hasta '+st.dateEs,'fecha conciliación');
-seg['s-reparto']=rep1(seg['s-reparto'],'las posiciones sin precio disponible se excluyen.</div>','las posiciones sin precio disponible se excluyen.</div><div class="muted" id="allocNote" style="margin-top:4px"></div>','nota reparto');
 seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="17392.35"','value="'+st.equityUsd.toFixed(2)+'"','patrimonio inicial');
 seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="14814.37"','value="'+st.realizedUsd.toFixed(2)+'"','capital inicial');
 {const m=seg['s-extracto'].match(/<b>Base de partida:<\/b>[^<]*14\/10\/2026\./);must(m,'nota base de partida');
@@ -73,7 +66,7 @@ seg['s-proyeccion']=rep1(seg['s-proyeccion'],'value="14814.37"','value="'+st.rea
 js=rep1(js,"const items=[['Rendimiento sobre la cartera final'",rd('cross.js').trim()+"\nconst items=[['Rendimiento sobre la cartera final'",'línea de cruce');
 seg['s-compuesto']=rep1(seg['s-compuesto'],'</div><svg id="compound"','<span><i class="dotl"></i>Año en que el rendimiento acumulado supera lo aportado</span></div><svg id="compound"','leyenda cruce');
 ids.forEach(id=>put('<!--SEG:'+id+'-->',seg[id]));   // los segmentos se pegan al final, con todas sus ediciones
-const fullJs=('const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('dca.js')+'\n'+rd('hist.js')+'\n'+rd('monthret.js')+'\n'+rd('preview.js')+'\n'+rd('insight.js')+'\n'+rd('extra.js')+'\n'+rd('evo.js')+'\n'+rd('diaria.js')+'\n'+rd('su-core.js')+'\n'+rd('su.js')+'\n'+rd('su-tabs.js')+'\n'+rd('su-gen.js')+'\n'+rd('su-div.js')+'\n'+rd('adddlg.js')+'\n'+js+'\n'+rd('post.js')+'\n'+rd('i18n.js').replace('/*DICT*/{}/*END*/',()=>rd('i18n-en.json'))).split("NumberFormat('es-ES'").join('NumberFormat(LOC').split("toLocaleString('es-ES',{minimumFractionDigits").join('toLocaleString(LOC,{minimumFractionDigits');
+const fullJs=('const STATEMENT='+JSON.stringify(st)+';\n'+rd('pre.js')+'\n'+rd('dca.js')+'\n'+rd('hist.js')+'\n'+rd('monthret.js')+'\n'+rd('preview.js')+'\n'+rd('insight.js')+'\n'+rd('extra.js')+'\n'+rd('evo.js')+'\n'+rd('diaria.js')+'\n'+rd('cartera.js')+'\n'+rd('su-core.js')+'\n'+rd('su.js')+'\n'+rd('su-tabs.js')+'\n'+rd('su-gen.js')+'\n'+rd('su-div.js')+'\n'+rd('adddlg.js')+'\n'+js+'\n'+rd('post.js')+'\n'+rd('i18n.js').replace('/*DICT*/{}/*END*/',()=>rd('i18n-en.json'))).split("NumberFormat('es-ES'").join('NumberFormat(LOC').split("toLocaleString('es-ES',{minimumFractionDigits").join('toLocaleString(LOC,{minimumFractionDigits');
 must(!/<\/script/i.test(fullJs),'el JS contiene </script');
 new Function(fullJs);
 put('/*JS*/',fullJs);

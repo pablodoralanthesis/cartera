@@ -61,7 +61,6 @@ function dcaLast(){
  if(applied)return {ym:applied.ym,eur:applied.eur,usd:applied.usd,src:'añadida automáticamente el '+applied.day.split('-').reverse().join('/')};
  return st?{ym:st[0],eur:usdToEur(st[1]),usd:st[1],src:'extracto eToro'}:null;
 }
-function dcaLatestApplied(){return dcaStore.list.filter(dcaApplied).sort((a,b)=>a.ym<b.ym?1:-1)[0]||null}
 function renderDca(){
  const el=document.getElementById('dcaCard');if(!el)return;
  if(dcaAutoRun()){setTimeout(afterDcaChange,0)}
@@ -79,5 +78,4 @@ function renderDca(){
  const prev=dcaStore.list.filter(x=>x.ym!==thisYm).sort((a,b)=>a.ym<b.ym?1:-1);
  const hist=prev.length?`<div class="dcahist"><span class="lbl" style="display:block;margin:14px 0 6px">Aportaciones automáticas anteriores</span>${prev.map(x=>`<div class="dcarow"><span>${monthName(x.ym)}</span><span>${dcaAmt(x)}</span><span class="muted">${dcaApplied(x)?x.legs.length+' activos':'efectivo'}</span><button type="button" class="chip" data-act="dcaUndo" data-ym="${x.ym}">Deshacer</button></div>`).join('')}</div>`:'';
  el.innerHTML=`<span class="lbl">Aportación periódica (DCA)</span><div class="dcagrid"><div class="metric"><span class="muted">Plan mensual</span><b>${peur(plan)}</b><small class="muted">${planUsd()} $ el día ${DCA_DAY} de cada mes · ${planLegs().length} activos</small></div><div class="metric"><span class="muted">Última aportación</span><b>${last?dcaAmt(last):'—'}</b><small class="muted">${last?monthName(last.ym)+' · '+last.src:'sin registro'}</small></div><div class="metric"><span class="muted">Siguiente</span><b>${dayStr(next)}</b><small class="muted">automática</small></div></div>${status}${hist}<p class="muted" style="font-size:12px;margin:10px 0 0">Cada día ${DCA_DAY} se añaden las unidades del plan (${planLegs().map(l=>l.t+' '+l.usd+' $').join(' · ')}) al precio de cierre de ese día, y el importe se suma al capital invertido. Cuando cargues un extracto nuevo, el extracto sustituye a estas aportaciones. Se calculan también en GitHub, así que se ven igual en todos tus navegadores.</p>`;
- const an=document.getElementById('allocNote');if(an){const la=dcaLatestApplied();an.textContent='Posiciones según el extracto eToro del '+STATEMENT.dateEs+(la?' · actualizado el '+la.day.split('-').reverse().join('/')+' con '+usd(la.usd)+' (aportación automática)':'')+'.'}
 }

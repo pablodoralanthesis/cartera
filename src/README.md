@@ -14,7 +14,7 @@ statement.json (extracto eToro)           ─┘
 ```
 
 `build.js` toma del HTML original el `<style>`, el `<script>` y las secciones
-(`s-hoy`, `s-reparto`, `s-posiciones`, `s-compuesto`, `s-proyeccion`, `s-flujos`, `s-extracto`),
+(`s-hoy`, `s-compuesto`, `s-proyeccion`, `s-flujos`, `s-extracto`),
 las parchea y las inyecta en `shell.html` junto con los módulos de abajo.
 
 ### Reconstruir
@@ -45,7 +45,8 @@ node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
 | `insight.js`, `mood.js`, `preview.js`, `adddlg.js` | Resumen de 1/3/6/12 meses, estado de la cartera, vista previa de activos, diálogo «Añadir activo», tablas y paleta. |
 | `extra.js` | Ideas de moneyheap: «La respuesta corta», indicadores técnicos y ficha «Sobre» (`ABOUT`) en la página del activo. |
 | `diaria.js` | Edición diaria: Resumen, Movimientos, Rentabilidad (tú, índices y diferencia) y Eventos (`EVENTS` con fechas confirmadas, reglas orientativas, calendario económico y dividendos previstos de `lab.html`). |
-| `evo.js` | Inicio: gráfico de rentabilidad acumulada frente a los índices, tarjetas «Última sesión» y «Rentabilidad del año» y línea de estado de los precios. |
+| `cartera.js` | Cartera → Posiciones: resumen, tabla única (peso, valor, resultado, precio medio) y reparto real frente al plan mensual. Las pestañas Mapa, Rentabilidad y Dividendos están en `lab.html`; Métricas, en `su.js`. |
+| `evo.js` | `axChart`: gráfico de líneas común a Inicio, Cartera y Proyección. Inicio: gráfico de rentabilidad acumulada frente a los índices, tarjetas «Última sesión» y «Rentabilidad del año» y línea de estado de los precios. |
 | `datos.js` | Lo ejecuta el workflow «Datos del panel» cada 12 h: noticias de Google News y eventos de impacto alto (Forex Factory) en `data/*.json`, que el panel lee desde GitHub Pages. |
 | `nube.js` | Tras `datos.js`, en el mismo workflow: calcula en GitHub las compras del día 2 (`data/dca.json`, misma fórmula que `dca.js`) y los índices de referencia (`data/indices.json`). El panel mezcla las compras con lo del navegador. |
 | `etoro.js` | En el workflow, con los secretos `ETORO_API_KEY` (clave pública) y `ETORO_USER_KEY` (privada, solo lectura): rentabilidad mensual y anual oficial de eToro → `data/rentabilidad.json`, que sustituye a `MR_ETORO` en el panel. |

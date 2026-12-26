@@ -1,5 +1,4 @@
 /* ===== Inicio: rentabilidad acumulada frente a los índices y tarjetas «Última sesión» y «Rentabilidad del año» ===== */
-let evoCur=null;
 const EVO_COL=['var(--ac)','#d97706','#0d9488'];
 // Mismos meses que «¿Le ganas al índice?»: se salta el primero, que fue parcial, y solo cuenta los que tienen dato en todas las series.
 function evoSeries(){
@@ -7,29 +6,38 @@ function evoSeries(){
  const ks=Object.keys(MR_ETORO.m).sort().flatMap(y=>MR_ETORO.m[y].map((v,i)=>v==null?null:[+y,i])).filter(Boolean).slice(1).filter(([y,i])=>S.every(s=>s.m[y]&&s.m[y][i]!=null));
  return {ks,S:S.map(s=>{let a=1;return {n:s.n,v:[0].concat(ks.map(([y,i])=>((a*=1+s.m[y][i]/100)-1)*100))}})};
 }
+// Gráfico de líneas común (Inicio, Cartera → Rentabilidad y Proyección). o: {S:[{n,v,c,b}], lab(i), fy(v), ft(v), from, H, aria}.
+const niceStep=raw=>{const m=10**Math.floor(Math.log10(raw));return [1,2,5,10].find(k=>k*m>=raw*.999)*m};
+function axChart(box,o){
+ const W=box.clientWidth;if(!W)return;
+ const S=o.S,H=o.H||260,all=S.flatMap(s=>s.v),lo=Math.min(...all),hi=Math.max(...all),st=niceStep((hi-lo||1)/5),mn=Math.floor(lo/st)*st,mx=Math.ceil(hi/st)*st,n=S[0].v.length-1,f=o.from||0;
+ const T=[];for(let v=mn;v<=mx+st/9;v+=st)T.push(v);
+ const l=14+7*Math.max(...T.map(v=>o.fy(v).length)),r=10,t=10,b=26,X=i=>l+i/n*(W-l-r),Y=v=>t+(mx-v)/(mx-mn)*(H-t-b);
+ let g=T.map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${Math.abs(v)<st/9?'var(--mu)':'var(--bd)'}"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${o.fy(v)}</text>`).join('');
+ const q=Math.min(W<500?3:6,n);for(let j=0;j<q;j++){const i=Math.round(f+j*(n-f)/(q-1||1));g+=`<text x="${X(i)}" y="${H-6}" text-anchor="${j===q-1?'end':'middle'}">${o.lab(i)}</text>`}
+ box.innerHTML=`${S.length>1?`<div class="su-leg">${S.map(s=>`<span><i style="background:${s.c}"></i><span>${esc(s.n)}</span>${s.b?`<b>${s.b}</b>`:''}</span>`).join('')}</div>`:''}
+ <div class="su-chbox axbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria}" font-size="11.5" fill="var(--mu)">${g}${S.map(s=>`<path d="${s.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).reverse().join('')}<g class="axx" visibility="hidden"><line y1="${t}" y2="${H-b}" stroke="var(--mu)"/>${S.map(s=>`<circle r="4.5" fill="${s.c}" stroke="var(--card)" stroke-width="2"/>`).join('')}</g></svg><div class="su-tip" hidden></div></div>`;
+ box.querySelector('.axbox')._ax={o,X,Y,W,l,r,n};
+}
+function axHover(e){
+ const box=e.target.closest&&e.target.closest('.axbox');
+ document.querySelectorAll('.axbox').forEach(k=>{if(k!==box){k.querySelector('.axx').setAttribute('visibility','hidden');k.querySelector('.su-tip').hidden=true}});
+ if(!box||!box._ax)return;
+ const c=box._ax,o=c.o,x=box.querySelector('.axx'),tip=box.querySelector('.su-tip'),R=box.querySelector('svg').getBoundingClientRect(),i=Math.max(0,Math.min(c.n,Math.round(((e.clientX-R.left)/R.width*c.W-c.l)/(c.W-c.l-c.r)*c.n))),px=c.X(i);
+ const ln=x.querySelector('line');ln.setAttribute('x1',px);ln.setAttribute('x2',px);x.querySelectorAll('circle').forEach((q,k)=>{q.setAttribute('cx',px);q.setAttribute('cy',c.Y(o.S[k].v[i]))});x.setAttribute('visibility','visible');
+ tip.innerHTML=`<b>${o.lab(i)}</b>`+o.S.map(s=>`<div><span style="color:${s.c}">●</span> <span>${esc(s.n)}</span> <b>${o.ft(s.v[i])}</b></div>`).join('');tip.hidden=false;
+ tip.style.top='8px';tip.style.left=Math.max(0,px+12+tip.offsetWidth>c.W?px-12-tip.offsetWidth:px+12)+'px';
+}
+document.addEventListener('pointermove',axHover);document.addEventListener('pointerdown',axHover);
+window.addEventListener('resize',()=>{if(curView==='dashboard')renderEvo();else if(curView==='proyeccion')simulate()});
 function renderEvo(){
  const box=document.getElementById('evo');if(!box||!box.clientWidth)return;
  if(!dataReady){box.innerHTML='<p class="muted">Cargando rentabilidad…</p>';return}
- const {ks,S}=evoSeries();if(ks.length<2){box.innerHTML='<p class="muted">Todavía no hay meses suficientes para dibujar el gráfico.</p>';return}
- const W=box.clientWidth,H=260,l=46,r=10,t=10,b=26,all=S.flatMap(s=>s.v),lo=Math.min(...all),hi=Math.max(...all),st=[5,10,20,25,50,100,200,500].find(s=>(hi-lo)/s<=5)||1000,mn=Math.floor(lo/st)*st,mx=Math.ceil(hi/st)*st,n=ks.length;
- const X=i=>l+i/n*(W-l-r),Y=v=>t+(mx-v)/(mx-mn)*(H-t-b),lab=i=>i?MR_MON[ks[i-1][1]].toLowerCase()+' '+ks[i-1][0]:'Inicio';
- let g='';for(let v=mn;v<=mx;v+=st)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v?'var(--bd)':'var(--mu)'}"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v,0)} %</text>`;
- const q=Math.min(W<500?3:6,n);for(let j=1;j<=q;j++){const i=Math.round(1+(j-1)*(n-1)/(q-1));g+=`<text x="${X(i)}" y="${H-6}" text-anchor="${j===q?'end':'middle'}">${lab(i)}</text>`}
- evoCur={S,X,Y,W,l,r,n,lab};
- box.innerHTML=`<div class="su-leg">${S.map((s,k)=>`<span><i style="background:${EVO_COL[k]}"></i><span>${esc(s.n)}</span><b>${sgn(s.v[n])}${pct(s.v[n])}</b></span>`).join('')}</div>
- <div class="su-chbox"><svg id="evoSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rentabilidad acumulada de tu cartera y de los índices" font-size="11.5" fill="var(--mu)">${g}${S.map((s,k)=>[k,`<path d="${s.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="${EVO_COL[k]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`]).reverse().map(x=>x[1]).join('')}<g id="evoX" visibility="hidden"><line y1="${t}" y2="${H-b}" stroke="var(--mu)"/>${S.map((s,k)=>`<circle r="4.5" fill="${EVO_COL[k]}" stroke="var(--card)" stroke-width="2"/>`).join('')}</g><rect width="${W}" height="${H}" fill="transparent"/></svg><div id="evoTip" class="su-tip" hidden></div></div>
- <p class="muted" style="font-size:12px;margin:6px 0 0">Acumulado desde ${lab(1)}, en dólares. Tu rentabilidad es la oficial de eToro al ${MR_ETORO.asOf.split('-').reverse().join('/')}, sin contar aportaciones; la de los índices incluye dividendos.</p>`;
+ const {ks,S}=evoSeries(),n=ks.length;if(n<2){box.innerHTML='<p class="muted">Todavía no hay meses suficientes para dibujar el gráfico.</p>';return}
+ const lab=i=>i?MR_MON[ks[i-1][1]].toLowerCase()+' '+ks[i-1][0]:'Inicio';
+ axChart(box,{S:S.map((s,k)=>({n:s.n,v:s.v,c:EVO_COL[k],b:sp2(s.v[n])})),lab,from:1,fy:v=>fmt(v,0)+' %',ft:sp2,aria:'Rentabilidad acumulada de tu cartera y de los índices'});
+ box.insertAdjacentHTML('beforeend',`<p class="muted" style="font-size:12px;margin:6px 0 0">Acumulado desde ${lab(1)}, en dólares. Tu rentabilidad es la oficial de eToro al ${MR_ETORO.asOf.split('-').reverse().join('/')}, sin contar aportaciones; la de los índices incluye dividendos.</p>`);
 }
-function evoHover(e){
- const svg=e.target.closest&&e.target.closest('#evoSvg'),x=document.getElementById('evoX'),tip=document.getElementById('evoTip');if(!x||!evoCur)return;
- if(!svg){x.setAttribute('visibility','hidden');tip.hidden=true;return}
- const c=evoCur,R=svg.getBoundingClientRect(),i=Math.max(0,Math.min(c.n,Math.round(((e.clientX-R.left)/R.width*c.W-c.l)/(c.W-c.l-c.r)*c.n))),px=c.X(i);
- const ln=x.querySelector('line');ln.setAttribute('x1',px);ln.setAttribute('x2',px);x.querySelectorAll('circle').forEach((o,k)=>{o.setAttribute('cx',px);o.setAttribute('cy',c.Y(c.S[k].v[i]))});x.setAttribute('visibility','visible');
- tip.innerHTML=`<b>${c.lab(i)}</b>`+c.S.map((s,k)=>`<div><span style="color:${EVO_COL[k]}">●</span> <span>${esc(s.n)}</span> <b>${sgn(s.v[i])}${pct(s.v[i])}</b></div>`).join('');tip.hidden=false;
- tip.style.top='8px';tip.style.left=(px+12+tip.offsetWidth>c.W?px-12-tip.offsetWidth:px+12)+'px';
-}
-document.addEventListener('pointermove',evoHover);document.addEventListener('pointerdown',evoHover);
-window.addEventListener('resize',()=>{if(curView==='dashboard')renderEvo()});
 // Última sesión en euros. Solo cuenta precios de Yahoo (mtime): el de eToro no trae la variación de la sesión.
 function dayStats(){
  const own=allStats().L.filter(x=>x.v>0),L=own.filter(x=>x.day!=null&&x.q.mtime>0),base=L.reduce((s,x)=>s+x.v/(1+x.day/100),0),last=L.length?moodDk(Math.max(...L.map(x=>x.q.mtime))):'';

@@ -79,7 +79,6 @@ function eToroPrices(){
   priceCache[a.t]=Object.assign(q,{price:inEur?unitEur:u,currency:inEur?'EUR':'USD',unitEur,eurValue:unitEur*a.u,symbol:'eToro',mtime:0,marketTime:new Date(at).toLocaleString('es-ES'),fresh:false})});
 }
 const _renderDca=renderDca;renderDca=function(){_renderDca();if(!realPos)return;const d=new Date(realPos.updated).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- const an=document.getElementById('allocNote');if(an)an.textContent='Posiciones reales de eToro, leídas el '+d+(realPos.missing.length?' · en eToro también hay: '+realPos.missing.join(', '):'')+'.';
  const el=document.getElementById('dcaCard');if(el&&!el.querySelector('.realnote'))el.insertAdjacentHTML('beforeend',`<p class="muted realnote" style="font-size:12px;margin:6px 0 0"><b>Unidades reales:</b> las posiciones vienen de eToro (${d}), así que las compras de arriba ya están incluidas en ellas y no se suman dos veces.</p>`)};
 // Compras mensuales calculadas en GitHub: rellenan los meses que este navegador no tiene (lo marcado como «Deshacer» aquí se respeta).
 function dcaMergeRemote(list){

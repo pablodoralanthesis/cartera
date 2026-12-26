@@ -87,13 +87,6 @@ function spark(cl,w,h,color){
  const mn=Math.min(...cl),mx=Math.max(...cl),r=mx-mn||1,pts=cl.map((c,i)=>[(i/(cl.length-1)*(w-6)+3).toFixed(1),(h-4-(c-mn)/r*(h-8)).toFixed(1)]),last=pts[pts.length-1];
  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p.join(',')).join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="3" fill="${color}"/></svg>`;
 }
-function tileHTML(a){
- const s=assetStats(a),t=TREND[s.trend];
- const val=a.u>0?(s.v==null?'—':eur(s.v))+(s.plPct==null?'':' · '+sgn(s.plPct)+pct(s.plPct)):(s.q.price>0?fmt(s.q.price,2)+' '+esc(s.q.currency||'')+' · ':'')+'seguimiento';
- const del=a.custom?`<button type="button" class="tdel" data-act="del" data-t="${esc(a.t)}" title="Quitar de la cartera" aria-label="Quitar ${esc(a.t)} de la cartera">${ICO.trash}</button>`:'';
- return `<a class="tile ${s.trend}" href="#/t/${encodeURIComponent(a.t)}">${del}<span class="tag">${t[1]} ${t[0]}</span><div class="tk">${esc(a.t)}</div><div class="nm">${esc(a.n)}</div>${spark(s.cl,150,36,'#fff')}<div class="tv">${val}</div><div class="foot">${s.week==null?'SIN HISTÓRICO':'5 SESIONES '+sgn(s.week)+pct(s.week)}</div></a>`;
-}
-function addTileHTML(){return `<button type="button" class="tile add" data-act="add"><span class="plus">+</span><span>Añadir activo</span><small>Busca por nombre o ticker</small></button>`}
 function ago(ts){if(!ts)return '';const d=Math.floor((Date.now()/1000-ts)/86400);return d<=0?'hoy':'hace '+d+' d'}
 function newsHTML(items,max){return items.slice(0,max).map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}${n.ts?' · '+ago(n.ts):''}</span><span>${esc(n.t)}</span></div><div class="ti">${esc(n.title)}</div></a>`).join('')}
 function newsFallback(list){return list.map(a=>`<a href="https://finance.yahoo.com/quote/${encodeURIComponent(a.t)}/news" target="_blank" rel="noopener noreferrer"><div class="meta"><span>Yahoo Finance</span><span>${esc(a.t)}</span></div><div class="ti">Ver noticias de ${esc(a.n)}</div></a>`).join('')}
@@ -163,7 +156,6 @@ function bigChart(cl){
 }
 function renderApp(){
  const S=allStats();renderDash(S);renderDca();renderDaily(S);
- const c=document.getElementById('assetCount');if(c)c.textContent=S.L.length+' activos · etiqueta según la variación del último mes (±2 %)';
  if(curView==='asset')renderAsset(S);
 }
 function route(){
@@ -236,7 +228,6 @@ function runPal(i){
  if(it.act==='add'){closeSearch();openAdd();return}
  closeSearch();
  if(it.act==='theme')toggleTheme();
- else if(it.act==='view'){holdView=holdView==='grid'?'list':'grid';try{localStorage.setItem('carteraView',holdView)}catch(e){}renderHoldings();location.hash='#/portfolio'}
  else if(it.act==='refresh'){const r=document.getElementById('refreshPrices');if(r&&!r.disabled)r.click()}
 }
 async function searchRemote(q){
