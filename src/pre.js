@@ -165,12 +165,10 @@ function moveTable(L,def){
 }
 function renderDaily(S){
  const n=S.L.length,withDay=S.L.filter(x=>x.day!=null),byDay=withDay.slice().sort((x,y)=>y.day-x.day),byM=S.L.filter(x=>x.month!=null).sort((x,y)=>y.month-x.month);
- const tabs=[['standout','Destacado del día',''],['movers','Mayores movimientos',byDay.length],['ret','Rentabilidad mensual',''],['events','Próximos eventos',''],['archive','Archivo','']];
+ const tabs=[['standout','Destacado del día',''],['movers','Mayores movimientos',byDay.length],['ret','Rentabilidad mensual',''],['events','Próximos eventos','']];
  document.getElementById('dailyTabs').innerHTML=tabs.map(t=>`<button type="button" data-act="tab" data-tab="${t[0]}" class="${dailyTab===t[0]?'on':''}">${t[1]}${t[2]!==''?`<small>${t[2]}</small>`:''}</button>`).join('');
  const body=document.getElementById('dailyBody');
- arcSave(S);
  if(dailyTab==='events'){body.innerHTML=eventsHTML();return}
- if(dailyTab==='archive'){body.innerHTML=archiveHTML();return}
  if(dailyTab==='ret'){renderMonthRet(S,body);return}
  if(dailyTab==='movers'){body.innerHTML=byDay.length?moveTable(byDay,'day'):'<p class="muted">Todavía no hay variación diaria. Actualiza los precios.</p>';return}
  if(dailyTab==='month'){body.innerHTML=byM.length?moveTable(byM,'month'):'<p class="muted">Todavía no hay histórico mensual. Actualiza los precios.</p>';return}

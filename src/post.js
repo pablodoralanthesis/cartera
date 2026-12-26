@@ -52,8 +52,6 @@ document.addEventListener('click',e=>{
   else if(act==='theme'){toggleTheme();paintTools()}
   else if(act==='ccy'){toggleCcy();paintTools();renderApp()}
   else if(act==='lang'){try{localStorage.setItem('carteraLang',LANG==='en'?'es':'en')}catch(e){}location.reload()}
-  else if(act==='bkExport')backupExport();
-  else if(act==='arcDay'){if(b.dataset.d){arcSel=b.dataset.d;renderApp()}}
   else if(act==='tab'){dailyTab=b.dataset.tab;mvSort=null;renderApp()}
   else if(act==='sort'){const k=b.dataset.k,cur=mvSort||{k:b.dataset.def,d:-1};mvSort=cur.k===k?{k,d:-cur.d}:{k,d:k==='name'?1:-1};renderApp()}
   return;

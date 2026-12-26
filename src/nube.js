@@ -1,4 +1,4 @@
-// Compras mensuales (DCA) y archivo diario calculados en GitHub, para que todos los navegadores vean lo mismo.
+// Compras mensuales (DCA) e índices de referencia calculados en GitHub, para que todos los navegadores vean lo mismo.
 // Lo ejecuta el workflow «Datos del panel» después de datos.js: node src/nube.js <carpeta data>
 // Usa la misma fórmula que dca.js: unidades = importe USD / precio en USD del primer cierre desde el día 2.
 const fs=require('fs'),path=require('path');
@@ -46,18 +46,5 @@ const on=(h,day)=>{for(let i=0;i<h.t.length;i++)if(dk(h.t[i])>=day)return {price
   I.m[sym]=M;
  }catch(e){console.error('indices',e.message)}}
  if(I.m.URTH||I.m.SPY)fs.writeFileSync(path.join(out,'indices.json'),JSON.stringify(I));
- // --- Archivo: foto de la última sesión (variaciones, valor estimado y noticias del día) ---
- const A=rd('archivo.json')||{days:{}},units={};ST.assets.forEach(a=>units[a.t]=a.u);D.list.forEach(e=>e.legs.forEach(l=>units[l.t]=(units[l.t]||0)+l.units));
- const eurusd=fx.c[fx.c.length-1],items=[];let est=0,day='';
- for(const a of ST.assets){const h=H[a.t];if(!h||h.c.length<23)continue;const c=h.c,n=c.length-1,pc=k=>+((c[n]/c[n-k]-1)*100).toFixed(2);
-  items.push({t:a.t,day:pc(1),week:pc(5),month:+((c[n]/c[Math.max(0,n-21)]-1)*100).toFixed(2)});
-  const k=dk(h.t[n]);if(k>day)day=k;
-  const cu=h.cur.toUpperCase();est+=units[a.t]*(cu==='EUR'?c[n]:cu==='USD'?c[n]/eurusd:0)}
- if(items.length&&day){
-  const N=(rd('noticias.json')||{items:[]}).items.filter(x=>dk(x.ts)===day).slice(0,8).map(x=>({t:x.tks[0],title:x.title,link:x.link,pub:x.pub}));
-  A.days[day]={fx:+eurusd.toFixed(4),est:+(est+ST.cashEur).toFixed(2),items:items.sort((a,b)=>b.day-a.day),news:N.length?N:(A.days[day]&&A.days[day].news)||[],src:'github'};
-  const ks=Object.keys(A.days).sort();ks.slice(0,Math.max(0,ks.length-400)).forEach(k=>delete A.days[k]);
- }
- A.updated=now.toISOString();fs.writeFileSync(path.join(out,'archivo.json'),JSON.stringify(A));
- console.log('dca',D.list.map(e=>e.ym).join(','),'archivo',Object.keys(A.days).length,'días, último',day);
+ console.log('dca',D.list.map(e=>e.ym).join(','));
 })();

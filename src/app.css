@@ -232,7 +232,7 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 #v-proyeccion .metric b,#v-proyeccion td,#v-proyeccion .tier-card,#v-proyeccion .chart-tip{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .mrt{table-layout:fixed;width:100%;min-width:900px}.mrt td,.mrt th{text-align:right;white-space:nowrap;padding-left:4px;padding-right:4px}.mrt td:nth-child(2),.mrt th:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis}.mrt td:first-child,.mrt th:first-child{text-align:left}.mrt .mry{border-left:1px solid var(--bd)}
 
-/* Ideas de moneyheap: ficha, eventos, noticias agrupadas, archivo */
+/* Ideas de moneyheap: ficha, eventos, noticias agrupadas */
 .shortans{border-left:3px solid var(--ac)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .metric small{display:block;font-size:12px;margin-top:2px}
@@ -245,8 +245,6 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 .story .meta{font-size:13px;margin-top:4px}
 .story details{margin-top:8px}
 .story details a{display:block;font-size:13px;margin:4px 0}
-.arcnav{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.arcnav select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font:inherit}
 @media (max-width:600px){.ev{grid-template-columns:1fr;gap:2px}}
 /* ===== Fichas estilo Stock Unlock (su.js) ===== */
 .su-wrap{display:grid;gap:16px;margin:0 0 22px}.su-wrap>.card,.su-wrap .card{margin:0;min-width:0}

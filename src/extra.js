@@ -1,4 +1,4 @@
-/* ===== Ideas de moneyheap: ficha del activo, indicadores técnicos, próximos eventos, noticias agrupadas y archivo diario ===== */
+/* ===== Ideas de moneyheap: ficha del activo, indicadores técnicos, próximos eventos y noticias agrupadas ===== */
 
 // --- Ficha: datos fijos de cada posición (qué es, qué lo suele mover y activos parecidos) ---
 const ABOUT={
@@ -61,8 +61,8 @@ renderAsset=function(S){
 // --- Próximos eventos (fechas fijas confirmadas + reglas mensuales orientativas) ---
 // Edita esta lista cuando conozcas fechas nuevas: {d:'AAAA-MM-DD', ti, t:[tickers afectados], est:true si es aproximada}
 // Datos que actualiza cada pocas horas el workflow «Datos del panel» (src/datos.js): noticias de Google News y calendario económico.
-const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNewsEs=null,remNews=null,remEvents=null,remArc=null,remIdx=null;
-(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['archivo.json',j=>remArc=j.days],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['su-cats.json',j=>{SUCATS=j.items;try{if(curView==='asset')renderApp()}catch(e){}}],['noticias-es.json',j=>{remNewsEs=j.items;try{if(curView==='asset'||curView==='dashboard'||curView==='daily')renderApp()}catch(e){}}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
+const DATA_URL='https://pablodoralanthesis.github.io/cartera/data/';let remNewsEs=null,remNews=null,remEvents=null,remIdx=null;
+(async()=>{for(const [f,set] of [['noticias.json',j=>remNews=j.items],['eventos.json',j=>remEvents=j.items],['dca.json',j=>dcaMergeRemote(j.list)],['posiciones.json',j=>useRealPositions(j)],['divcheck.json',j=>{remDiv=j}],['su-cats.json',j=>{SUCATS=j.items;try{if(curView==='asset')renderApp()}catch(e){}}],['noticias-es.json',j=>{remNewsEs=j.items;try{if(curView==='asset'||curView==='dashboard'||curView==='daily')renderApp()}catch(e){}}],['indices.json',j=>remIdx=j],['rentabilidad.json',j=>{if(j.m&&j.yr&&j.asOf){MR_ETORO.m=j.m;MR_ETORO.yr=j.yr;MR_ETORO.asOf=j.asOf}}]]){try{const r=await fetch(DATA_URL+f+'?v='+Math.floor(Date.now()/6e5),{credentials:'omit'});if(r.ok){const j=await r.json();if(j)set(j)}}catch(e){}}scheduleApp()})();
 // Posiciones reales de eToro (API, leídas en GitHub cada 3 h): sustituyen unidades y coste del extracto + compras simuladas.
 let realPos=null;
 const _applyLegs=applyLegs;applyLegs=function(e,sign){if(realPos)return;_applyLegs(e,sign)};
@@ -129,40 +129,6 @@ function storiesHTML(){
  if(!all.length)return `<div class="card"><p class="muted">${newsState==='fail'?'No se pudieron cargar las noticias.':'Cargando noticias…'}</p></div>`;
  const G=storyGroups(all.filter(n=>!n.ts||Date.now()/1000-n.ts<14*86400));
  return `<p class="muted" style="margin:0 0 12px">${G.length} historias de tus activos (Google News y Yahoo Finance). Si varios medios cuentan lo mismo, aparece una sola vez; primero las más cubiertas.</p><div class="stories">${G.map(g=>`<div class="card story"><a href="${esc(g.top.link)}" target="_blank" rel="noopener noreferrer"><b>${esc(g.top.title)}</b></a><div class="meta muted">${esc(g.pubs[0]||'')}${g.pubs.length>1?' y '+(g.pubs.length-1)+' más':''} · ${ago(g.last.ts)}</div>${g.items.length>1?`<details><summary class="muted">Ver las ${g.items.length} versiones</summary>${g.items.map(n=>`<a class="muted" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.pub)}: ${esc(n.title)}</a>`).join('')}</details>`:''}<div class="chips"><span class="muted">Afecta a:</span>${g.tks.map(t=>`<a class="chip" href="#/t/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('')}</div>`;
-}
-
-// --- Archivo diario: una foto por sesión guardada en este navegador ---
-const ARC_KEY='carteraArchivo';let arcSel=null;
-function arcLoad(){try{const a=JSON.parse(localStorage.getItem(ARC_KEY)||'{}');return a&&typeof a==='object'?a:{}}catch(e){return {}}}
-function arcSave(S){
- const L=S.L.filter(x=>x.day!=null&&Array.isArray(x.q.times)&&x.q.times.length);if(L.length<Math.max(1,S.L.length/2))return;
- const day=L.map(x=>moodDk(x.q.times[x.q.times.length-1])).sort().pop(),A=arcLoad();
- const snap={fx:fxRate(),est:S.est,pl:S.pl,plPct:S.plPct,items:L.map(x=>({t:x.a.t,day:x.day,week:x.week,month:x.month})).sort((a,b)=>b.day-a.day),news:newsItems.filter(n=>n.ts&&moodDk(n.ts)===day).slice(0,8).map(n=>({t:n.t,title:n.title,link:n.link,pub:n.pub}))};
- if(A[day]&&!snap.news.length&&A[day].news)snap.news=A[day].news;
- if(JSON.stringify(A[day])===JSON.stringify(snap))return;
- A[day]=snap;const ks=Object.keys(A).sort();ks.slice(0,Math.max(0,ks.length-250)).forEach(k=>delete A[k]);
- try{localStorage.setItem(ARC_KEY,JSON.stringify(A))}catch(e){}
-}
-// Archivo completo: lo guardado en GitHub cada pocas horas más lo de este navegador.
-function arcAll(){const L=arcLoad(),A=Object.assign({},remArc||{});Object.keys(L).forEach(k=>{const r=A[k];A[k]=Object.assign({},r,L[k]);if(r&&(!L[k].news||!L[k].news.length))A[k].news=r.news});return A}
-function backupExport(){
- const data={v:1,exported:new Date().toISOString(),dca:dcaStore,archivo:arcLoad()},b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');
- a.href=URL.createObjectURL(b);a.download='cartera-copia-'+moodDk(Date.now()/1000)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
-}
-async function backupImport(file){
- try{const j=JSON.parse(await file.text());if(!j||j.v!==1)throw 0;
-  if(j.dca&&Array.isArray(j.dca.skip))j.dca.skip.forEach(ym=>{if(typeof ym==='string'&&ym>STATEMENT.ym&&!dcaStore.skip.includes(ym)&&!dcaStore.list.some(x=>x.ym===ym))dcaStore.skip.push(ym)});
-  if(j.dca&&Array.isArray(j.dca.list))dcaMergeRemote(j.dca.list);saveDca();
-  if(j.archivo&&typeof j.archivo==='object'){const A=arcLoad();Object.keys(j.archivo).forEach(k=>{if(!A[k])A[k]=j.archivo[k]});try{localStorage.setItem(ARC_KEY,JSON.stringify(A))}catch(e){}}
-  alert('Copia importada.');afterDcaChange();
- }catch(e){alert('Ese archivo no es una copia válida del panel.')}
-}
-const backupBar=`<div class="arcnav" style="justify-content:flex-end"><button type="button" class="chip" data-act="bkExport">Exportar copia</button><label class="chip" style="cursor:pointer">Importar copia<input type="file" accept="application/json,.json" hidden onchange="if(this.files[0])backupImport(this.files[0]);this.value=''"></label></div>`;
-function archiveHTML(){
- const A=arcAll(),ks=Object.keys(A).sort();if(!ks.length)return backupBar+'<div class="card"><p class="muted">El archivo empieza hoy: cada sesión se guarda automáticamente.</p></div>';
- const k=ks.includes(arcSel)?arcSel:ks[ks.length-1],i=ks.indexOf(k),s=A[k],[y,m,d]=k.split('-').map(Number),title=new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),top=s.items[0],c=v=>v==null?'<td>—</td>':`<td class="${v>=0?'g':'r'}">${sgn(v)}${pct(v)}</td>`;
- const nav=`<div class="arcnav"><button type="button" class="chip" data-act="arcDay" data-d="${ks[i-1]||''}" ${i>0?'':'disabled'}>← Anterior</button><select aria-label="Elegir día" onchange="arcSel=this.value;renderApp()">${ks.slice().reverse().map(q=>`<option value="${q}" ${q===k?'selected':''}>${q.split('-').reverse().join('/')}</option>`).join('')}</select><button type="button" class="chip" data-act="arcDay" data-d="${ks[i+1]||''}" ${i<ks.length-1?'':'disabled'}>Siguiente →</button></div>`;
- return backupBar+nav+`<div class="card"><div class="lbl">${title.charAt(0).toUpperCase()+title.slice(1)}</div><p class="why" style="margin:8px 0">Cartera ${s.src==='github'?'≈ ':''}${usd(s.est*(s.fx||fxRate()))}${s.pl!=null?` · resultado <span class="${s.pl>=0?'g':'r'}">${sgn(s.pl)}${usd(s.pl*(s.fx||fxRate()))} (${sgn(s.plPct)}${pct(s.plPct)})</span>`:''}${top?` · destacado <a href="#/t/${encodeURIComponent(top.t)}"><b>${esc(top.t)}</b></a> <span class="${top.day>=0?'g':'r'}">${sgn(top.day)}${pct(top.day)}</span>`:''}</p><div class="sc"><table><tr><th>Activo</th><th>Sesión</th><th>5 sesiones</th><th>1 mes</th></tr>${s.items.map(r=>`<tr data-go="#/t/${encodeURIComponent(r.t)}" style="cursor:pointer"><td><b>${esc(r.t)}</b></td>${c(r.day)}${c(r.week)}${c(r.month)}</tr>`).join('')}</table></div>${s.news&&s.news.length?`<div class="lbl" style="margin-top:14px">Noticias de ese día</div><div class="news">${s.news.map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><div class="meta"><span>${esc(n.pub)}</span><span>${esc(n.t)}</span></div><div class="ti">${esc(n.title)}</div></a>`).join('')}</div>`:''}</div><p class="muted" style="font-size:12px">El archivo se guarda en GitHub cada pocas horas (≈ valor estimado allí) y en este navegador. «Exportar copia» descarga tus compras mensuales y el archivo en un archivo; «Importar copia» los recupera en otro navegador.</p>`;
 }
 
 // --- ¿Le ganas al índice? Tu rentabilidad oficial de eToro frente al MSCI World y el S&P 500 (con dividendos, en dólares) ---
