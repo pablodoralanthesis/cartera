@@ -130,12 +130,10 @@ function renderDash(S){
  const fresh=S.L.filter(x=>x.q.fresh).length,hist=S.L.filter(x=>x.cl.length>1).length;
  const own=S.L.filter(x=>!x.a.custom),dvAll=remDiv&&remDiv.items?own.map(x=>[x.a.t,remDiv.items[x.a.t]]):[],dvOk=dvAll.filter(d=>d[1]&&d[1].s==='ok').length,dvBad=dvAll.filter(d=>d[1]&&d[1].s!=='ok').map(d=>d[0]+': '+d[1].note+(d[1].stale?' (dato anterior)':'')),
   dvTip=!remDiv?'Se comprobará en la próxima actualización de datos (cada 12 h).':dvBad.length?'Sin confirmar → '+dvBad.join(' | '):'Stock Unlock y '+remDiv.src+' coinciden en los pagos de dividendos de todos tus activos.';
- const steps=[['Precios '+fresh+'/'+n,fresh===n,'refresh'],['Cambio USD/EUR',statementFxRate!==1.1195],['Histórico '+hist+'/'+n,hist===n],['Dividendos '+dvOk+'/'+own.length+' · Yahoo',!!remDiv&&own.length>0&&dvOk===own.length,null,dvTip],['Proyección',!!lastProj]],done=steps.filter(s=>s[1]).length,left=steps.length-done;
- el('status').innerHTML=`<div class="lbl">Estado de los datos <span style="letter-spacing:0;text-transform:none;font-family:Inter,sans-serif;font-size:14.5px">· ${left?left+' pendiente'+(left>1?'s':''):'todo al día'}</span></div><div class="pbar"><i style="width:${done/steps.length*100}%"></i></div><div class="steps">${steps.map(s=>`<span class="${s[1]?'done':'todo'}"${s[3]?` title="${esc(s[3])}"`:''}><i class="dot">${s[1]?'✓':''}</i>${s[0]}${!s[1]&&s[2]?` <button class="chip" data-act="${s[2]}" type="button">Actualizar</button>`:''}</span>`).join('')}</div>`;
- const mb=S.L.reduce((s,x)=>s+(x.q.monthBaseEur>0?x.q.monthBaseEur:0),0),mc=S.L.reduce((s,x)=>s+(x.q.monthBaseEur>0?x.q.monthChangeEur:0),0);
- let b=`Tu cartera vale ${peur(S.est)}: ${S.pl>=0?'ganas':'pierdes'} <span class="${S.pl>=0?'g':'r'}">${peur(Math.abs(S.pl))} (${sgn(S.plPct)}${pct(S.plPct)})</span> sobre lo invertido.`;
- if(mb>0)b+=` En el último mes tus posiciones han ${mc>=0?'subido':'bajado'} <span class="${mc>=0?'g':'r'}">${peur(Math.abs(mc))} (${sgn(mc)}${pct(mc/mb*100)})</span>.`;
- el('brief').innerHTML=b;
+ const steps=[['Precios '+fresh+'/'+n,fresh===n,'refresh'],['Cambio USD/EUR',statementFxRate!==1.1195],['Histórico '+hist+'/'+n,hist===n],['Dividendos '+dvOk+'/'+own.length+' · Yahoo',!!remDiv&&own.length>0&&dvOk===own.length,null,dvTip],['Proyección',!!lastProj]];
+ el('statusSum').innerHTML=statusLine(S.L);
+ el('status').innerHTML=`<div class="steps">${steps.map(s=>`<span class="${s[1]?'done':'todo'}"${s[3]?` title="${esc(s[3])}"`:''}><i class="dot">${s[1]?'✓':''}</i>${s[0]}${!s[1]&&s[2]?` <button class="chip" data-act="${s[2]}" type="button">Actualizar</button>`:''}</span>`).join('')}</div>`;
+ el('kpiX').innerHTML=kpiExtra();renderEvo();
  const per=(k,l)=>{const B=S.L.reduce((s,x)=>s+(x.q[k+'BaseEur']>0?x.q[k+'BaseEur']:0),0),C=S.L.reduce((s,x)=>s+(x.q[k+'BaseEur']>0?x.q[k+'ChangeEur']:0),0);return B>0?`<span><small>${l}</small><b class="${C>=0?'g':'r'}">${sgn(C)}${peur(C)} (${sgn(C)}${pct(C/B*100)})</b></span>`:`<span><small>${l}</small><b class="muted">—</b></span>`};
  el('briefRow').innerHTML=per('month','1 mes')+per('m3','3 meses')+per('m6','6 meses')+per('y1','1 año');
  const withDay=S.L.filter(x=>x.day!=null),best=withDay.slice().sort((x,y)=>y.day-x.day)[0];

@@ -29,7 +29,6 @@ main{max-width:1320px;margin:0;padding:24px 16px 96px}
 .pbar{height:4px;border-radius:2px;background:#1c2236;overflow:hidden}.pbar i{display:block;height:100%;background:var(--up);border-radius:2px}.pbar.ac i{background:var(--ac)}
 .chip{background:#23264a;color:#c7c9ff;border:0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer}
 .status{border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:14px 18px;flex:0 1 480px;min-width:0}
-.status .pbar{margin:10px 0 11px}
 .steps{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:12.5px;color:var(--mu)}
 .steps span{display:inline-flex;align-items:center;gap:6px}.steps .todo{color:#fff;font-weight:600}
 .dot{width:14px;height:14px;border-radius:50%;border:1.4px solid var(--mu);display:inline-grid;place-items:center;font-size:9px;font-style:normal}
@@ -40,7 +39,6 @@ main{max-width:1320px;margin:0;padding:24px 16px 96px}
 .dash-r1,.dash-r2{display:grid;gap:18px}
 @media(min-width:640px){.dash-r1{grid-template-columns:2fr 1fr}.dash-r2{grid-template-columns:1fr 1fr}}
 @media(min-width:1000px){.dash{grid-template-columns:2.05fr 1fr}}
-.brief{font-size:18px;font-weight:600;line-height:1.4;margin:0;letter-spacing:-.01em}
 .bign{font-size:13.5px;line-height:1.3}.bign b{font-size:26px;font-weight:650;margin-right:8px}
 .moodbar{display:flex;height:5px;border-radius:3px;overflow:hidden;background:#3a4258;margin:16px 0 11px}.moodbar i{display:block}
 .moodleg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12.5px;padding-bottom:12px;border-bottom:1px solid var(--bd);margin-bottom:9px}
@@ -183,15 +181,13 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 .ncard .meta{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--mu);margin-bottom:6px}.ncard b{font-size:14px;line-height:1.35}
 .disc{text-align:center;color:var(--mu);font-size:12px;max-width:640px;margin:30px auto 0}
 /* ===== Panel ordenado: cifras clave bajo el saludo ===== */
-#kpiTop .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:18px}
+#kpiTop .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:18px}
 #kpiTop .metric{background:var(--card);border-radius:18px;padding:18px 22px;gap:8px}
 #kpiTop .metric b{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;font-size:clamp(19px,2.2vw,26px);font-weight:650}
-@media(max-width:640px){#kpiTop .grid{grid-template-columns:1fr;gap:12px}}
+@media(max-width:1100px){#kpiTop .grid{grid-template-columns:1fr 1fr;gap:12px}}@media(max-width:640px){#kpiTop .metric{padding:14px}}@media(max-width:400px){#kpiTop .metric b{font-size:17px}}
 .page-head{align-items:center}
 .status{flex:0 1 560px}
-#s-hoy{margin-top:18px}
 /* ===== Noticias: ocupan toda la altura restante de la columna ===== */
-.dash-left #s-hoy{margin:0}
 @media(min-width:1000px){.newscard{position:relative;padding:0}.newscard .ninner{position:absolute;inset:0;padding:22px;display:flex;flex-direction:column}.newscard .news{flex:1;min-height:0;overflow:auto}}
 @media(max-width:999px){.newscard .news{max-height:none}}
 .moodhead{padding:0 0 2px}.sq .wd{width:14px;text-align:center;font:600 10px Inter,system-ui,sans-serif;color:var(--mu)}
@@ -334,7 +330,7 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .card>.lbl.gold:first-child{color:var(--gold)}
 /* etiquetas de las métricas: minúscula y gris, como las filas de la ficha */
 .metric>.muted{font-size:14px;text-transform:none;letter-spacing:0;font-weight:500}
-.newscard .ninner>.lbl,#status>.lbl{display:block;font-size:17px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--tx);margin-bottom:6px}
+.newscard .ninner>.lbl{display:block;font-size:17px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--tx);margin-bottom:6px}
 #status>.lbl span{font-weight:500;font-size:14px!important;color:var(--mu)}
 .card>.lbl-row>.lbl.gold{color:var(--gold)}
 
@@ -346,7 +342,6 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .metric b:not([style*="color"]):not(.g):not(.r),.bign b,.stand .tkx{color:var(--bl)}
 .lbl.gold,.card>.lbl-row>.lbl.gold,.card>.lbl.gold:first-child{color:var(--bl)}
 .more,.lbl-row .more{color:var(--bl)}.more:hover{color:var(--tx)}
-.status .pbar i,#status .pbar i{background:var(--bl)}
 .done .dot{border-color:var(--bl);color:var(--bl)}
 .card>.lbl-row .more,.card>.lbl-row>:not(.lbl):not(:first-child){color:var(--bl)}
 /* Subrayado de sección en azul + pulido del Panel */
@@ -357,7 +352,6 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 .dash .card::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--bl),transparent 70%);opacity:.55}
 .dash .card:hover{border-color:color-mix(in srgb,var(--bl) 45%,var(--bd));box-shadow:0 14px 34px -18px rgba(0,0,0,.65)}
 .dash .card:hover::before{opacity:1}
-.dash .brief{font-size:19px}
 .news a{padding:13px 10px;margin:0 -10px;border-radius:12px;transition:background .15s}
 .news a:hover{background:color-mix(in srgb,var(--bl) 8%,transparent)}
 .news a:hover .ti{text-decoration:none;color:var(--bl)}
@@ -372,11 +366,6 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 #kpiTop .metric{position:relative;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -18px rgba(0,0,0,.55);transition:border-color .2s}
 #kpiTop .metric::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--bl),transparent 70%);opacity:.55}
 #kpiTop .metric:hover{border-color:color-mix(in srgb,var(--bl) 45%,var(--bd))}#kpiTop .metric:hover::before{opacity:1}
-.dash-r1>.card:first-child .brief{font-size:16px;line-height:1.4}
-.dash-r1>.card:first-child .briefrow b{font-size:13px}
-.dash-r1>.card:first-child .briefrow small{font-size:10.5px}
-.dash-r1>.card:first-child .lbl-row .lbl{font-size:15px}
-.dash-r1>.card:first-child .lbl-row .more{font-size:12.5px}
 .gsearch{margin:0 0 18px}
 .topsearch{display:flex;align-items:center;gap:12px;width:100%;max-width:420px;padding:11px 14px;background:var(--card);border:1px solid var(--bd);border-radius:14px;color:var(--mu);font:500 14.5px inherit;font-family:inherit;cursor:pointer;text-align:left;transition:border-color .2s,color .2s}
 .topsearch .ico{color:var(--bl);flex:none}.topsearch span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -469,3 +458,15 @@ td,th,.metric b,.tile .tv,.moodrow,.pitem .ptk,.achip,.iscore b{font-variant-num
 @media(max-width:640px){.gsearch{gap:8px}.gsearch .topsearch kbd{display:none}.su-mg.one{grid-template-columns:minmax(0,1fr)}.su-mg.one .su-m{min-width:0;flex-wrap:wrap}.su-mg.one .su-m b{min-width:0;overflow-wrap:anywhere}}
 html,body{overflow-x:clip}
 .gbtn[hidden]{display:none}
+/* Inicio: línea de estado, tarjetas y gráfico de rentabilidad */
+.status:not([open]){flex:0 1 auto;border:0;background:none;padding:0}
+.status summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;font-size:13.5px;list-style:none}.status summary::-webkit-details-marker{display:none}
+.status summary::after{content:"▾";color:var(--mu)}.status[open] summary::after{content:"▴"}.status summary .dot{width:8px;height:8px;border-radius:50%;background:var(--up)}
+.status[open] summary{margin-bottom:12px}
+.page-head:has(.status[open]){align-items:flex-start}#s-hoy .mini-note{font-size:12px;margin-bottom:0}
+#s-hoy{margin:12px 0 0;padding:0;border:0;background:none;box-shadow:none;overflow:visible}#s-hoy::before{display:none}
+#kpiTop .metric small{display:block;font-size:12px;margin-top:2px}
+#evo{min-height:330px}#evo .su-leg{margin:0 0 10px;font-size:13.5px}#evo .su-leg b{color:var(--tx);font-variant-numeric:tabular-nums}
+.newsmore{display:none}
+@media(max-width:999px){.newscard:not(.all) .news>:nth-child(n+6){display:none}.newscard:not(.all) .newsmore{display:inline-block;margin:12px 14px 0 0}}
+@media(max-width:640px){#projectionKpis .metric{padding:12px 10px}#projectionKpis .metric b{font-size:clamp(13px,4.1vw,19px)}}

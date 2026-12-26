@@ -44,6 +44,7 @@ node serve.js <carpeta con index.html>    # http://127.0.0.1:8765
 | `cross.js` | Marca el año en que el rendimiento compuesto supera lo aportado. |
 | `insight.js`, `mood.js`, `preview.js`, `adddlg.js` | Resumen de 1/3/6/12 meses, estado de la cartera, vista previa de activos, diálogo «Añadir activo», tablas y paleta. |
 | `extra.js` | Ideas de moneyheap: «La respuesta corta», indicadores técnicos y ficha «Sobre» (`ABOUT`) en la página del activo; pestañas «Noticias» (agrupadas) y «Próximos eventos» (`EVENTS` + reglas orientativas) en la Edición diaria. |
+| `evo.js` | Inicio: gráfico de rentabilidad acumulada frente a los índices, tarjetas «Última sesión» y «Rentabilidad del año» y línea de estado de los precios. |
 | `datos.js` | Lo ejecuta el workflow «Datos del panel» cada 12 h: noticias de Google News y eventos de impacto alto (Forex Factory) en `data/*.json`, que el panel lee desde GitHub Pages. |
 | `nube.js` | Tras `datos.js`, en el mismo workflow: calcula en GitHub las compras del día 2 (`data/dca.json`, misma fórmula que `dca.js`) y los índices de referencia (`data/indices.json`). El panel mezcla las compras con lo del navegador. |
 | `etoro.js` | En el workflow, con los secretos `ETORO_API_KEY` (clave pública) y `ETORO_USER_KEY` (privada, solo lectura): rentabilidad mensual y anual oficial de eToro → `data/rentabilidad.json`, que sustituye a `MR_ETORO` en el panel. |

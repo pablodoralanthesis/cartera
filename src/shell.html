@@ -10,12 +10,13 @@
 <div class="gsearch"><button type="button" class="topsearch" data-act="search"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar acciones y ETFs globales…</span><kbd id="topKbd">Ctrl K</kbd></button><div class="gtools"><button type="button" class="gbtn" data-act="ccy" data-noi18n id="ccyBtn"></button><button type="button" class="gbtn" data-act="theme" data-noi18n id="themeBtn" aria-label="Tema claro/oscuro" title="Tema claro/oscuro"></button><button type="button" class="gbtn glang" data-act="lang" data-noi18n id="langBtn"></button></div></div>
 
 <section class="view" id="v-dashboard">
- <div class="page-head"><div><h1 id="greet"></h1><p class="js-today"></p></div><div class="status" id="status"></div></div>
+ <div class="page-head"><div><h1 id="greet"></h1><p class="js-today"></p></div><details class="status"><summary id="statusSum" title="Ver detalle"></summary><div id="status"></div><!--SEG:s-hoy--></details></div>
  <div id="kpiTop"></div>
  <div class="dash">
   <div class="dash-left">
+   <div class="card"><div class="lbl-row"><span class="lbl">Tu rentabilidad frente al mercado</span><a class="more" style="margin:0" href="#/daily" onclick="dailyTab='ret'">Ver mes a mes →</a></div><div id="evo"></div></div>
    <div class="dash-r1">
-    <div class="card"><div class="lbl-row"><span class="lbl">Desde la última actualización</span><a class="more" style="margin:0" href="#/proyeccion">Ver proyección →</a></div><p class="brief" id="brief"></p><div class="briefrow" id="briefRow"></div></div>
+    <div class="card"><span class="lbl" id="varLbl">Variación de mercado</span><div class="briefrow" id="briefRow"></div></div>
     <div class="card"><a class="lbl-row" href="#/daily"><span class="lbl gold">Destacado del día</span><span>→</span></a><div id="standMini"></div></div>
    </div>
    <div class="dash-r2">
@@ -23,9 +24,8 @@
     <div class="card"><span class="lbl">Tu cartera</span><div id="portCard" style="margin-top:20px"></div></div>
    </div>
    <div class="card" id="dcaCard"></div>
-   <!--SEG:s-hoy-->
   </div>
-  <div class="card newscard"><div class="ninner"><span class="lbl">Noticias de tus activos</span><div class="news" id="newsList" style="margin-top:10px"></div><a class="more" href="#/daily">Movimientos de hoy →</a></div></div>
+  <div class="card newscard"><div class="ninner"><span class="lbl">Noticias de tus activos</span><div class="news" id="newsList" style="margin-top:10px"></div><button type="button" class="chip newsmore" onclick="this.closest('.newscard').classList.add('all')">Ver más noticias</button><a class="more" href="#/daily">Movimientos de hoy →</a></div></div>
  </div>
 </section>
 

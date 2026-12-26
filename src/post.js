@@ -18,8 +18,9 @@ paintTools();
 function setRail(open){const r=document.querySelector('.rail');r.classList.toggle('open',open);r.querySelector('.railtog').setAttribute('aria-expanded',String(open))}
 // Al elegir una página el menú se contrae solo.
 document.querySelector('.rail').addEventListener('click',e=>{if(e.target.closest('[data-view],.logo'))setRail(false)});
-// Panel ordenado: las tres cifras clave suben bajo el saludo; el detalle de precios queda al final.
+// Panel ordenado: las cifras clave van bajo el saludo.
 document.getElementById('kpiTop').appendChild(document.getElementById('liveKpis'));
+document.getElementById('varLbl').insertAdjacentHTML('beforeend',helpIcon('Compara el cierre más antiguo de cada periodo con el último, con las unidades actuales y el cambio de hoy. No incluye compras ni ventas hechas en el periodo y solo cuenta activos con histórico disponible.'));
 document.addEventListener('click',e=>{
  if(e.target.id==='searchOverlay'){closeSearch();return}
  if(e.target.id==='addOverlay'){closeAdd();return}
