@@ -495,3 +495,5 @@ html,body{overflow-x:clip}
  .rail [data-act=refresh],.rail .railtog,.rail .logo{display:none}
 }
 @media(min-width:761px){#suPort .su-t :is(th,td){padding:9px 6px}#suPort .su-t th{white-space:normal}#suPort .su-t td:last-child{white-space:normal}#suPort .su-t td:first-child .muted{max-width:170px}}
+/* La tarjeta recorta lo que sobresale; con una ayuda «?» abierta, no. */
+:is(.dash .card,#kpiTop .metric):has(.help:hover,.help[aria-expanded="true"]){overflow:visible;z-index:5}

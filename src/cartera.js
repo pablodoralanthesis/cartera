@@ -21,7 +21,7 @@ function renderPort(S){
  const own=S.L.filter(x=>x.a.u>0),by=own.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),R=own.filter(x=>x.pl!=null),cost=R.reduce((s,x)=>s+x.cost,0),pl=R.reduce((s,x)=>s+x.pl,0),now=new Date(),fc=fundCost(S),ds=dayStats();
  let due=dcaDate(now.getFullYear(),now.getMonth());if(dayKeyOf(now)>dayKeyOf(due))due=dcaDate(now.getFullYear(),now.getMonth()+1);
  document.getElementById('ptKpis').innerHTML=dKpi('Valor de tus posiciones',S.total?eur(S.total):'—',`<span>${own.length} activos</span>${S.cash>=.005?` · <span>${eur(S.cash)} en efectivo</span>`:''}`)
-  +dKpi('Resultado',R.length?sgn(pl)+eur(pl):'—',R.length?`<span class="${gr(pl)}">${sp2(pl/cost*100)}</span> · <span>coste ${eur(cost)}</span>`:'',R.length?gr(pl):'')
+  +dKpi('Resultado'+helpIcon('Lo que valen tus posiciones menos lo que te costaron. El % compara esa ganancia con todo lo que has puesto, incluido lo que metiste hace poco y casi no ha tenido tiempo de crecer. Por eso no coincide con «Tu rentabilidad frente al mercado».'),R.length?sgn(pl)+eur(pl):'—',R.length?`<span class="${gr(pl)}">${sp2(pl/cost*100)}</span> · <span>coste ${eur(cost)}</span>`:'',R.length?gr(pl):'')
   +dKpi('Coste anual de tus fondos',fc?eur(fc.v):'—',fc?`<span>${pct(fc.p)} de tu cartera</span> · <span>ya descontado del precio</span>`:'falta la comisión de algún fondo')
   +dKpi('Aportación mensual',fmt(planUsd(),0)+' $',`<span>próxima el ${due.toLocaleDateString('es-ES',{day:'numeric',month:'long'})}</span>`);
  const L=S.L,cur=mvSort||{k:'v',d:-1},mxw=Math.max(1,...L.map(x=>x.w));
