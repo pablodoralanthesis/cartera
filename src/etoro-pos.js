@@ -5,9 +5,44 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const out=process.argv[2]||'data',K=process.env.ETORO_API_KEY,U=process.env.ETORO_USER_KEY;
 if(!K||!U){console.log('posiciones: sin claves, se omite');process.exit(0)}
 async function get(p){
- const r=await fetch('https://public-api.etoro.com'+p,{headers:{'x-api-key':K,'x-user-key':U,'x-request-id':crypto.randomUUID(),accept:'application/json'}});
- const t=await r.text();if(!r.ok)throw new Error(p.split('?')[0]+' → HTTP '+r.status+' '+t.slice(0,160));return JSON.parse(t);
+ const r=await fetch('https://public-api.etoro.com'+p,{signal:AbortSignal.timeout(20000),headers:{'x-api-key':K,'x-user-key':U,'x-request-id':crypto.randomUUID(),accept:'application/json'}});
+ const t=await r.text();if(!r.ok)throw new Error('HTTP '+r.status);return JSON.parse(t);
 }
+// Solo movimientos liquidados. Se guardan en posiciones.json dentro del paquete cifrado.
+async function cashHistory(read,meta,previous){
+ const attempt=new Date().toISOString();
+ try{
+  const {balances}=await read('/api/v1/balances/cash');
+  const ids=[...new Set((balances||[]).map(b=>b.accountId).filter(Boolean))];
+  if(!ids.length)throw Error('empty');
+  const entries=new Map();let incomplete=false;
+  for(const id of ids){
+   let token='',pages=0;
+   do{
+    if(++pages>100)throw Error('limit');
+    const page=await read('/api/v1/money/accounts/cash/'+encodeURIComponent(id)+'/transactions'+(token?'?pageToken='+encodeURIComponent(token):''));
+    if(!Array.isArray(page.results)||!page.pagination)throw Error('format');
+    for(const x of page.results){
+     if(String(x.status).toLowerCase()!=='settled')continue;
+     const dir=String(x.direction).toLowerCase(),amount=Math.abs(Number(x.amount)),ccy=String(x.currency).toUpperCase(),date=String(x.postedAt).slice(0,10);
+     if(!x.id||!['credit','debit'].includes(dir)||!Number.isFinite(amount)||!/^\d{4}-\d\d-\d\d$/.test(date)||!/^[A-Z]{3}$/.test(ccy)){incomplete=true;continue}
+     const kind=String(x.transactionSubtype||x.transactionType||'').replace(/[^a-z]/gi,'').toLowerCase();
+     const dividend=/^(dividend|dividendpayment|cashdividend|dividendcredit)$/.test(kind)||String(x.transactionType).toLowerCase()==='dividend';
+     const symbol=String(meta[x.instrumentId]?.symbol||x.instrumentSymbol||x.symbol||'').toUpperCase();
+     const t=/^[A-Z0-9._-]{1,25}$/.test(symbol)?symbol:'';
+     const key=crypto.createHash('sha256').update(JSON.stringify([id,x.id])).digest('hex');
+     entries.set(key,{date,ccy,net:dir==='credit'?amount:-amount,dividend,t:dividend?t:'',kind:dividend?'dividend':/transfer/.test(kind)?'transfer':/deposit/.test(kind)?'deposit':/withdraw/.test(kind)?'withdrawal':'cash'});
+    }
+    token=page.pagination.nextPageToken||'';
+    if(page.pagination.hasNext&&!token)throw Error('format');
+   }while(token);
+  }
+  return {attempt,updated:attempt,state:incomplete?'partial':'ok',rows:[...entries.values()].sort((a,b)=>a.date.localeCompare(b.date))};
+ }catch(e){
+  return {attempt,updated:previous?.updated||null,rows:previous?.rows||[],state:e.message==='empty'?'empty':/HTTP (401|403)/.test(e.message)?'permission':'error'};
+ }
+}
+
 (async()=>{
  const pf=(await get('/api/v1/trading/info/real/pnl')).clientPortfolio||{},pos=(pf.positions||[]).filter(p=>p.isBuy!==false);
  const ids=[...new Set(pos.map(p=>p.instrumentID))],meta={};
@@ -28,6 +63,11 @@ async function get(p){
  if(!list.length||list.some(o=>/^\d+$/.test(o.symbol)))throw new Error('respuesta incompleta: se conserva el archivo anterior');
  console.log('moneda de la cuenta: accountCurrencyId =',pf.accountCurrencyId,'(1 = USD)');
  const R={updated:new Date().toISOString(),cashUsd:Number.isFinite(cash)?cash:Number(pf.credit)||0,assets:list};
+ if(fs.existsSync(path.join(out,'privado.json'))){
+  let old;try{old=JSON.parse(fs.readFileSync(path.join(out,'posiciones.json'),'utf8')).ledger}catch{}
+  R.ledger=await cashHistory(get,meta,old);
+  console.log('Sincronización de efectivo:',R.ledger.state);
+ }
  fs.writeFileSync(path.join(out,'posiciones.json'),JSON.stringify(R));
  console.log('posiciones:',pos.length,'operaciones en',list.length,'activos:',list.map(o=>o.symbol+' ('+o.type+')').join(', '),'| saldo',cash!=null?'ok':'no');
 })().catch(e=>{console.error('posiciones:',e.message);process.exit(0)});
