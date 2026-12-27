@@ -26,7 +26,7 @@ function divPayers(){
 const Y0=new Date(Date.now()-182*864e5).getFullYear();document.getElementById('years').value=2062-Y0;
 // Dividendos brutos del primer año: la suma de los pagos de Cartera → Dividendos entre lo que da este cálculo con el plan sin tocar.
 function divScale(){
- const T=divState==='ok'&&window.divRows?window.divRows(Y0+1).reduce((s,r)=>s+r.g,0)/fxRate():0,mRet=Math.pow(1.07,1/12)-1,own=divPayers().reduce((s,p)=>{for(let m=0;m<12;m++){p.v=p.v*(1+mRet)+p.add;s+=p.v*p.y/12}return s},0);
+ const T=divState==='ok'&&window.calendarDividends?window.calendarDividends(Y0+1).reduce((s,r)=>s+r.g,0)/fxRate():0,mRet=Math.pow(1.07,1/12)-1,own=divPayers().reduce((s,p)=>{for(let m=0;m<12;m++){p.v=p.v*(1+mRet)+p.add;s+=p.v*p.y/12}return s},0);
  return T>0&&own>0?T/own:1;
 }
 function etoroYears(h){
