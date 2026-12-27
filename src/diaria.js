@@ -61,10 +61,10 @@ async function divLoad(){
  if(divState!=='idle')return;divState='loading';await suLoadFile();while(SU.fileState==='loading')await new Promise(r=>setTimeout(r,300));
  await Promise.allSettled(D.assets.filter(a=>a.u>0&&SU.data[a.t]&&SU.data[a.t].k).map(a=>suEnsureDet(a.t,SU.data[a.t].k)));divState='ok';scheduleApp();
 }
-function eventList(){
- const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),now.getDate()),to=new Date(from.getTime()+60*864e5),f=moodDk(from/1000),tk=moodDk(to/1000),yy=now.getFullYear();
- const R=(remEvents||[]).map(e=>({d:moodDk(e.ts),k:'eco',h:new Date(e.ts*1000).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}),ti:e.ti,t:e.t||[],orig:e.orig}));
- const V=divState==='ok'&&window.divRows?[yy,yy+1].flatMap(window.divRows).filter(r=>!r.paid).map(r=>({d:r.date,k:'div',ti:'Dividendo de '+r.t,info:'≈ '+fmt(r.g-r.tax,2)+' $ netos',t:[r.t],est:/estimad/.test(r.info||'')})):[];
+function eventList(start,end){
+ const now=new Date(),from=start||new Date(now.getFullYear(),now.getMonth(),now.getDate()),to=end||new Date(from.getTime()+60*864e5),f=moodDk(from/1000),tk=moodDk(to/1000),yy=now.getFullYear();
+ const R=(remEvents||[]).map(e=>({d:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date(e.ts*1000)),k:'eco',h:new Date(e.ts*1000).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}),ti:e.ti,t:e.t||[],orig:e.orig}));
+ const V=!start&&divState==='ok'&&window.divRows?[yy,yy+1].flatMap(window.divRows).filter(r=>!r.paid).map(r=>({d:r.date,k:'div',ti:'Dividendo de '+r.t,info:'≈ '+fmt(r.g-r.tax,2)+' $ netos',t:[r.t],est:/estimad/.test(r.info||'')})):[];
  const E=D.assets.filter(a=>a.u>0).flatMap(a=>{const r=nextRes(a.t);return r?[{...r,k:'emp',ti:'Resultados de '+a.t,t:[a.t]}]:[]});
  return bankEvents(R).concat(ruleEvents(from,to),R,V,E).filter(e=>e.d>=f&&e.d<=tk).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.h||'')<(b.h||'')?-1:1).map(e=>({...e,n:Math.round((Date.parse(e.d)-Date.parse(f))/864e5)}));
 }
@@ -72,8 +72,62 @@ function evRow(e){
  const [y,m,d]=e.d.split('-').map(Number),held=new Set(D.assets.map(a=>a.t)),wd=new Date(y,m-1,d).toLocaleDateString(LANG==='en'?'en-US':'es-ES',{weekday:'short'}).slice(0,3);
  return `<div class="ev"><span class="evd" data-noi18n><b>${d}</b><small>${wd}</small></span><div><div class="evt"><b>${esc(e.ti)}</b><span class="tagk k-${e.k}">${EVK[e.k]}</span></div><div class="muted evi">${[e.n===0?'<span>hoy</span>':e.n===1?'<span>mañana</span>':`<span>en ${e.n} días</span>`,e.h?`<span>${e.h}, hora de España</span>`:'',e.info?`<span>${e.info}</span>`:'',e.est?'<span>fecha orientativa</span>':''].filter(Boolean).join(' · ')}</div>${e.t.some(t=>held.has(t))?`<div class="chips">${e.t.filter(t=>held.has(t)).map(t=>`<a class="chip" href="${goT(t)}">${esc(t)}</a>`).join('')}</div>`:''}</div></div>`;
 }
-function eventsHTML(){
+function upcomingEventsHTML(){
  const L=eventList();if(!L.length)return '<div class="card"><p class="muted">No hay eventos en los próximos 60 días.</p></div>';
  const G={};L.forEach(e=>(G[e.d.slice(0,7)]||(G[e.d.slice(0,7)]=[])).push(e));
  return Object.keys(G).map(k=>{const [y,m]=k.split('-').map(Number),n=new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'long'});return `<div class="card"><span class="lbl evm">${n} de ${y}</span><div class="evlist">${G[k].map(evRow).join('')}</div></div>`}).join('')+'<p class="muted dsub">Próximos 60 días. Todo se actualiza solo: reuniones de la Fed, el BCE y el Banco de Japón, resultados y dividendos. El resto de datos económicos solo se conoce para la semana en curso. Las fechas orientativas pueden cambiar.</p>';
 }
+const calToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
+let calMonth=calToday().slice(0,7),calDay='',calKind='',calAgenda=false,calEntries=[];
+function eventsHTML(){
+ const en=LANG==='en',tr=(a,b)=>en?b:a,today=calToday(),[y,m]=calMonth.split('-').map(Number),first=new Date(y,m-1,1),last=new Date(y,m,0),iso=d=>moodDk(d/1000),pad=n=>String(n).padStart(2,'0'),loc=en?'en-GB':'es-ES',label=d=>d.toLocaleDateString(loc,{month:'long',year:'numeric'}),cash=v=>fmt(v,2)+' $';
+ const types={div:tr('Dividendos','Dividends'),ex:tr('Exdividendo','Ex-dividend'),own:tr('Aportaciones','Contributions'),emp:tr('Empresas','Companies'),eco:tr('Economía','Economy')};
+ const rows=eventList(first,last).filter(e=>e.k==='eco'||e.k==='emp').filter(e=>e.ti.indexOf('TSMC')!==0||D.assets.some(a=>a.t==='TSM'&&a.u>0));
+ const divs=window.calendarDividends?.(y)||[],sum=(a)=>a.reduce((s,r)=>s+r.g-r.tax,0),monthRows=divs.filter(r=>r.date.startsWith(calMonth)),paid=monthRows.filter(r=>r.confirmed);
+ for(const r of divs){
+ const status=r.confirmed?tr('Cobrado','Received'):r.date<today?tr('Sin confirmar','Unverified'):tr('Previsto','Expected');
+ rows.push({k:'div',d:r.date,ti:r.t+' · '+status,info:(r.confirmed?'':'≈ ')+cash(r.g-r.tax)+' '+tr('netos','net'),t:[r.t],est:!!r.info});
+ }
+ for(const r of [...divs,...(m===12?window.calendarDividends?.(y+1)||[]:[])])if(r.ex)rows.push({k:'ex',d:r.ex,ti:r.t+' · '+types.ex,t:[r.t],est:/fecha/.test(r.info||'')});
+ const flow=STATEMENT.monthlyFlows.find(r=>r[0]===calMonth),deposit=flow?flow[1]+flow[2]:0,entry=dcaStore.list.find(r=>r.ym===calMonth),planned=calMonth>STATEMENT.ym&&!dcaStore.skip.includes(calMonth)?entry?.usd??planUsd():0;
+ if(planned>0)rows.push({d:entry?.day||iso(dcaDate(y,m-1)),k:'own',ti:entry?tr('Plan registrado','Recorded plan'):tr('Compra prevista','Planned purchase'),info:cash(planned),est:!entry,t:[]});
+ const all=rows.filter(e=>e.d?.startsWith(calMonth)).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))),list=all.filter(e=>!calKind||e.k===calKind),visible=list.filter(e=>!calDay||e.d===calDay);
+ calEntries=visible;
+ const btn=(v,title,on=false,attr='')=>'<button type="button" class="ecBtn" data-ec="'+v+'" aria-pressed="'+on+'" '+attr+'>'+title+'</button>',dot=k=>'<i class="ecDot ec-'+k+'"></i>',months=Array.from({length:12},(_,i)=>divs.filter(r=>+r.date.slice(5,7)===i+1)),mx=Math.max(.01,...months.map(sum));
+ const grid='<div class="ecGrid">'+(en?'M T W T F S S':'L M X J V S D').split(' ').map(d=>'<small>'+d+'</small>').join('')+'<span></span>'.repeat((first.getDay()+6)%7)+Array.from({length:last.getDate()},(_,i)=>{
+ const d=calMonth+'-'+pad(i+1),items=list.filter(e=>e.d===d);
+ return btn(d,(i+1)+'<span>'+[...new Set(items.map(e=>e.k))].map(dot).join('')+'</span>',calDay===d,'aria-label="'+d+' · '+items.length+' '+tr('eventos','events')+'" '+(d===today?'aria-current="date"':''))
+ }).join('')+'</div>';
+ const agenda=visible.map(e=>'<div class="ecRow"><b>'+e.d.slice(8)+'</b>'+dot(e.k)+'<div><strong>'+esc(e.ti)+'</strong><div class="muted">'+[types[e.k],e.h?e.h+' Madrid':'',e.info,e.est?tr('Estimación','Estimate'):''].filter(Boolean).map(s=>esc(s)).join(' · ')+'</div></div></div>').join('');
+ return '<div class="card ec"><div class="ecBar">'+btn('prev','‹',false,'aria-label="'+tr('Mes anterior','Previous month')+'"')+'<h2>'+label(first)+'</h2>'+btn('next','›',false,'aria-label="'+tr('Mes siguiente','Next month')+'"')+btn('now',tr('Hoy','Today'))+btn('mode',calAgenda?tr('Calendario','Calendar'):tr('Agenda','Agenda'))+'</div>'+
+ '<div class="grid dkpi">'+dKpi(tr('Dividendos cobrados','Received dividends'),cash(sum(paid)),tr('Registrados · netos','Recorded · net'))+dKpi(tr('Por cobrar','Expected'),cash(sum(monthRows.filter(r=>!r.confirmed&&r.date>=today))),tr('Estimación neta','Net estimate'))+dKpi(types.own,cash(deposit||planned),deposit?tr('Extracto mensual','Monthly statement'):tr('Plan · sin confirmar','Plan · unconfirmed'))+dKpi(tr('Eventos del mes','Monthly events'),all.length,tr('Todas las categorías','All categories'))+'</div>'+
+ '<div class="ecBar">'+btn('all',tr('Todos','All'),!calKind)+Object.keys(types).map(k=>btn(k,dot(k)+types[k],calKind===k)).join('')+'</div>'+(calAgenda?'':grid)+
+ '<div class="ecBar"><b>'+(calDay?calDay.split('-').reverse().join('/'):tr('Agenda del mes','Monthly agenda'))+'</b>'+(calDay?btn('clear',tr('Ver mes','Show month')):'')+(visible.length?btn('ics',tr('Exportar .ics','Export .ics')):'')+'</div>'+(agenda||'<p class="muted">'+tr('Sin eventos para esta selección.','No events for this selection.')+'</p>')+
+ '<p class="muted">'+tr('Los depósitos del extracto solo tienen total mensual. Las compras del plan no confirman ingresos. Los eventos económicos dependen de las fechas publicadas.','Statement deposits have monthly totals only. Planned purchases do not confirm deposits. Economic events depend on published dates.')+'</p></div>'+
+ '<div class="card ec"><h2>'+tr('Dividendos netos','Net dividends')+' · '+y+'</h2><p class="muted">'+tr('Cobrados / previstos o sin confirmar · USD','Received / expected or unverified · USD')+'</p><div class="ecHeat">'+months.map((a,i)=>btn(y+'-'+pad(i+1),new Date(y,i,1).toLocaleDateString(loc,{month:'short'})+'<strong>'+fmt(sum(a.filter(r=>r.confirmed)),2)+'</strong><small>≈ '+fmt(sum(a.filter(r=>!r.confirmed)),2)+'</small>',i===m-1,'style="--int:'+Math.round(45*sum(a)/mx)+'%"')).join('')+'</div><p class="muted">'+(divState!=='ok'?tr('Cargando dividendos…','Loading dividends…'):tr('Registra los cobros en Cartera → Dividendos. Las estimaciones dependen de tus posiciones y del plan actual.','Record payments in Portfolio → Dividends. Estimates depend on holdings and your current plan.'))+'</p></div><details class="card fold"><summary><b>'+tr('Próximos 60 días','Next 60 days')+'</b></summary>'+upcomingEventsHTML()+'</details>';
+}
+
+function exportEvents(){
+ const clean=s=>String(s).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&');
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cartera//Eventos//ES','CALSCALE:GREGORIAN'];
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+ for(const e of calEntries){
+ const day=e.d.replace(/-/g,''),id=encodeURIComponent(e.k+'-'+e.ti);
+ lines.push('BEGIN:VEVENT','UID:'+day+'-'+id+'@cartera','DTSTAMP:'+stamp,/^\d\d:\d\d$/.test(e.h||'')?'DTSTART;TZID=Europe/Madrid:'+day+'T'+e.h.replace(':','')+'00':'DTSTART;VALUE=DATE:'+day,'SUMMARY:'+clean(e.ti+(e.info?' · '+e.info:'')),'STATUS:'+(e.est||e.k==='own'||e.k==='div'&&e.info?.startsWith('≈')?'TENTATIVE':'CONFIRMED'),'TRANSP:TRANSPARENT','END:VEVENT');
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.concat('END:VCALENDAR','').join('\r\n')],{type:'text/calendar;charset=utf-8'}));a.download='cartera-'+calMonth+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+document.getElementById('dailyBody').addEventListener('click',ev=>{
+ const k=ev.target.closest('[data-ec]')?.dataset.ec;if(!k)return;
+ if(k==='ics')return exportEvents();
+ if(k==='mode'){calAgenda=!calAgenda;calDay=''}
+ else if(k.length===10)calDay=calDay===k?'':k;
+ else{
+ calDay='';
+ if(k==='prev'||k==='next'){const [y,m]=calMonth.split('-').map(Number);calMonth=moodDk(new Date(y,m-1+(k==='prev'?-1:1),1)/1000).slice(0,7)}
+ else if(k==='now'){calMonth=calToday().slice(0,7);calKind=''}
+ else if(k.length===7)calMonth=k;
+ else if(k!=='clear')calKind=k==='all'||k===calKind?'':k;
+ }
+ document.getElementById('dailyBody').innerHTML=eventsHTML();
+});
