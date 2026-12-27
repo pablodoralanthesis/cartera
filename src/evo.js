@@ -19,15 +19,24 @@ function axChart(box,o){
  <div class="su-chbox axbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria}" font-size="11.5" fill="var(--mu)">${g}${S.map(s=>`<path d="${s.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).reverse().join('')}<g class="axx" visibility="hidden"><line y1="${t}" y2="${H-b}" stroke="var(--mu)"/>${S.map(s=>`<circle r="4.5" fill="${s.c}" stroke="var(--card)" stroke-width="2"/>`).join('')}</g></svg><div class="su-tip" hidden></div></div>`;
  box.querySelector('.axbox')._ax={o,X,Y,W,l,r,n};
 }
+let milestoneTimer;
 function axHover(e){
- const box=e.target.closest&&e.target.closest('.axbox');
+ const hit=e.target.closest?.('#keyDates button[data-year-index]');
+ const box=hit?document.querySelector('#projection .axbox'):e.target.closest?.('.axbox');
+ clearTimeout(milestoneTimer);
+ if(hit)milestoneTimer=setTimeout(()=>axHover({target:document}),3000);
  document.querySelectorAll('.axbox').forEach(k=>{if(k!==box){k.querySelector('.axx').setAttribute('visibility','hidden');k.querySelector('.su-tip').hidden=true}});
  if(!box||!box._ax)return;
- const c=box._ax,o=c.o,x=box.querySelector('.axx'),tip=box.querySelector('.su-tip'),R=box.querySelector('svg').getBoundingClientRect(),u=(e.clientX-R.left)/R.width*c.W,i=c.ix?c.ix(u):Math.max(0,Math.min(c.n,Math.round((u-c.l)/(c.W-c.l-c.r)*c.n))),px=c.X(i);
+ const c=box._ax,o=c.o,x=box.querySelector('.axx'),tip=box.querySelector('.su-tip'),R=box.querySelector('svg').getBoundingClientRect(),u=(e.clientX-R.left)/R.width*c.W,i=hit?Number(hit.dataset.yearIndex):c.ix?c.ix(u):Math.max(0,Math.min(c.n,Math.round((u-c.l)/(c.W-c.l-c.r)*c.n))),px=c.X(i);
  const ln=x.querySelector('line');ln.setAttribute('x1',px);ln.setAttribute('x2',px);x.querySelectorAll('circle').forEach((q,k)=>{q.setAttribute('cx',px);q.setAttribute('cy',c.Y(o.S[k].v[i]))});x.setAttribute('visibility','visible');
  tip.innerHTML=o.tip?o.tip(i):`<b>${o.lab(i)}</b>`+o.S.map(s=>`<div><span style="color:${s.c}">●</span> <span>${esc(s.n)}</span> <b>${o.ft(s.v[i])}</b></div>`).join('');tip.hidden=false;
  tip.style.top='8px';tip.style.left=Math.max(0,px+12+tip.offsetWidth>c.W?px-12-tip.offsetWidth:px+12)+'px';
 }
+const keyDatesBox=document.getElementById('keyDates');
+for(const event of ['focusin','click','pointerover'])keyDatesBox.addEventListener(event,axHover);
+for(const event of ['focusout','pointerleave'])keyDatesBox.addEventListener(event,e=>{
+ if(e.pointerType!=='touch')axHover({target:document});
+});
 document.addEventListener('pointermove',axHover);document.addEventListener('pointerdown',axHover);
 let axW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===axW)return;axW=innerWidth;if(curView==='dashboard')renderEvo();else if(curView==='proyeccion')simulate();else if(curView==='extracto')renderMonthly();else if(curView==='asset')scheduleApp()});
 function renderEvo(){

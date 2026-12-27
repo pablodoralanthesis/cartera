@@ -465,7 +465,7 @@ html,body{overflow-x:clip}
 .k3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.warn2{font-size:13px;margin:10px 0 0}
 
 .fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;font-size:14px}.fold>summary::-webkit-details-marker{display:none}.fold>summary{position:relative;padding-right:26px}.fold>summary::after{content:"▾";color:var(--mu);position:absolute;right:2px;top:0}.fold[open]>summary::after{content:"▴"}.fold>summary b{font-weight:600}.fold p{font-size:13px;margin:12px 0 0}.fold .sc{margin-top:14px}.card.fold>summary>b{font-size:16px}
-#projForm{border-top:1px solid var(--bd);margin-top:16px;padding-top:16px}#projForm .form{margin-top:16px}#projSum{display:flex;gap:4px 18px;flex-wrap:wrap;color:var(--mu);font-size:13px}#projSum b{color:var(--tx)}
+#projForm .form{margin-top:16px}#projSum{display:flex;gap:4px 18px;flex-wrap:wrap;color:var(--mu);font-size:13px}#projSum b{color:var(--tx)}
 .tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tier-card{border:1px solid var(--bd);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:10px 8px;font-size:14px}.tier-card b{font-weight:600}.tier-card .tb,.tier-card small{grid-column:1/-1}.tb{height:6px;border-radius:3px;background:var(--bd);overflow:hidden}.tb i{display:block;height:100%;background:var(--ac)}.tier-card.ok .tb i{background:var(--up)}.tier-card small{color:var(--mu);font-size:12.5px}
 #projectionTable .tot td{font-weight:600}#projectionTable td,#projectionTable th{white-space:nowrap}
 #summary{width:100%}#summary th{text-align:left;padding:18px 0 8px;color:var(--mu);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}#summary tr:first-child th{padding-top:0}#summary td{padding:11px 0;text-align:right;font-weight:600;white-space:nowrap}#summary td:first-child{text-align:left;font-weight:400;white-space:normal;padding-right:16px}#summary td b{font-weight:600;display:block}#summary td small{color:var(--mu);font-size:12.5px}
@@ -498,6 +498,7 @@ html,body{overflow-x:clip}
 :is(.dash .card,#kpiTop .metric):has(.help:hover,.help[aria-expanded="true"]){overflow:visible;z-index:5}
 .moodleg{border:0;margin:0;padding:0}.moodleg em{font-style:normal;color:var(--mu);margin-left:auto}.prows{display:grid;margin-top:12px}@media(min-width:761px){.prows{grid-template-columns:1fr 1fr;column-gap:28px}}
 .dcal{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}.dcal b{font-size:19px;font-variant-numeric:tabular-nums}#dcaCard .dcapend{margin-top:12px}#dcaCard .dhow{margin-top:10px}#dcaCard .dhow>.dcaok{margin-top:10px}
+.keyd button{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:4px 0;cursor:pointer}.keyd button:is(:hover,:focus-visible) b{color:var(--ac);text-decoration:underline}
 .keyd{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0 0;font-size:14px;color:var(--mu)}.keyd b{color:var(--tx);font-size:16px;margin-right:4px}
 #clubTierCards{margin-top:14px}#lab section>.dsub{margin:0 0 18px}#ptTab .ptt .wbar{width:44px}
 @media(max-width:1100px){#suPort .su-t td:first-child .muted{max-width:150px}#suPort .su-t :is(th,td){padding-left:6px;padding-right:6px}}

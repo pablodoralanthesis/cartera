@@ -29,7 +29,45 @@ function divScale(){
  const T=divState==='ok'&&window.divRows?window.divRows(Y0+1).reduce((s,r)=>s+r.g,0)/fxRate():0,mRet=Math.pow(1.07,1/12)-1,own=divPayers().reduce((s,p)=>{for(let m=0;m<12;m++){p.v=p.v*(1+mRet)+p.add;s+=p.v*p.y/12}return s},0);
  return T>0&&own>0?T/own:1;
 }
+function etoroYears(h){
+ const last=Number(h?.asOf?.slice(0,4));
+ return Object.entries(h?.yr||{}).filter(([y,v])=>/^\d{4}$/.test(y)&&+y>=2025&&+y<=last&&Number.isFinite(v));
+}
+function annualEtoro(h){
+ const years=etoroYears(h);
+ return years.length?years.reduce((sum,[,v])=>sum+v,0)/years.length:null;
+}
+let manualRate=null,rateBusy=false,rateOffline=false,rateChecked=0;
+function syncEtoroRate(){
+ const auto=document.getElementById('useEtoroRate'),input=document.getElementById('ret'),info=document.getElementById('rateInfo'),en=LANG==='en';
+ const rate=auto.checked?annualEtoro(MR_ETORO):null;
+ if(rate!==null){
+  if(manualRate===null)manualRate=input.value;
+  input.readOnly=true;input.value=rate.toFixed(2);
+  const list=etoroYears(MR_ETORO).map(([y,v])=>y+' · '+fmt(v,2)+' %').join('  /  ');
+  info.textContent=(en?'eToro · Simple average including YTD · ':'eToro · Media simple con el año en curso · ')+list+' = '+fmt(rate,2)+' % · '+MR_ETORO.asOf.slice(0,10).split('-').reverse().join('/')+(rateOffline?(en?' · Saved data':' · Últimos datos guardados'):'');
+ }else{
+  if(manualRate!==null)input.value=manualRate;
+  manualRate=null;input.readOnly=false;
+  info.textContent=auto.checked?(en?'Incomplete history. Using manual rate.':'Historial incompleto. Se usa el porcentaje manual.'):'';
+ }
+}
+async function refreshEtoroRate(){
+ if(rateBusy||document.hidden||curView!=='proyeccion'||!document.getElementById('useEtoroRate').checked||Date.now()-rateChecked<600000)return;
+ rateBusy=true;rateChecked=Date.now();
+ try{
+  const h=await window.latestEtoroHistory();
+  if(annualEtoro(h)===null||h.asOf<MR_ETORO.asOf||!h.m)throw Error();
+  Object.assign(MR_ETORO,{m:h.m,yr:h.yr,asOf:h.asOf});rateOffline=false;
+ }catch{rateOffline=true}
+ finally{rateBusy=false}
+ if(document.getElementById('useEtoroRate').checked)simulate();
+}
+document.getElementById('useEtoroRate').addEventListener('change',()=>{rateChecked=0;simulate()});
+document.addEventListener('visibilitychange',refreshEtoroRate);
+setInterval(refreshEtoroRate,60000);
 function simulate(){
+ if(document.getElementById("useEtoroRate").checked||document.getElementById("ret").readOnly||document.getElementById("rateInfo").textContent){syncEtoroRate();refreshEtoroRate()}
  if(curView==='proyeccion'&&divState==='idle')divLoad().then(simulate);
  projLabels();syncPlanPm();
  const $=id=>document.getElementById(id),val=id=>+$(id).value||0,start=Math.max(0,val('start'))/projMul(),pm=Math.max(0,val('pm'))/projMul(),step=Math.max(-.99,val('stepup')/100),ret=Math.max(-.99,val('ret')/100),inf=Math.max(-.5,val('infl')/100),top=Math.min(.6,Math.max(0,val('taxtop')/100)),div=Math.min(Math.max(0,val('div')/100),Math.max(0,ret)),drip=$('drip').value==='yes';
@@ -39,12 +77,14 @@ function simulate(){
  for(let y=1;y<=yrs;y++){let yearDiv=0;for(let m=0;m<12;m++){if(edited)yearDiv+=capital*div/12;else pays.forEach(p=>{p.v=p.v*(1+mRet)+p.add*currentPm/plan;yearDiv+=p.v*p.y/12*sc});capital=capital*(1+monthlyRate)+currentPm;contrib+=currentPm;if(!drip)cash+=Math.max(0,capital)*div/12}rows.push({year:Y0+y,nom:capital+cash,invested:investedStart+contrib,yearDiv:SU.fileState==='ok'?yearDiv:null});currentPm*=1+step}
  const end=rows[rows.length-1],real=r=>r.nom/Math.pow(1+inf,r.year-Y0),tax=taxES(end.nom-end.invested,top),net=end.nom-tax;
  lastProj={end,finalYear};scheduleApp();
- $('projectionKpis').innerHTML=mkpi('Tu cartera en '+finalYear,pKpi(end.nom),'Valor estimado ese año, sin descontar la inflación.')+mkpi('En dinero de hoy',pKpi(real(end)),'Lo mismo, descontando la inflación: lo que podrías comprar con ello a precios de hoy.')+mkpi('Dinero aportado',pKpi(end.invested),'Lo que has puesto hasta hoy más las aportaciones futuras previstas.')+mkpi('Ganancia',pKpi(end.nom-end.invested),'El valor de la cartera menos el dinero aportado.')+mkpi('Impuestos si vendes en '+finalYear,pKpi(tax),'IRPF del ahorro en España sobre la ganancia, si vendieras todo de una vez ese año.')+mkpi('Te quedaría tras impuestos',pKpi(net),'El valor de la cartera menos esos impuestos.','<span>'+pKpi(net/Math.pow(1+inf,yrs))+' en dinero de hoy</span>');
+ const projectionAmount=v=>Math.abs(v*projMul())>=1e6?'≈ '+pInt(v):pKpi(v);
+ $('projectionKpis').innerHTML=mkpi('Tu cartera en '+finalYear,projectionAmount(end.nom),'Valor estimado ese año, sin descontar la inflación.')+mkpi('En dinero de hoy',pKpi(real(end)),'Lo mismo, descontando la inflación: lo que podrías comprar con ello a precios de hoy.')+mkpi('Dinero aportado',pKpi(end.invested),'Lo que has puesto hasta hoy más las aportaciones futuras previstas.')+mkpi('Ganancia',projectionAmount(end.nom-end.invested),'El valor de la cartera menos el dinero aportado.')+mkpi('Impuestos si vendes en '+finalYear,pKpi(tax),'IRPF del ahorro en España sobre la ganancia, si vendieras todo de una vez ese año.')+mkpi('Te quedaría tras impuestos',pKpi(net),'El valor de la cartera menos esos impuestos.','<span>'+pKpi(net/Math.pow(1+inf,yrs))+' en dinero de hoy</span>');
  $('projSum').innerHTML=[['Aportas al mes',peur(pm)],['Rentabilidad al año',pct(ret*100)],['Inflación',pct(inf*100)],['Años',yrs]].map(x=>`<span><span>${x[0]}</span> <b>${x[1]}</b></span>`).join('');
  // Un punto real de 2025 por delante de la proyección.
  const all=Y0===2026?[{year:2025,nom:usdToEur(PRIV['config.json'].cierre2025.nom),invested:usdToEur(PRIV['config.json'].cierre2025.invertido)},...rows]:rows,M=projMul();
- axChart($('projection'),{S:[{n:'Tu cartera',v:all.map(r=>r.nom*M),c:'var(--ac)'},{n:'En dinero de hoy',v:all.map(r=>real(r)*M),c:'#0d9488'},{n:'Dinero aportado',v:all.map(r=>r.invested*M),c:'#d97706'}],lab:i=>all[i].year,fy:axEur,ft:v=>pInt(v/M),H:innerWidth<=640?260:340,aria:'Tu cartera, en dinero de hoy y dinero aportado por año'});
- renderClub(rows,finalYear);keyDates(all);
+ keyDates(all);
+ axChart($('projection'),{S:[{n:'Tu cartera',v:all.map(r=>r.nom*M),c:'var(--ac)'},{n:'En dinero de hoy',v:all.map(r=>real(r)*M),c:'#0d9488'},{n:'Dinero aportado',v:all.map(r=>r.invested*M),c:'#d97706'},{n:'Dinero ganado',v:all.map(r=>(r.nom-r.invested)*M),c:'#db4091'}],lab:i=>all[i].year,fy:axEur,ft:v=>pInt(v/M),H:innerWidth<=640?260:340,aria:'Tu cartera, en dinero de hoy, dinero aportado y dinero ganado por año'});
+ renderClub(rows,finalYear);
  $('projectionTable').innerHTML='<tr><th>Año</th><th>Tu cartera</th><th>En dinero de hoy</th><th>Dinero aportado</th><th>Dividendos del año</th></tr>'+rows.map(r=>`<tr><td>${r.year}</td><td>${pInt(r.nom)}</td><td>${pInt(real(r))}</td><td>${pInt(r.invested)}</td><td>${r.yearDiv==null?'—':pInt(r.yearDiv)}</td></tr>`).join('')+`<tr class="tot"><td>${finalYear} · tras impuestos (España)</td><td>${pInt(net)}</td><td>${pInt(net/Math.pow(1+inf,yrs))}</td><td>Impuestos: ${pInt(tax)}</td><td>—</td></tr>`;
  $('divNames').textContent=divPayers().map(p=>p.t).join(', ')||'—';
  $('taxNote').textContent='Impuestos: escala del ahorro del IRPF (19 %, 21 %, 23 %, 27 % y, desde 300.000 €, el que indiques arriba) sobre la ganancia de '+pInt(end.nom-end.invested)+', como si vendieras todo en '+finalYear+'. No incluye dividendos anuales, comisiones futuras, divisa ni volatilidad. Orientativo.';
@@ -63,7 +103,7 @@ function renderClub(rows,finalYear){
 function keyDates(rows){
  let year=null,acc=null;
  for(let i=1;i<rows.length;i++){const r=rows[i],p=rows[i-1],c=r.invested-p.invested;if(year===null&&r.nom-p.nom-c>c)year=r.year;if(acc===null&&r.nom-r.invested>r.invested)acc=r.year}
- document.getElementById('keyDates').innerHTML=[[year,'la cartera gana al año más de lo que aportas'],[acc,'lo ganado supera todo lo aportado']].filter(k=>k[0]).map(k=>`<span><b>${k[0]}</b> <span>${k[1]}</span></span>`).join('');
+ document.getElementById('keyDates').innerHTML=[[year,'la cartera gana al año más de lo que aportas'],[acc,'lo ganado supera todo lo aportado']].filter(k=>k[0]).map(k=>`<button type="button" data-year-index="${rows.findIndex(r=>r.year===k[0])}"><b>${k[0]}</b> <span>${k[1]}</span></button>`).join('');
 }
 
 /* --- Extracto eToro: siempre en dólares, con las cifras de statement.json --- */

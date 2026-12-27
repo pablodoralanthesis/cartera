@@ -18,6 +18,13 @@
   return JSON.parse(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
  }
  function entra(datos){
+  window.latestEtoroHistory=async()=>{
+   const saved=lee(K);if(!saved)throw Error();
+   const res=await fetch('https://pablodoralanthesis.github.io/cartera/data/privado.json',{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error();
+   const payload=await res.json(),fresh=await abre(payload,b64(saved));
+   return fresh?.['rentabilidad.json'];
+  };
   window.PRIV=datos;$('puerta').remove();document.documentElement.classList.remove('cerrado');
   document.querySelectorAll('script[type="text/plain"]').forEach(x=>{const s=document.createElement('script');s.textContent=x.textContent+'\n//# sourceURL=cartera-app.js';x.replaceWith(s)});
  }

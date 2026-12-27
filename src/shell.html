@@ -47,23 +47,24 @@ addEventListener('error',e=>{if(e.message&&((e.filename||'').split('#')[0]===own
 
 <section class="view" id="v-proyeccion" hidden>
  <div class="page-head"><div><h1>Proyección</h1><p>Escenario a largo plazo con tus aportaciones.</p></div></div>
- <div class="grid dkpi k3" id="projectionKpis"></div>
- <div class="card" id="s-proyeccion"><h2>Cómo crecería tu cartera</h2><div id="projection"></div><p class="keyd" id="keyDates"></p>
-  <p class="muted warn2">Es una simulación, no una predicción. La rentabilidad anual ya incluye los dividendos.</p>
-  <details class="fold" id="projForm"><summary><b>Cambiar los supuestos</b><span id="projSum"></span></summary><div class="form">
+  <details class="card fold" id="projForm"><summary><b>Cambiar los supuestos</b><span id="projSum"></span></summary><div class="form">
    <div><label id="lblStart" for="start">Patrimonio actual ($)</label><input id="start" type="number" step="100"></div>
    <div><label id="lblInv" for="investedStart">Dinero aportado hasta hoy ($)</label><input id="investedStart" type="number" step="100"></div>
    <div><label id="lblPm" for="pm">Aportación mensual futura ($)</label><input id="pm" type="number" step="5" oninput="pmEdited=true"></div>
    <div><label for="stepup">Subida anual de la aportación (%)</label><input id="stepup" type="number" value="0" step="0.5"></div>
-   <div><label for="ret">Rentabilidad total anual (%)</label><input id="ret" type="number" value="7" step=".5"></div>
+   <div><label for="ret">Rentabilidad total anual (%)</label><input id="ret" type="number" value="7" step=".5" aria-describedby="rateInfo"></div>
    <div><label for="infl">Inflación anual (%)</label><input id="infl" type="number" value="2.5" step=".1"></div>
    <div><label for="years">Años de proyección</label><input id="years" type="number" value="36" min="1" max="100" step="1"></div>
    <div><label for="div">Dividendo anual estimado (%) · automático</label><input id="div" type="number" value="0" step=".1"></div>
    <div><label for="drip">Tratamiento de dividendos</label><select id="drip"><option value="yes">Reinvertirlos (DRIP)</option><option value="no">Cobrarlos y acumular efectivo</option></select></div>
    <div><label id="lblTax" for="taxtop">Tipo del último tramo del ahorro, más de 300.000 € (%)</label><input id="taxtop" type="number" value="30" step="1" min="0" max="60"></div>
-  </div><p class="muted" id="planNote"></p></details></div>
- <div class="card"><h2>Club eToro</h2><p class="muted dsub">Tu nivel y el siguiente. Cuenta el dinero invertido, no la ganancia abierta.</p><div id="clubTierCards" class="tiers" aria-live="polite"></div></div>
+   <div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;color:var(--tx);cursor:pointer"><input id="useEtoroRate" type="checkbox" style="width:18px;height:18px;accent-color:var(--ac)"><span>Usar mi rentabilidad actual anual</span></label><small class="muted" id="rateInfo" role="status" data-noi18n></small></div>
+  </div><p class="muted" id="planNote"></p></details>
+ <div class="grid dkpi k3" id="projectionKpis"></div>
+ <div class="card" id="s-proyeccion"><h2>Cómo crecería tu cartera</h2><div id="projection"></div><p class="keyd" id="keyDates"></p>
+  <p class="muted warn2">Es una simulación, no una predicción. La rentabilidad anual ya incluye los dividendos.</p></div>
  <details class="card fold"><summary><b>Ver año a año</b></summary><div class="sc"><table id="projectionTable"></table></div><p class="muted"><span>Dividendos del año: estimación antes de impuestos con el dividendo actual de</span> <span id="divNames" data-noi18n></span>. <span>El resto de tus activos no reparte.</span></p><p class="muted" id="taxNote"></p></details>
+ <div class="card"><h2>Club eToro</h2><p class="muted dsub">Tu nivel y el siguiente. Cuenta el dinero invertido, no la ganancia abierta.</p><div id="clubTierCards" class="tiers" aria-live="polite"></div></div>
 </section>
 
 <section class="view" id="v-extracto" hidden>
