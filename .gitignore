@@ -1,0 +1,6 @@
+# Lo personal: solo se sube cifrado, en data/privado.json (src/cifra.js)
+src/statement.json
+src/config.json
+data/posiciones.json
+data/dca.json
+data/rentabilidad.json

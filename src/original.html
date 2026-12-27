@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi cartera hasta 2062</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mu:#667085;--bd:#e3e6eb;--ac:#2563eb;--up:#16803c;--dn:#c62828;--warn:#9a6700;--c2:#d97706;--c3:#7c3aed;--c4:#0d9488}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--tx:#eceff4;--mu:#97a0ae;--bd:#272d37;--ac:#6ea0ff;--up:#4cc77a;--dn:#ff7a7a;--warn:#f0c36d;--c2:#f0a43a;--c3:#b794f6;--c4:#2dd4bf}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1050px;margin:auto;padding:14px}h1{font-size:22px;margin:5px 0}h2{font-size:17px;margin:0 0 10px}.muted{color:var(--mu);font-size:13px}.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{background:var(--bg);padding:10px;border-radius:10px;min-width:0}.metric b{display:block;font-size:20px;overflow-wrap:anywhere}.top-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.top-summary .metric{border:1px solid var(--bd)}.top-summary .metric b{font-size:clamp(17px,2.5vw,24px)}.chart-wrap{position:relative}.chart-tip{position:absolute;display:none;z-index:40;pointer-events:none;background:var(--tx);color:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;box-shadow:0 4px 16px #0003;white-space:nowrap}.chart-point{cursor:crosshair}.deposit-bar{cursor:pointer;outline:none}.deposit-bar:focus{stroke:var(--tx);stroke-width:2}.connector{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.connector-status{font-size:13px;color:var(--mu)}.donut-layout{display:grid;grid-template-columns:minmax(200px, .9fr) minmax(0,1.4fr);gap:14px;align-items:center}.donut-layout svg{max-width:360px;margin:auto}.asset-legend{display:grid;gap:7px}.asset-legend-row{display:grid;grid-template-columns:12px minmax(90px,1fr) auto;gap:8px;align-items:center;font-size:13px}.asset-dot{width:10px;height:10px;border-radius:50%}.mini-note{font-size:12px;color:var(--mu)}.warn{border-left:4px solid var(--warn);padding:9px 11px;background:var(--bg);border-radius:7px;margin:9px 0}.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}td,th{text-align:right;padding:8px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--mu)}input,select,button{font:inherit;border:1px solid var(--bd);border-radius:8px;padding:8px;background:var(--bg);color:var(--tx);max-width:100%}button{background:var(--ac);color:white;border:0;cursor:pointer}.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.form label{display:block;font-size:13px;color:var(--mu)}.form input,.form select{width:100%}svg{display:block;width:100%;height:auto}.up{color:var(--up)}.dn{color:var(--dn)}.help{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-left:4px;border:1px solid var(--mu);border-radius:50%;font-size:11px;font-weight:700;color:var(--mu);cursor:help;vertical-align:middle;position:relative}.help:focus{outline:2px solid var(--ac)}.help[aria-expanded="true"]::after{content:attr(data-tip);position:absolute;z-index:20;left:50%;top:calc(100% + 7px);transform:translateX(-50%);width:min(260px,75vw);white-space:normal;background:var(--tx);color:var(--card);padding:9px 10px;border-radius:8px;font-size:12px;font-weight:400;line-height:1.4;box-shadow:0 4px 16px #0003}.label-help{display:inline-flex;align-items:center}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin:8px 0}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{display:inline-block;width:18px;height:3px;border-radius:2px}.help[aria-expanded="true"]::after{content:attr(data-tip);position:absolute;z-index:30;left:50%;top:calc(100% + 7px);transform:translateX(-50%);width:min(270px,75vw);white-space:normal;background:var(--tx);color:var(--card);padding:9px 10px;border-radius:8px;font-size:12px;font-weight:400;line-height:1.4;box-shadow:0 4px 16px #0003}@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.form{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.top-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.donut-layout{grid-template-columns:1fr}.help{display:inline-flex}}
+.metric{display:flex;flex-direction:column;gap:4px}.metric b{margin-top:auto}#projectionTable tr.club-tier{background:#fff3a6;color:#4a3b00;font-weight:700} 
+@media(hover:hover){.help:hover::after{content:attr(data-tip);position:absolute;z-index:30;left:50%;top:calc(100% + 7px);transform:translateX(-50%);width:min(270px,75vw);white-space:normal;background:var(--tx);color:var(--card);padding:9px 10px;border-radius:8px;font-size:12px;font-weight:400;line-height:1.4;box-shadow:0 4px 16px #0003}}
+@media(hover:hover){.help.help-left:hover::after{left:auto;right:0;transform:none}}
+#allocationDonut path{cursor:pointer;transition:opacity .16s,filter .16s,stroke-width .16s;transform-box:fill-box;transform-origin:center}
+#allocationDonut path.active{stroke:var(--card);stroke-width:3;filter:drop-shadow(0 0 5px rgba(255,255,255,.48));transform:scale(1.035)}
+#allocationDonut:has(path.active) path:not(.active){opacity:.58}
+/* ===== Restyle inspirado en moneyheap.ai/portfolio: paleta slate + índigo, Inter/JetBrains Mono, tarjetas redondeadas ===== */
+:root{--bg:#f8fafc;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--ac:#4f46e5;--up:#059669;--dn:#e11d48;--warn:#b45309;--c2:#f59e0b;--c3:#8b5cf6;--c4:#0d9488;--sh:0 1px 2px #0f172a0d,0 4px 14px #0f172a0a}
+@media(prefers-color-scheme:dark){:root{--bg:#020617;--card:#0f172a;--tx:#f1f5f9;--mu:#94a3b8;--bd:#1e293b;--ac:#818cf8;--up:#34d399;--dn:#fb7185;--warn:#fbbf24;--c2:#fbbf24;--c3:#a78bfa;--c4:#2dd4bf;--sh:0 1px 2px #0006}}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-size:14.5px}
+main{max-width:1120px;padding:0 16px 40px}
+.metric b,.top-summary .metric b,td,.tier-card,.chart-tip,.asset-legend-row>span:last-child{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.metric b{letter-spacing:-.02em}
+.card{border-radius:16px;padding:20px;margin:16px 0;box-shadow:var(--sh);scroll-margin-top:72px}
+.card>h2{font-size:15px;font-weight:650;letter-spacing:-.01em;margin-bottom:12px}
+.metric{border-radius:12px;padding:12px 14px;border:1px solid var(--bd);background:var(--bg)}
+.metric>.muted{font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+tr:hover td{background:color-mix(in srgb,var(--ac) 5%,transparent)}
+button{background:var(--ac);border-radius:10px;font-weight:600}
+input,select{border-radius:10px;background:var(--card)}input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
+.warn{border-radius:10px;border-left-color:var(--warn)}
+#projectionTable tr.club-tier{background:color-mix(in srgb,var(--c2) 22%,transparent);color:inherit}
+.topbar{position:sticky;top:0;z-index:50;margin:0 -16px;padding:10px 16px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{font-weight:750;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}.brand i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--ac),var(--c3));display:inline-block}
+.topbar nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}.topbar nav a{color:var(--mu);text-decoration:none;font-size:13px;font-weight:550;padding:6px 11px;border-radius:999px;white-space:nowrap}.topbar nav a:hover{color:var(--tx);background:var(--card)}.topbar nav a.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.hero{padding:26px 0 6px}.hero h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.03em;margin:0}.hero p{margin:6px 0 0;color:var(--mu)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.card-head h2{margin:0}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:3px;gap:2px}.seg button{background:none;color:var(--mu);padding:5px 12px;border-radius:7px;font-size:12.5px}.seg button.on{background:var(--card);color:var(--tx);box-shadow:var(--sh)}
+.hold{border:1px solid var(--bd);border-radius:14px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:3px;transition:transform .15s,border-color .15s}.hold:hover{transform:translateY(-2px);border-color:var(--ac)}
+.pill{display:inline-block;font:600 12px "JetBrains Mono",monospace;padding:2px 8px;border-radius:999px}.pill.up{background:color-mix(in srgb,var(--up) 15%,transparent)}.pill.dn{background:color-mix(in srgb,var(--dn) 15%,transparent)}
+/* ===== Ajuste fino según captura real de moneyheap.ai/portfolio: tema oscuro navy, barra lateral de iconos, tarjetas con degradado ===== */
+:root{color-scheme:dark;--bg:#04061a;--card:#0b1024;--tx:#f1f5f9;--mu:#8b97b5;--bd:#1a2140;--ac:#6366f1;--up:#34d399;--dn:#fb7185;--warn:#fbbf24;--c2:#fbbf24;--c3:#a78bfa;--c4:#2dd4bf;--sh:none}
+body{background:var(--bg)}
+.card{border-radius:24px;padding:24px;background:var(--card);border-color:var(--bd)}
+.metric{background:#080c20;border-radius:16px}
+button,.seg button.on{background:var(--ac)}
+.seg{background:#0b1024;border-radius:12px}.seg button{background:none}.seg button.on{background:#1a2140;color:#fff}
+.hero h1{font-size:clamp(26px,4vw,34px);font-weight:650}
+.hold{border:0;border-radius:24px;padding:22px 18px;text-align:center;align-items:center;gap:6px;color:#fff;background:linear-gradient(160deg,#134e3a,#0e2f2b);box-shadow:inset 0 0 0 1px #ffffff12}
+.hold:hover{transform:translateY(-3px);border-color:transparent}
+@media(min-width:900px){
+ body{padding-left:96px}
+ .topbar{position:fixed;left:0;top:0;bottom:0;width:96px;margin:0;padding:22px 8px;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:22px;background:#04061a;border-bottom:0;border-right:1px solid var(--bd);backdrop-filter:none}
+ .brand{font-size:0;gap:0}.brand i{width:40px;height:40px;border-radius:12px}
+ .topbar nav{flex-direction:column;margin:0;overflow:visible;gap:6px;width:100%}
+ .topbar nav a{text-align:center;border-radius:14px;padding:10px 4px;font-size:11.5px}
+ .topbar nav a.on{background:#1a2140;color:#fff}
+ main{max-width:1240px;padding-top:12px}
+}
+@media(max-width:640px){#projectionKpis b{font-size:clamp(16px,5vw,22px);white-space:nowrap}}
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"></head><body><main>
+<header class="topbar"><div class="brand"><i></i>Mi cartera</div><nav id="topnav"><a href="#s-hoy">Hoy</a><a href="#s-reparto">Reparto</a><a href="#s-posiciones">Posiciones</a><a href="#s-compuesto">Compuesto</a><a href="#s-proyeccion">Proyección</a><a href="#s-flujos">Flujos</a><a href="#s-extracto">Extracto</a></nav></header>
+<div class="hero"><h1>Mi cartera hasta 2062</h1><p>Posiciones, reparto y proyección a largo plazo en un solo vistazo.</p></div>
+
+<div class="card" id="s-hoy"><div class="grid" id="liveKpis"></div><div class="muted" id="liveNote" style="font-size:.8rem;margin:8px 0 14px"></div>
+<div class="connector" style="margin-top:14px;font-size:.8rem"><span class="connector-status" id="priceStatus">Consultando precios…</span> <button id="refreshPrices" type="button" style="background:none;border:0;padding:0;color:var(--ac);text-decoration:underline;cursor:pointer;font:inherit">Actualizar ahora</button></div>
+<p class="mini-note">Precios de Yahoo Finance a través de un proxy público, sin clave. Fuente no oficial: puede fallar o ir con retraso, y si un activo no tiene cotización conserva su último precio.</p></div>
+
+</main><script>
+const D={};   // lo rellena build.js con el extracto
+const fmt=(n,d=2)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'}).format(n);
+const eur=n=>fmt(Number(n)*fxRate(),2)+' $', usd=n=>fmt(n,2)+' $', pct=n=>fmt(n,2)+'\u00a0%';
+let statementFxRate=1.1195;
+const fxRate=()=>Math.max(0.0001,statementFxRate);
+const usdToEur=n=>Number(n)/fxRate();
+const helpIcon=t=>{const q=t.replace(/"/g,'&quot;');return ` <span class="help" tabindex="0" role="button" aria-expanded="false" data-tip="${q}" aria-label="${q}">?</span>`};
+const closeHelps=except=>document.querySelectorAll('.help[aria-expanded="true"]').forEach(h=>{if(h!==except)h.setAttribute('aria-expanded','false')});
+document.addEventListener('click',e=>{const h=e.target.closest('.help');closeHelps(h);if(h)h.setAttribute('aria-expanded',h.getAttribute('aria-expanded')==='true'?'false':'true')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeHelps();else if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('help')){e.preventDefault();e.target.click()}});
+function renderHoldings(){document.dispatchEvent(new Event('posiciones'))}
+function taxES(g,top){if(!(g>0))return 0;const B=[[6000,.19],[50000,.21],[200000,.23],[300000,.27],[Infinity,top]];let t=0,prev=0;for(const [lim,r] of B){if(g>prev)t+=(Math.min(g,lim)-prev)*r;prev=lim}return t}
+const PLAN=planVigente();
+let pmEdited=false;
+let PROJ_EUR=(()=>{try{return localStorage.getItem('carteraProjCcy')==='EUR'}catch(e){return false}})();
+const projMul=()=>PROJ_EUR?1:fxRate(),pSym=()=>PROJ_EUR?'€':'$',peur=n=>fmt(Number(n)*projMul(),2)+'\u00a0'+pSym(),altCcy=n=>PROJ_EUR?eur(n):fmt(n,2)+' €';
+function projLabels(){const en=LANG==='en',y=pSym(),o={lblStart:en?'Current net worth':'Patrimonio actual',lblInv:en?'Contributed so far':'Dinero aportado hasta hoy',lblPm:en?'Future monthly contribution':'Aportación mensual futura'};Object.keys(o).forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=o[id]+' ('+y+')'})}
+function syncPlanPm(){const usd=PLAN.reduce((s,p)=>s+p[1],0),pmEl=document.getElementById('pm');if(!pmEdited)pmEl.value=(usd/fxRate()*projMul()).toFixed(2);const n=document.getElementById('planNote');if(n)n.innerHTML='<b>Plan mensual:</b> '+PLAN.map(p=>'<span>'+p[0]+' '+p[1]+' $</span>').join(' · ')+' = <b>'+usd+' $</b>';}
+const priceCache={};
+// Los símbolos de cotización corresponden al mismo instrumento/listado que aparece en el extracto de eToro.
+const quoteSymbols={'CNDX.L':['CNDX.L'],'CSPX.L':['CSPX.L'],'IUSQ.DE':['IUSQ.DE'],'TSM':['TSM'],'PPFB.DE':['PPFB.DE'],'MEUS.L':['MEUS.L'],'WSLV.L':['WSLV.L'],'SAP.DE':['SAP.DE'],'IJPA.L':['IJPA.L'],'ICGA.DE':['ICGA.DE'],'MC.PA':['MC.PA']};
+const YF={'CNDX.L':'CNDX.L','CSPX.L':'CSPX.L','IUSQ.DE':'IUSQ.DE','TSM':'TSM','PPFB.DE':'PPFB.DE','MEUS.L':'MEUS.L','WSLV.L':'WSLV.L','SAP.DE':'SAP.DE','IJPA.L':'IJPA.L','ICGA.DE':'ICGA.DE','MC.PA':'MC.PA'};
+const YF_PROXY='https://proxy.cors.dev/';
+async function yahooChart(symbol){const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range=1d&interval=1d';const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!res)throw new Error((j&&j.chart&&j.chart.error&&j.chart.error.description)||'Sin datos');return res.meta;}
+async function yahooMonthlyChange(symbol,range='1mo'){const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range='+range+'&interval=1d';const r=await fetch(YF_PROXY+url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),res=j&&j.chart&&j.chart.result&&j.chart.result[0],all=res&&res.indicators&&res.indicators.quote&&res.indicators.quote[0]&&res.indicators.quote[0].close;if(!all)throw new Error('Sin histórico');const closes=[],times=[];all.forEach((v,i)=>{if(Number(v)>0){closes.push(v);times.push(res.timestamp&&res.timestamp[i])}});if(closes.length<2)throw new Error('Histórico insuficiente');return {start:closes[0],end:closes[closes.length-1],closes,times};}
+function toEUR(price,currency,eurusd,gbpusd){const raw=String(currency||'');let c=raw.toUpperCase();if(raw==='GBp'||c==='GBX'||c==='GBPENCE'||c==='GBPENNY'||c==='GBP PENCE'){price/=100;c='GBP'}if(c==='GBP'&&gbpusd>0&&eurusd>0)return price*gbpusd/eurusd;if(c==='USD'&&eurusd>0)return price/eurusd;if(c==='EUR')return price;if(fxExtra[c]>0)return price*fxExtra[c];return null;}
+function renderPriceSummary(){const valid=D.assets.filter(a=>priceCache[a.t]?.eurValue>0);const total=valid.reduce((s,a)=>s+priceCache[a.t].eurValue,0);renderHoldings();renderLive(total,valid.length,valid.filter(a=>priceCache[a.t].fresh).length);}
+function renderLive(total,n,fresh){const INVESTED=investedEur(),cash=cashEur(),est=total+cash+missEur()+dcaCash(),pl=est-INVESTED,up=pl>=0,c=up?'var(--up)':'var(--dn)',el=document.getElementById('liveKpis');if(!el)return;
+const st=document.getElementById('start'),dvEl=document.getElementById('div');let changed=false;
+if(st&&!st.dataset.touched){const v=(est*projMul()).toFixed(2);if(st.value!==v){st.value=v;changed=true}}
+if(dvEl&&!dvEl.dataset.touched&&est>0&&SU.fileState==='ok'){const v=(divPayers().reduce((t,p)=>t+p.v*p.y,0)/est*100).toFixed(2);if(dvEl.value!==v){dvEl.value=v;changed=true}}
+if(changed)simulate();
+el.innerHTML=`<div class="metric"><span class="muted">Patrimonio estimado${helpIcon('Lo que valen hoy tus inversiones, más el efectivo.')}</span><b>${peur(est)}</b><small class="muted">≈ ${altCcy(est)}</small></div><div class="metric"><span class="muted">Ganancia${helpIcon('Patrimonio estimado menos lo que has invertido ('+peur(INVESTED)+'). El % compara esa ganancia con todo lo que has puesto, incluido lo que metiste hace poco y casi no ha tenido tiempo de crecer. Por eso no coincide con «Tu rentabilidad frente al mercado».')}</span><b style="color:${c}">${up?'+':''}${peur(pl)}</b><small class="muted"><span style="color:${c}">${up?'+':''}${pct(pl/INVESTED*100)}</span> · ≈ ${up?'+':''}${altCcy(pl)}</small></div><div id="kpiX" style="display:contents">${kpiExtra()}</div>`;
+document.getElementById('liveNote').innerHTML=`<span>${realPos?'Efectivo en eToro':'Efectivo según el extracto eToro del '+STATEMENT.dateEs}: ${peur(cash)}.</span> <span>${n}/${D.assets.length} activos con precio, ${fresh} consultados ahora.</span>`}
+const LS='carteraPx';
+const SNAP={p:{'CNDX.L':1685.60,'CSPX.L':829.16,'IUSQ.DE':108.72,'TSM':418.77,'PPFB.DE':70.555,'MEUS.L':353.50,'WSLV.L':55.59,'SAP.DE':207.10,'IJPA.L':81.67,'ICGA.DE':4.593,'MC.PA':383.30}};
+// Si cambia el EUR/USD, lo que cotiza en dólares conserva su valor en dólares: solo se rehace su valor en euros.
+function reFx(from){const k=from/fxRate();Object.values(priceCache).forEach(q=>{if(q.currency!=='EUR')Object.keys(q).filter(f=>/eur/i.test(f)&&Number.isFinite(q[f])).forEach(f=>q[f]*=k)})}
+function applySnap(){const snapCur={'CNDX.L':'USD','CSPX.L':'USD','IUSQ.DE':'EUR','TSM':'USD','PPFB.DE':'EUR','MEUS.L':'USD','WSLV.L':'USD','SAP.DE':'EUR','IJPA.L':'USD','ICGA.DE':'EUR','MC.PA':'EUR'};D.assets.forEach(a=>{const cur=snapCur[a.t],px=SNAP.p[a.t];if(px>0&&!priceCache[a.t]){const u=cur==='EUR'?px:usdToEur(px);priceCache[a.t]={price:px,currency:cur,unitEur:u,eurValue:u*a.u,symbol:'referencia',marketTime:'capturas eToro',fresh:false}}})}
+const STOP=['needs_reauth','server_not_connected','not_in_manifest','approval_required','not_granted','capability_disabled'];
+const infoOf=j=>{const t=j&&(j.Information||j.Note||j['Error Message']||(j.error&&(j.error.message||j.error.detail))||(typeof j==='string'?j:''));return t?String(t).replace(/\b[A-Z0-9]{16}\b/g,'…').slice(0,220):''};
+function savePx(fxv,ok){savedPx={fx:fxv,ok,ts:Date.now(),stamp:new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}),p:priceCache};try{localStorage.setItem(LS,JSON.stringify(savedPx))}catch(e){}}
+function loadPx(){try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.p){Object.keys(s.p).forEach(k=>{s.p[k].fresh=false});Object.assign(priceCache,s.p);return s}}catch(e){}return null}
+let savedPx=null;
+// Rellena en q la variación de cada periodo a partir del histórico diario de un año.
+const PERIODS=[['month',1],['m3',3],['m6',6],['y1',12]];
+function periodsOf(q,h,u){
+ const k=q.unitEur/q.price,from=m=>{const d=new Date();d.setMonth(d.getMonth()-m);const s=moodDk(d/1000);return m===12?0:h.times.findIndex(t=>moodDk(t)>=s)};
+ PERIODS.forEach(([key,m])=>{const s=h.closes[from(m)];if(!(s>0)){delete q[key+'Pct'];delete q[key+'BaseEur'];delete q[key+'ChangeEur'];return}q[key+'Pct']=(h.end/s-1)*100;q[key+'BaseEur']=s*k*u;q[key+'ChangeEur']=(h.end-s)*k*u});
+ const i=Math.max(0,from(1),h.closes.length-23);q.closes=h.closes.slice(i);q.times=h.times.slice(i);q.closesY=h.closes.slice(-260);q.timesY=h.times.slice(-260);
+ if(q.mtime&&q.times.length&&moodDk(q.mtime)>moodDk(q.times[q.times.length-1])){q.closes.push(q.price);q.times.push(q.mtime)}
+}
+async function refreshPrices(auto){
+ const btn=document.getElementById('refreshPrices'),status=document.getElementById('priceStatus');
+ const done=()=>{btn.disabled=false;btn.textContent='Actualizar ahora'};
+ const old=savedPx?' Se mantienen los últimos precios guardados ('+savedPx.stamp+').':' Se mantienen los precios de referencia de las capturas de eToro.';
+ btn.disabled=true;btn.textContent='Actualizando…';status.textContent='Consultando Yahoo Finance…';
+ try{
+  await fxReady;const [live,gb]=await Promise.all(['EURUSD=X','GBPUSD=X'].map(s=>yahooChart(s).catch(()=>null)));   // eToro convierte con el cambio del momento, no con el diario
+  if(live&&live.regularMarketPrice>0)useFx(Number(live.regularMarketPrice),'(Yahoo Finance'+(live.regularMarketTime?', '+new Date(live.regularMarketTime*1000).toLocaleString('es-ES'):'')+').');
+  const eurusd=fxRate(),gbpusd=Number(gb&&gb.regularMarketPrice)||0,failed=[];   // el mismo cambio con el que se pinta: así un precio en dólares sale igual que entró
+  await Promise.all(D.assets.map(async a=>{const sym=YF[a.t]||a.t;try{
+   const meta=await yahooChart(sym),price=Number(meta.regularMarketPrice),currency=String(meta.currency||'');
+   if(!(price>0))throw new Error('La fuente no devuelve un precio válido');
+   let unitEur=toEUR(price,currency,eurusd,gbpusd);if(!(unitEur>0))unitEur=await toEURExtra(price,currency);
+   if(!(unitEur>0))throw new Error('Divisa no reconocida: '+currency);
+   if(!pxOk(a.t,unitEur))throw new Error('Precio muy distinto del de eToro: '+price+' '+currency);
+   priceCache[a.t]=Object.assign({},priceCache[a.t],{price,currency,unitEur,eurValue:unitEur*a.u,symbol:sym,dayPct:dayPctOf(meta,price),mtime:Number(meta.regularMarketTime)||0,marketTime:meta.regularMarketTime?new Date(meta.regularMarketTime*1000).toLocaleString('es-ES'):'último precio disponible',fresh:true});
+  }catch(e){failed.push(a.t);if(priceCache[a.t])priceCache[a.t].fresh=false;console.warn(a.t,e)}}));
+  const ok=D.assets.length-failed.length;if(ok)savePx(eurusd,ok);renderPriceSummary();
+  // 1, 3 y 6 meses salen del mismo histórico diario de un año. Con las unidades de ahora: no cuenta compras ni ventas del periodo.
+  await Promise.all(D.assets.map(async a=>{const q=priceCache[a.t];if(!q)return;try{periodsOf(q,await yahooMonthlyChange(YF[a.t]||a.t,'1y'),a.u)}catch(e){['closes','times','closesY','timesY'].concat(...PERIODS.map(([k])=>[k+'Pct',k+'BaseEur',k+'ChangeEur'])).forEach(k=>delete q[k])}}));
+  if(ok)savePx(eurusd,ok);
+  renderPriceSummary();
+  const stamp=new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});status.title=failed.length?'Sin precio nuevo: '+failed.join(', '):'';
+  status.textContent=ok?'Consulta del '+stamp+': '+ok+'/'+D.assets.length+' activos actualizados. EUR/USD '+eurusd.toFixed(4).replace('.',',')+'.'+(failed.length?' Los demás conservan su último precio.':''):'Yahoo Finance no responde. Se mantienen los últimos precios disponibles.';
+ }catch(e){status.textContent='No se pudo consultar la fuente de cotizaciones.'+old;console.warn(e);}
+ done();
+}
+document.getElementById('refreshPrices').addEventListener('click',()=>refreshPrices(false));
+renderKpis();renderHoldings();renderMonthly();['start','investedStart','pm','stepup','ret','infl','div','drip','taxtop','years'].forEach(id=>document.getElementById(id).addEventListener('input',simulate));simulate();suLoadFile().then(()=>{renderPriceSummary();simulate()});
+// Un solo cambio EUR/USD para todo el panel; al cambiarlo se repinta lo que depende de él.
+function useFx(rate,note){
+ const old=fxRate();statementFxRate=rate;reFx(old);eToroPrices();
+ renderKpis();renderMonthly();syncInvested();renderPriceSummary();
+ document.getElementById('fxDisplay').textContent=rate.toFixed(4).replace('.',',')+' USD';
+ document.getElementById('fxStatus').textContent=note;
+}
+async function loadStatementFX(){
+ let rate=0,note='';
+ try{
+  const response=await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();rate=Number(data&&data.rates&&data.rates.USD);
+  if(!(rate>0))throw new Error('Respuesta sin tipo de cambio válido');
+  note='(Frankfurter, '+(data.date||'último día disponible')+').';
+ }catch(e){   // respaldo: el cambio que GitHub guarda junto a los datos de eToro
+  try{const j=await(await fetch(DATA_URL+'fx.json',{cache:'no-cache'})).json();rate=Number(j.usd.EUR);note='(datos del panel, '+j.updated.slice(0,10)+').'}catch(x){rate=0}
+ }
+ if(rate>0)useFx(rate,note);else useFx(fxRate(),savedPx&&savedPx.fx>0?'(sin conexión: último cambio conocido, del '+savedPx.stamp+').':'(sin conexión: valor provisional 1,1195; recarga para reintentar).');
+}
+function toggleCcy(){const toEur=!PROJ_EUR;['start','investedStart','pm'].forEach(id=>{const el=document.getElementById(id),v=+el.value||0;el.value=(toEur?v/fxRate():v*fxRate()).toFixed(2)});PROJ_EUR=toEur;try{localStorage.setItem('carteraProjCcy',toEur?'EUR':'USD')}catch(x){}simulate();renderPriceSummary()}
+['start','div'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{e.target.dataset.touched='1'},true));   // antes que simulate, que lo consulta
+const fxReady=loadStatementFX();
+savedPx=loadPx();if(savedPx&&savedPx.fx>0){statementFxRate=savedPx.fx;syncInvested()}applySnap();renderPriceSummary();
+{const stEl=document.getElementById('priceStatus');
+stEl.textContent=(savedPx?'Precios guardados de '+savedPx.stamp:'Precios de referencia de tus capturas de eToro (no en vivo)')+'. Actualizando…';refreshPrices(true)}
+setInterval(()=>{const b=document.getElementById('refreshPrices');if(!document.hidden&&b&&!b.disabled)refreshPrices(true)},600000);
+</script></body></html>

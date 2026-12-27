@@ -1,0 +1,41 @@
+<form id="puerta">
+ <h1 data-t="0">Mi cartera</h1><p id="pMsg" role="status" data-t="1">Abriendo…</p>
+ <div id="pForm" hidden><input type="text" autocomplete="username" value="cartera" hidden><label for="pClave" data-t="2">Contraseña</label><input id="pClave" type="password" autocomplete="current-password" required>
+ <label class="pRec"><input type="checkbox" id="pRec" checked> <span data-t="3">Recordar en este dispositivo</span></label><button data-t="4">Entrar</button></div>
+</form>
+<script>
+// Descarga data/privado.json, lo descifra con la contraseña (ver cifra.js) y solo entonces arranca el panel. El navegador guarda la llave derivada, no la contraseña.
+(()=>{
+ let en=false;try{en=localStorage.getItem('carteraLang')==='en'}catch(e){}
+ const T=en?['My portfolio','Opening…','Password','Remember on this device','Enter','Enter the password to see the dashboard.','Wrong password.','The data could not be downloaded. Check your connection and reload.','The password has changed. Enter the new one.','This browser is too old to open the dashboard. Update it.']
+  :['Mi cartera','Abriendo…','Contraseña','Recordar en este dispositivo','Entrar','Escribe la contraseña para ver el panel.','Contraseña incorrecta.','No se han podido descargar los datos. Revisa tu conexión y recarga.','La contraseña ha cambiado. Escribe la nueva.','Este navegador es demasiado antiguo para abrir el panel. Actualízalo.'];
+ const $=id=>document.getElementById(id),di=(i,mal)=>{$('pMsg').textContent=T[i];$('pMsg').className=mal?'wmsg':''},K='carteraLlave',P='carteraPrivado',b64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0)),a64=u=>btoa(String.fromCharCode(...u));
+ document.querySelectorAll('#puerta [data-t]').forEach(e=>{e.textContent=T[e.dataset.t]});
+ const lee=k=>{for(const s of ['localStorage','sessionStorage'])try{const v=window[s].getItem(k);if(v)return v}catch(e){}return null},borra=k=>{for(const s of ['localStorage','sessionStorage'])try{window[s].removeItem(k)}catch(e){}};
+ const pide=(i,mal)=>{di(i,mal);$('pForm').hidden=false;$('pClave').focus()};
+ async function abre(j,raw){   // null si la llave no es la buena
+  const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);let gz;try{gz=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.iv)},k,b64(j.ct))}catch(e){return null}
+  return JSON.parse(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+ }
+ function entra(datos){
+  window.PRIV=datos;$('puerta').remove();document.documentElement.classList.remove('cerrado');
+  document.querySelectorAll('script[type="text/plain"]').forEach(x=>{const s=document.createElement('script');s.textContent=x.textContent+'\n//# sourceURL=cartera-app.js';x.replaceWith(s)});
+ }
+ (async()=>{
+  if(!window.crypto||!crypto.subtle||typeof DecompressionStream==='undefined')return di(9,1);
+  let j=null;try{const r=await fetch('https://pablodoralanthesis.github.io/cartera/data/privado.json',{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(15000)});if(r.ok)j=await r.json()}catch(e){}
+  if(j)try{localStorage.setItem(P,JSON.stringify(j))}catch(e){}else try{j=JSON.parse(localStorage.getItem(P))}catch(e){}   // sin conexión: la última copia, también cifrada
+  if(!j)return di(7,1);
+  const g=lee(K);if(g){const d=await abre(j,b64(g)).catch(()=>null);if(d)return entra(d);borra(K)}
+  pide(g?8:5,!!g);
+  $('puerta').onsubmit=async e=>{
+   e.preventDefault();const bt=$('puerta').querySelector('button');bt.disabled=true;di(1);
+   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('pClave').value.trim().normalize('NFC')),'PBKDF2',false,['deriveBits']);
+   const raw=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(j.sal),iterations:j.it},base,256)),d=await abre(j,raw);bt.disabled=false;
+   if(!d){di(6,1);$('pClave').select();return}
+   try{($('pRec').checked?localStorage:sessionStorage).setItem(K,a64(raw))}catch(e){}
+   entra(d);
+  };
+ })();
+})();
+</script>
