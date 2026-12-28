@@ -43,6 +43,21 @@ async function cashHistory(read,meta,previous){
  }
 }
 
+// Solo dentro del paquete privado. Una variación del saldo no identifica su origen.
+function cashChanges(old,current){
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date(current.updated));
+ const days=(old?.cashDays||[]).filter(x=>Date.parse(day)-Date.parse(x.date)<400*864e5);
+ const hours=(Date.parse(current.updated)-Date.parse(old?.updated))/36e5;
+ if(!(hours>0&&hours<=24)||!current.cashVerified||!old?.cashVerified||!Number.isFinite(old.cashUsd)||!old.cashSource||current.cashSource!==old.cashSource)return days;
+ const cents=Math.round(current.cashUsd*100)-Math.round(old.cashUsd*100);
+ const stable=old.assets?.length===current.assets.length&&current.assets.every(a=>old.assets.some(b=>a.symbol===b.symbol&&a.units===b.units&&a.investedUsd===b.investedUsd));
+ if(!cents&&stable)return days;
+ let item=days.find(x=>x.date===day);
+ if(!item)days.push(item={date:day,cents:0});
+ if(!stable||cents<0)item.mixed=true;
+ item.cents+=cents;
+ return days;
+}
 (async()=>{
  const pf=(await get('/api/v1/trading/info/real/pnl')).clientPortfolio||{},pos=(pf.positions||[]).filter(p=>p.isBuy!==false);
  const ids=[...new Set(pos.map(p=>p.instrumentID))],meta={};
@@ -69,6 +84,8 @@ async function cashHistory(read,meta,previous){
   let old;try{old=JSON.parse(fs.readFileSync(path.join(out,'posiciones.json'),'utf8'))}catch{}
   if(old?.cashVerified===true&&Number.isFinite(old.cashUsd)&&Date.parse(old.updated)<Date.parse(R.updated))R.previousCash={at:old.updated,usd:old.cashUsd};
   else if(old?.previousCash)R.previousCash=old.previousCash;
+  R.cashSource=Number.isFinite(cash)?'available':'credit';
+  R.cashDays=cashChanges(old,R);
   R.ledger=await cashHistory(get,meta,old?.ledger);
   console.log('Sincronización de efectivo:',R.ledger.state);
  }
