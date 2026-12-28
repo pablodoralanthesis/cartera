@@ -38,13 +38,19 @@ for(const event of ['focusout','pointerleave'])keyDatesBox.addEventListener(even
  if(e.pointerType!=='touch')axHover({target:document});
 });
 document.addEventListener('pointermove',axHover);document.addEventListener('pointerdown',axHover);
-let axW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===axW)return;axW=innerWidth;if(curView==='dashboard')renderEvo();else if(curView==='proyeccion')simulate();else if(curView==='extracto')renderMonthly();else if(curView==='asset')scheduleApp()});
+const chartMain=document.querySelector('main');
+let axW=chartMain.clientWidth,chartTimer;
+function resizeCharts(){
+ if(chartMain.clientWidth===axW)return;
+ axW=chartMain.clientWidth;if(curView==='dashboard')renderEvo();else if(curView==='proyeccion')simulate();else if(curView==='extracto')renderMonthly();else if(curView==='asset')scheduleApp()}
+if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(chartTimer);chartTimer=setTimeout(resizeCharts,90)}).observe(chartMain);
+else window.addEventListener('resize',resizeCharts);
 function renderEvo(){
  const box=document.getElementById('evo');if(!box||!box.clientWidth)return;
  if(!dataReady){box.innerHTML='<p class="muted">Cargando rentabilidad…</p>';return}
  const {ks,S}=evoSeries(),n=ks.length;if(n<2){box.innerHTML='<p class="muted">Todavía no hay meses suficientes para dibujar el gráfico.</p>';return}
  const lab=i=>i?MR_MON[ks[i-1][1]].toLowerCase()+' '+ks[i-1][0]:'Inicio';
- axChart(box,{S:S.map((s,k)=>({n:s.n,v:s.v,c:EVO_COL[k],b:sp2(s.v[n]),h:k?'':'Cómo han ido tus inversiones mes a mes, sin importar cuánto dinero tenías en cada momento. Sirve para compararte con el mercado. Lo que has ganado sobre lo que has puesto está arriba, en «Ganancia».'})),lab,from:1,fy:v=>fmt(v,0)+' %',ft:sp2,aria:'Rentabilidad acumulada de tu cartera y de los índices'});
+ axChart(box,{H:Math.round(Math.max(260,Math.min(520,box.clientWidth*.34))),S:S.map((s,k)=>({n:s.n,v:s.v,c:EVO_COL[k],b:sp2(s.v[n]),h:k?'':'Cómo han ido tus inversiones mes a mes, sin importar cuánto dinero tenías en cada momento. Sirve para compararte con el mercado. Lo que has ganado sobre lo que has puesto está arriba, en «Ganancia».'})),lab,from:1,fy:v=>fmt(v,0)+' %',ft:sp2,aria:'Rentabilidad acumulada de tu cartera y de los índices'});
  box.insertAdjacentHTML('beforeend',`<p class="muted" style="font-size:12px;margin:6px 0 0">Acumulado desde ${lab(1)}, el primer mes completo con dinero invertido, en dólares. Tu rentabilidad es la oficial de eToro al ${MR_ETORO.asOf.split('-').reverse().join('/')}, sin contar aportaciones; la de los índices incluye dividendos.</p>`);
 }
 // Última sesión en euros. Solo cuenta precios de Yahoo (mtime; el de eToro no trae la variación) y activos con sesión ese mismo día.

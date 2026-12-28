@@ -2,7 +2,7 @@
 /* ===== Panel multi-vista (disposición inspirada en un panel de seguimiento de cartera) ===== */
 :root{--bg:#03061a;--card:#0a0f22;--bd:#1a2038;--tx:#f4f6fb;--mu:#8f9bb8;--ac:#6366f1;--gold:#f5c542}
 body{background:var(--bg);padding-left:0;font-size:14px}
-main{max-width:1320px;margin:0;padding:24px 16px 96px}
+main{width:100%;max-width:2880px;margin:0 auto;padding:24px 16px 96px}
 .view[hidden]{display:none}
 .card{border-radius:18px;padding:22px}
 .view>.card{margin:18px 0}
@@ -14,7 +14,7 @@ main{max-width:1320px;margin:0;padding:24px 16px 96px}
 .rail .on{background:#1c2236;color:#fff}
 .rail hr,.rail .logo{display:none}
 .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#34d399);display:grid;place-items:center;color:#fff}.mark .ico{width:17px;height:17px}
-@media(min-width:900px){body{padding-left:60px}main{padding:32px 48px 50px}
+@media(min-width:900px){body{padding-left:60px}main{padding:32px clamp(24px,3vw,72px) 50px}
  .rail{top:0;right:auto;bottom:0;width:60px;height:auto;flex-direction:column;justify-content:flex-start;gap:6px;padding:26px 0 20px;border-top:0;border-right:1px solid var(--bd)}
  .rail a,.rail button{width:42px;height:38px}
  .rail .logo{display:grid;margin-bottom:28px}.rail hr{display:block;width:36px;border:0;border-top:1px solid var(--bd);margin:8px 0}}
@@ -181,6 +181,23 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
  .rail.open .rl{display:inline;white-space:nowrap}
  .rail.open .logo{margin-bottom:22px;padding:0 4px}.rail.open .mark{flex:none}
  .rail.open hr{width:100%}
+}
+@media(min-width:1000px) and (max-width:1163px){
+ body.railExpanded .dash{grid-template-columns:1fr}
+ body.railExpanded .newscard .ninner{position:static;padding:0}
+ body.railExpanded .newscard .news{flex:auto;max-height:460px}
+}
+@media(min-width:1101px) and (max-width:1264px){
+ body.railExpanded #kpiTop .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1600px){
+ .dash{grid-template-columns:minmax(0,1fr) clamp(430px,30%,760px)}
+ .dash,.dash-left,.dash-r1,#kpiTop .grid{gap:clamp(18px,1.15vw,30px)}
+ .dash .card,.newscard .ninner,#kpiTop .metric{padding:clamp(22px,1.4vw,36px)}
+ .newscard .news .ti{font-size:clamp(15px,.8vw,18px)}
+ #kpiTop .metric b{font-size:clamp(26px,1.5vw,36px)}
+ .briefrow{justify-content:space-between}
+
 }
 
 /* ===== Resumen: variación por periodo ===== */
