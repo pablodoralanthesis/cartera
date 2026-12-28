@@ -21,7 +21,7 @@ const NEWS_BASE=[
 /* Idioma de los titulares: en español solo titulares en español; en inglés, solo en inglés */
 const looksEs=t=>{t=String(t||'');const m=t.match(/\b(de|la|el|los|las|en|con|por|para|del|que|se|un|una|su|sus|al|más|tras|sobre|entre|como|ha|es|y)\b/gi)||[];return /[áéíóúñ¿¡]/i.test(t)&&m.length>=2||m.length>=3};
 function esNewsAll(){const o=[];if(typeof remNewsEs!=='undefined'&&remNewsEs)Object.keys(remNewsEs).forEach(t=>(remNewsEs[t]||[]).forEach(n=>o.push({t,tks:[t],ts:n[0],title:n[1],pub:n[2],link:n[3]})));return o}
-function panelNews(){const seen=new Set(),all=(LANG==='en'?(typeof remNews!=='undefined'&&remNews||[]).map(n=>Object.assign({t:(n.tks||[])[0]},n)):esNewsAll()).concat(newsState==='ok'?newsItems:[]).sort((a,b)=>b.ts-a.ts);return all.filter(n=>n.title&&!seen.has(n.title)&&seen.add(n.title))}
+function panelNews(){const seen=new Set(),all=(LANG==='en'?(typeof remNews!=='undefined'&&remNews||[]).map(n=>Object.assign({t:(n.tks||[])[0]},n)):esNewsAll()).concat(newsState==='ok'?newsItems:[]).sort((a,b)=>b.ts-a.ts);return all.filter(n=>n.title&&assetHeadline(n.t,n.title)&&!seen.has(n.title)&&seen.add(n.title))}
 function newsQueries(){
  const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),generic=/^(ishares|invesco|vanguard|spdr|direxion|amundi|wisdomtree|xtrackers|lyxor|the|global|first)$/i;
  const base=NEWS_BASE.filter(b=>D.assets.some(a=>a.t===b.t));
@@ -95,13 +95,13 @@ function newsFallback(list){return list.map(a=>`<a href="https://finance.yahoo.c
 async function loadNews(){
  if(newsState!=='idle')return;newsState='loading';
  const Q=newsQueries(),sig=Q.map(x=>x.t).join(',');
- try{const c=JSON.parse(sessionStorage.getItem('carteraNews3'+LANG+'')||'null');if(c&&c.sig===sig&&Array.isArray(c.items)&&c.items.length&&Date.now()-c.ts<18e5){newsItems=c.items;newsState='ok';scheduleApp();return}}catch(e){}
+ try{const c=JSON.parse(sessionStorage.getItem('carteraNews3'+LANG+'')||'null');if(c&&c.sig===sig&&Array.isArray(c.items)&&c.items.length&&Date.now()-c.ts<18e5){newsItems=c.items.filter(n=>assetHeadline(n.t,n.title));newsState='ok';scheduleApp();return}}catch(e){}
  const res=await Promise.allSettled(Q.map(async x=>{
   const url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(x.q)+'&newsCount=12&quotesCount=0&lang='+(LANG==='en'?'en-US':'es-US')+'&region=US';
   const r=await fetch(YF_PROXY+url,{credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
   // Solo se aceptan titulares que nombran el activo: la relación por tickers de la fuente resultó demasiado laxa.
-  return (j&&Array.isArray(j.news)?j.news:[]).filter(n=>{const title=String(n.title||'');return x.re.test(title)&&!/^BC-/.test(title)&&(LANG==='en'?!looksEs(title):looksEs(title))}).slice(0,6).map(n=>({t:x.t,title:String(n.title||''),link:String(n.link||''),pub:String(n.publisher||''),ts:Number(n.providerPublishTime)||0}));
+  return (j&&Array.isArray(j.news)?j.news:[]).filter(n=>{const title=String(n.title||'');return assetHeadline(x.t,title)&&x.re.test(title)&&!/^BC-/.test(title)&&(LANG==='en'?!looksEs(title):looksEs(title))}).slice(0,6).map(n=>({t:x.t,title:String(n.title||''),link:String(n.link||''),pub:String(n.publisher||''),ts:Number(n.providerPublishTime)||0}));
  }));
  if(sig!==newsQueries().map(x=>x.t).join(',')){newsState='idle';loadNews();return}
  const lists=res.map(r=>r.status==='fulfilled'?r.value:[]),mixed=[];

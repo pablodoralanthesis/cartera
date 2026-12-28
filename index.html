@@ -664,6 +664,34 @@ html,body{overflow-x:clip}
  <div id="addForm2" hidden></div>
 </div></div>
 <script type="text/plain">const STATEMENT=PRIV['statement.json'];
+// Se aplica tanto en la descarga como en el panel. Las coincidencias de tema
+// complementan la selección de idioma y fuente, nunca bastan fragmentos de palabra.
+function assetHeadline(t,title){
+ const s=String(title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const financial=/\b(precios?|cotiza\w*|mercados?|bolsas?|futuros?|onzas?|dolar(?:es)?|euros?|fed|inversor\w*|invertir|inversion\w*|puntos?|indices?|tipos|rendimientos?|acciones|prediccion\w*|prevision\w*|pronostico\w*|mineria|demanda|oferta|reservas?|refugio|inflacion|maximos?|minimos?|sube\w*|baja\w*|cae\w*|alza|repunte|rally|rebota\w*|lbma|price\w*|markets?|stocks?|shares?|equities|futures|trading|ounces?|bullion|invest\w*|forecast\w*|rises?|falls?|gains?|losses|demand|supply|rates?)\b/.test(s);
+ if(!s.trim())return false;
+ switch(t){
+ case 'WSLV.L':
+ case 'PPFB.DE':{
+  const silver=t==='WSLV.L';
+  if((silver?/\b(wslv|slv|xag(?:usd|eur)?|physical silver)\b/:/\b(ppfb|gld|xau(?:usd|eur)?|physical gold)\b/).test(s))return true;
+  if(/\b(medallas?|olimpic\w*|futbol|balon de oro|globos? de oro|bodas de|joyeria|alfombra roja|rio de la plata|mar del plata|medals?|golden globes?|silver screen)\b/.test(s))return false;
+  return financial&&(silver?/\b(plata|silver)\b/:/\b(oro|gold)\b/).test(s);
+ }
+ case 'TSM':return /\b(tsmc?|taiwan semi\w*)\b/.test(s);
+ case 'SAP.DE':return /\bSAP\b/.test(title)&&!/^grafico de rentabilidades estacionales/.test(s);
+ case 'MC.PA':return /\b(lvmh|louis vuitton|arnault|moet hennessy)\b/.test(s);
+ case 'ICGA.DE':return /\b(icga|fxi|hang seng|csi 300|msci china)\b/.test(s)||financial&&/\b(chin[ao]s?|shanghai|pekin|beijing|shenzhen|yuan|hong kong|chinese)\b/.test(s);
+ case 'IJPA.L':return /\b(ijpa|ewj|nikkei|topix|msci japan)\b/.test(s)||financial&&/\b(japon\w*|japan\w*|tokio|tokyo|yen)\b/.test(s);
+ case 'MEUS.L':return /\b(meus|stoxx\w*|ibex|dax|cac 40|ftse 100)\b/.test(s)||financial&&/\b(europ\w*|bce|eurozona|eurozone)\b/.test(s);
+ case 'IUSQ.DE':return /\b(iusq|acwi|msci|wall street|renta variable|fed|bolsas? (mundial\w*|global\w*)|global (stocks|shares|equities)|world stocks)\b/.test(s)||/\bmercados? (globales|mundiales|financieros|bursatiles)\b/.test(s)&&/\b(bolsa\w*|acciones|liquidez|tipos|indices?|inflacion|inversores|bonos|rally|cotiza\w*)\b/.test(s);
+ case 'CNDX.L':return /\b(cndx|qqq|nasdaq)\b/.test(s)||financial&&/\b(nvidia|apple|microsoft|big tech|tecnolog\w*|chips?)\b/.test(s);
+ case 'CSPX.L':return /\b(cspx|s&p|wall street|dow jones|us equities|stock market today)\b/.test(s);
+ default:return true;
+ }
+}
+if(typeof module!=='undefined'&&module.exports)module.exports=assetHeadline;
+
 /* ===== Panel: estado y vistas nuevas (usa los datos y cálculos originales definidos más abajo) ===== */
 const LANG=(()=>{try{return localStorage.getItem('carteraLang')==='en'?'en':'es'}catch(e){return 'es'}})(),LOC=LANG==='en'?'en-US':'es-'+'ES';
 let lastProj=null,appT=null,dailyTab='standout',curView='dashboard',curAsset=null,newsItems=[],newsState='idle',remoteQ=null,remoteRes=[],remoteState='idle',remoteT=null,pendingAdd=null;
@@ -687,7 +715,7 @@ const NEWS_BASE=[
 /* Idioma de los titulares: en español solo titulares en español; en inglés, solo en inglés */
 const looksEs=t=>{t=String(t||'');const m=t.match(/\b(de|la|el|los|las|en|con|por|para|del|que|se|un|una|su|sus|al|más|tras|sobre|entre|como|ha|es|y)\b/gi)||[];return /[áéíóúñ¿¡]/i.test(t)&&m.length>=2||m.length>=3};
 function esNewsAll(){const o=[];if(typeof remNewsEs!=='undefined'&&remNewsEs)Object.keys(remNewsEs).forEach(t=>(remNewsEs[t]||[]).forEach(n=>o.push({t,tks:[t],ts:n[0],title:n[1],pub:n[2],link:n[3]})));return o}
-function panelNews(){const seen=new Set(),all=(LANG==='en'?(typeof remNews!=='undefined'&&remNews||[]).map(n=>Object.assign({t:(n.tks||[])[0]},n)):esNewsAll()).concat(newsState==='ok'?newsItems:[]).sort((a,b)=>b.ts-a.ts);return all.filter(n=>n.title&&!seen.has(n.title)&&seen.add(n.title))}
+function panelNews(){const seen=new Set(),all=(LANG==='en'?(typeof remNews!=='undefined'&&remNews||[]).map(n=>Object.assign({t:(n.tks||[])[0]},n)):esNewsAll()).concat(newsState==='ok'?newsItems:[]).sort((a,b)=>b.ts-a.ts);return all.filter(n=>n.title&&assetHeadline(n.t,n.title)&&!seen.has(n.title)&&seen.add(n.title))}
 function newsQueries(){
  const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),generic=/^(ishares|invesco|vanguard|spdr|direxion|amundi|wisdomtree|xtrackers|lyxor|the|global|first)$/i;
  const base=NEWS_BASE.filter(b=>D.assets.some(a=>a.t===b.t));
@@ -761,13 +789,13 @@ function newsFallback(list){return list.map(a=>`<a href="https://finance.yahoo.c
 async function loadNews(){
  if(newsState!=='idle')return;newsState='loading';
  const Q=newsQueries(),sig=Q.map(x=>x.t).join(',');
- try{const c=JSON.parse(sessionStorage.getItem('carteraNews3'+LANG+'')||'null');if(c&&c.sig===sig&&Array.isArray(c.items)&&c.items.length&&Date.now()-c.ts<18e5){newsItems=c.items;newsState='ok';scheduleApp();return}}catch(e){}
+ try{const c=JSON.parse(sessionStorage.getItem('carteraNews3'+LANG+'')||'null');if(c&&c.sig===sig&&Array.isArray(c.items)&&c.items.length&&Date.now()-c.ts<18e5){newsItems=c.items.filter(n=>assetHeadline(n.t,n.title));newsState='ok';scheduleApp();return}}catch(e){}
  const res=await Promise.allSettled(Q.map(async x=>{
   const url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(x.q)+'&newsCount=12&quotesCount=0&lang='+(LANG==='en'?'en-US':'es-US')+'&region=US';
   const r=await fetch(YF_PROXY+url,{credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
   // Solo se aceptan titulares que nombran el activo: la relación por tickers de la fuente resultó demasiado laxa.
-  return (j&&Array.isArray(j.news)?j.news:[]).filter(n=>{const title=String(n.title||'');return x.re.test(title)&&!/^BC-/.test(title)&&(LANG==='en'?!looksEs(title):looksEs(title))}).slice(0,6).map(n=>({t:x.t,title:String(n.title||''),link:String(n.link||''),pub:String(n.publisher||''),ts:Number(n.providerPublishTime)||0}));
+  return (j&&Array.isArray(j.news)?j.news:[]).filter(n=>{const title=String(n.title||'');return assetHeadline(x.t,title)&&x.re.test(title)&&!/^BC-/.test(title)&&(LANG==='en'?!looksEs(title):looksEs(title))}).slice(0,6).map(n=>({t:x.t,title:String(n.title||''),link:String(n.link||''),pub:String(n.publisher||''),ts:Number(n.providerPublishTime)||0}));
  }));
  if(sig!==newsQueries().map(x=>x.t).join(',')){newsState='idle';loadNews();return}
  const lists=res.map(r=>r.status==='fulfilled'?r.value:[]),mixed=[];
