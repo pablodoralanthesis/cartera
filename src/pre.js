@@ -113,12 +113,32 @@ async function loadNews(){
 }
 const moodDk=ts=>{const d=new Date(ts*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let remDiv=null;   // data/divcheck.json: comparación de dividendos Stock Unlock ↔ Yahoo
+let checkingPanel=false,lastPanelRead=0,panelNotice='';
+async function readPanelNow(force=false){
+ if(!window.readPanelData||checkingPanel||!dataReady||(!force&&(document.hidden||Date.now()-lastPanelRead<600000)))return;
+ checkingPanel=true;lastPanelRead=Date.now();
+ try{
+  const fresh=await window.readPanelData(),key='posiciones.json',j=fresh?.[key],at=Date.parse(j?.updated);
+  if(!Number.isFinite(at)||!Array.isArray(j.assets)||!j.assets.length||at>Date.now()+60000)throw Error();
+  if(at>(Date.parse(PRIV[key]?.updated)||0)){
+   PRIV[key]=j;DATA_AT[key]=at;useRealPositions(j);
+   document.dispatchEvent(new Event('posiciones'));
+  }
+  panelNotice=force?'Última copia consultada.':'';
+ }catch{panelNotice='Sin conexión con los datos del panel. Se conserva la última lectura.'}
+ finally{checkingPanel=false;scheduleApp()}
+}
+setInterval(()=>readPanelNow(),600000);
+document.addEventListener('visibilitychange',()=>readPanelNow());
+document.addEventListener('click',e=>{if(e.target.closest('#refreshPrices,[data-act="refresh"]'))readPanelNow(true)},true);
 function cashState(){
  const l=PRIV['posiciones.json']?.ledger,rows=l?.rows||[],age=Date.now()-Date.parse(l?.updated);
  const ok=l?.state==='ok'&&age>=0&&age<36*36e5;
  const reason=!l?'Pendiente de la primera lectura':({empty:'Sin cuenta de efectivo disponible',permission:'Falta permiso de lectura de movimientos',error:'Error de lectura',partial:'Lectura incompleta'})[l.state]||(!ok?'Lectura antigua':'Lectura completa');
  const divs=rows.filter(x=>x.dividend),mapped=divs.filter(x=>x.t&&x.ccy==='USD'&&x.net>0&&!divs.some(r=>r.t===x.t&&r.net<0));
- return {rows,ok,reason,stamp:l?.updated?new Date(l.updated).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'',mapped,pending:divs.length-mapped.length};
+ const p=PRIV['posiciones.json'],elapsed=Date.now()-Date.parse(p?.updated);
+ const balance=Number.isFinite(p?.cashUsd)&&elapsed>=0&&elapsed<36*36e5&&p?.cashVerified!==false;
+ return {rows,ok,balance,reason,stamp:l?.updated?new Date(l.updated).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'',mapped,pending:divs.length-mapped.length};
 }
 function receiptRows(){
  const grouped=new Map();
@@ -133,13 +153,15 @@ function divAudit(){
  const c=cashState(),a=D.assets.filter(x=>x.u>0&&!x.custom),ok=a.filter(x=>{const d=remDiv?.items?.[x.t];return d?.s==='ok'&&!d.stale}).length;
  const age=Date.now()-Date.parse(remDiv?.updated),market=a.length>0&&ok===a.length&&age>=0&&age<36*36e5;
  const receipts=receiptRows(),due=window.pendingReceipts?.()??null;
- const checked=c.ok&&c.mapped.some(x=>Date.parse(x.date)>=Date.now()-365*864e5)&&!c.pending&&due===0;
+ const recent=c.mapped.some(x=>Date.parse(x.date)>=Date.now()-365*864e5);
+ const checked=c.ok&&recent&&!c.pending&&due===0;
+ c.detail=!c.ok?c.reason:c.pending?c.pending+' abonos sin conciliar':!recent?'Sin dividendos identificados en USD en los últimos 12 meses':due==null?'Calendario pendiente':due?due+' previsiones vencidas sin confirmar':'Cobros conciliados';
  return {market,checked,ok,total:a.length,c,due,receipts};
 }
 function auditBox(){
  const {market,checked,ok,total,c,due,receipts}=divAudit();
  return '<div class="card auditBox"><div class="lbl-row"><b>Sincronización de dividendos</b><button type="button" class="chip" onclick="location.reload()">Volver a consultar</button></div>'+
- '<p>'+ (c.ok?'✓':'⚠')+' Efectivo · '+c.reason+' · '+c.rows.length+' movimientos '+esc(c.stamp)+'</p>'+
+ '<p>'+ (c.ok?'✓':'⚠')+' Movimientos de efectivo · '+c.reason+' · '+c.rows.length+' movimientos '+esc(c.stamp)+'</p>'+
  '<p>'+(checked?'✓':'⚠')+' Cobros de eToro · '+(receipts.length?receipts.length+' pagos identificados':'Sin verificar')+(c.pending?' · '+c.pending+' sin conciliar':'')+(due==null?' · comprobando previsiones':' · '+due+' estimaciones vencidas sin confirmar en los últimos 90 días')+'</p>'+
  '<p>'+(market?'✓':'⚠')+' Calendario de dividendos · '+ok+'/'+total+' activos contrastados con Yahoo y Stock Unlock</p>'+
  '<small class="muted">Solo se importan como cobros los abonos liquidados en USD identificados como dividendos con símbolo. La cuenta de efectivo puede no incluir pagos de la cuenta de inversión. El calendario externo no confirma que hayas cobrado.</small></div>';
@@ -156,11 +178,12 @@ function renderDash(S){
  el('statusSum').parentElement.ontoggle=e=>{if(e.currentTarget.open)divLoad()};
  const audit=divAudit(),age=Date.now()-Date.parse(PRIV['posiciones.json']?.updated);
  steps[3][1]=audit.market;if(!audit.market)steps[3][3]='Comparación pendiente, antigua o con diferencias';steps[3][0]='Dividendos '+audit.ok+'/'+audit.total;
- steps.push(['Posiciones eToro',age>=0&&age<36*36e5],['Efectivo',audit.c.ok,null,audit.c.reason],['Cobros',audit.checked,null,'Consulta Cartera → Dividendos']);
+ steps.push(['Posiciones eToro',age>=0&&age<36*36e5],['Efectivo',audit.c.balance,null,'Saldo disponible de inversión'],['Cobros',audit.checked,null,audit.c.detail]);
  const passed=steps.filter(s=>s[1]).length,healthy=dataReady&&n>0&&passed===steps.length&&!warnList().length;
  el('statusSum').innerHTML=statusLine(S.L)+'<span class="syncTiny '+(healthy?'g':'')+'">'+(healthy?'✓ Todo al día':'◷ Datos '+passed+'/'+steps.length)+'</span>';
  el('syncHead').innerHTML='<b>Estado de los datos · '+(healthy?'todo al día':!dataReady?'comprobando':'pendiente de revisión')+'</b><progress value="'+passed+'" max="'+steps.length+'"></progress>';
  el('status').innerHTML=`<div class="steps">${steps.map(s=>`<span class="${s[1]?'done':'todo'}"${s[3]?` title="${esc(s[3])}"`:''}><i class="dot">${s[1]?'✓':''}</i>${s[0]}${!s[1]&&s[2]?` <button class="chip" data-act="${s[2]}" type="button">Actualizar</button>`:''}</span>`).join('')}</div>`;
+ el('status').innerHTML+='<div class="muted" style="margin-top:8px;white-space:normal">Saldo de inversión · '+(audit.c.balance?esc(new Date(PRIV['posiciones.json'].updated).toLocaleString('es-ES')):'sin verificar')+'<br>Cobros · '+esc(audit.c.detail)+' · <button type="button" class="chip" onclick="readPanelNow(true)">Consultar copia</button> '+esc(panelNotice)+'<br>GitHub consulta eToro cada 12 h.</div>';
  el('kpiX').innerHTML=kpiExtra();renderEvo();
  const per=(k,l)=>{const B=S.L.reduce((s,x)=>s+(x.q[k+'BaseEur']>0?x.q[k+'BaseEur']:0),0),C=S.L.reduce((s,x)=>s+(x.q[k+'BaseEur']>0?x.q[k+'ChangeEur']:0),0);return B>0?`<span><small>${l}</small><b class="${C>=0?'g':'r'}">${sgn(C)}${peur(C)} (${sgn(C)}${pct(C/B*100)})</b></span>`:`<span><small>${l}</small><b class="muted">—</b></span>`};
  el('briefRow').innerHTML=per('month','1 mes')+per('m3','3 meses')+per('m6','6 meses')+per('y1','1 año');

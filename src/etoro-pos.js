@@ -51,7 +51,7 @@ async function cashHistory(read,meta,previous){
  pos.forEach(p=>{const m=meta[p.instrumentID]||{},k=p.instrumentID,o=by[k]||(by[k]={id:k,symbol:m.symbol||String(k),name:m.displayName||'',type:m.type||'',units:0,investedUsd:0,valueUsd:0,first:p.openDateTime});
   o.units+=Number(p.units)||0;o.investedUsd+=Number(p.amount)||0;if(p.openDateTime<o.first)o.first=p.openDateTime;
   const u=p.unrealizedPnL;if(u)o.valueUsd+=(Number(p.amount)||0)+(Number(u.pnL)||0)});
- let cash=null;try{const b=await get('/api/v1/balances/trading?expand=equityDetails&displayCurrency=USD');const t=(b.balances||[])[0]||{};console.log('saldo: moneda',t.currency,'| displayCurrency',b.displayCurrency);if(t.equityDetails)cash=Number(t.equityDetails.available)}catch(e){console.log('posiciones: saldo no disponible:',e.message)}
+ let cash=null;try{const b=await get('/api/v1/balances/trading?expand=equityDetails&displayCurrency=USD');const t=(b.balances||[])[0]||{};console.log('saldo: moneda',t.currency,'| displayCurrency',b.displayCurrency);const v=t.equityDetails?.available;if(t.currency==='USD'&&v!=null&&String(v).trim()!=='')cash=Number(v)}catch(e){console.log('posiciones: saldo no disponible:',e.message)}
  // Unidades que ya tenías en cada fecha ex-dividendo (solo posiciones aún abiertas): el calendario de dividendos las usa.
  for(const o of Object.values(by)){
   let pay=[];try{pay=JSON.parse(fs.readFileSync(path.join(out,'su',o.symbol+'.json'),'utf8')).div.pay||[]}catch(e){}
@@ -62,7 +62,9 @@ async function cashHistory(read,meta,previous){
  const list=Object.values(by).map(({id,...o})=>({...o,first:String(o.first).slice(0,10),units:+o.units.toFixed(6),investedUsd:+o.investedUsd.toFixed(2),valueUsd:+o.valueUsd.toFixed(2)})).sort((a,b)=>b.valueUsd-a.valueUsd);
  if(!list.length||list.some(o=>/^\d+$/.test(o.symbol)))throw new Error('respuesta incompleta: se conserva el archivo anterior');
  console.log('moneda de la cuenta: accountCurrencyId =',pf.accountCurrencyId,'(1 = USD)');
- const R={updated:new Date().toISOString(),cashUsd:Number.isFinite(cash)?cash:Number(pf.credit)||0,assets:list};
+ const credit=Number(pf.accountCurrencyId)===1&&pf.credit!=null&&String(pf.credit).trim()!==''?Number(pf.credit):NaN;
+ const cashUsd=Number.isFinite(cash)?cash:Number.isFinite(credit)?credit:null;
+ const R={updated:new Date().toISOString(),cashUsd,cashVerified:cashUsd!==null,assets:list};
  if(fs.existsSync(path.join(out,'privado.json'))){
   let old;try{old=JSON.parse(fs.readFileSync(path.join(out,'posiciones.json'),'utf8')).ledger}catch{}
   R.ledger=await cashHistory(get,meta,old);
