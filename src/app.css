@@ -170,9 +170,12 @@ th[aria-sort="ascending"] .thb span,th[aria-sort="descending"] .thb span{opacity
 /* ===== Menú lateral desplegable ===== */
 .rail .rl,.rail .rs{display:none}.rail .railtog{display:none}
 @media(min-width:900px){
- .rail{transition:width .18s ease;overflow:hidden}
+ body.railExpanded{padding-left:224px}
+ .rail{transition:width .18s ease;overflow-x:hidden;overflow-y:auto}
+ .rail>*{flex-shrink:0}
+ @media(prefers-reduced-motion:no-preference){body{transition:padding-left .18s ease}}
  .rail .railtog{display:grid}
- .rail.open{width:224px;align-items:stretch;padding-left:10px;padding-right:10px;box-shadow:12px 0 32px #00000066}
+ .rail.open{width:224px;align-items:stretch;padding-left:10px;padding-right:10px;box-shadow:2px 0 10px #00000018}
  .rail.open a,.rail.open button{width:100%;height:42px;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:12px;text-align:left;font:500 14px Inter,system-ui,sans-serif;text-decoration:none}
  .rail.open .logo .rl{color:var(--tx)}
  .rail.open .rl{display:inline;white-space:nowrap}
