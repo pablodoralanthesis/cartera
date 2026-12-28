@@ -153,18 +153,27 @@ function divAudit(){
  const c=cashState(),a=D.assets.filter(x=>x.u>0&&!x.custom),ok=a.filter(x=>{const d=remDiv?.items?.[x.t];return d?.s==='ok'&&!d.stale}).length;
  const age=Date.now()-Date.parse(remDiv?.updated),market=a.length>0&&ok===a.length&&age>=0&&age<36*36e5;
  const receipts=receiptRows(),due=window.pendingReceipts?.()??null;
- const recent=c.mapped.some(x=>Date.parse(x.date)>=Date.now()-365*864e5);
- const checked=c.ok&&recent&&!c.pending&&due===0;
- c.detail=!c.ok?c.reason:c.pending?c.pending+' abonos sin conciliar':!recent?'Sin dividendos identificados en USD en los últimos 12 meses':due==null?'Calendario pendiente':due?due+' previsiones vencidas sin confirmar':'Cobros conciliados';
+ const checked=due===0&&!c.pending;
+ c.detail=due==null?'Calendario pendiente':c.pending?c.pending+' abonos sin conciliar':due?due+' pagos manuales pendientes':'Contabilizados por fecha de pago';
  return {market,checked,ok,total:a.length,c,due,receipts};
+}
+function balanceNote(){
+ const p=PRIV['posiciones.json'],prev=p?.previousCash;
+ if(!Number.isFinite(p?.cashUsd)||p.cashVerified===false)return 'Saldo de inversión no disponible';
+ const stamp=d=>new Date(d).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'});
+ const label='Saldo de inversión · '+fmt(p.cashUsd,2)+' USD ('+stamp(p.updated)+')';
+ if(!Number.isFinite(prev?.usd))return label;
+ const delta=p.cashUsd-prev.usd;
+ return label+' · Cambio desde '+stamp(prev.at)+' · '+(delta>0?'+':'')+fmt(delta,2)+' USD';
 }
 function auditBox(){
  const {market,checked,ok,total,c,due,receipts}=divAudit();
  return '<div class="card auditBox"><div class="lbl-row"><b>Sincronización de dividendos</b><button type="button" class="chip" onclick="location.reload()">Volver a consultar</button></div>'+
  '<p>'+ (c.ok?'✓':'⚠')+' Movimientos de efectivo · '+c.reason+' · '+c.rows.length+' movimientos '+esc(c.stamp)+'</p>'+
- '<p>'+(checked?'✓':'⚠')+' Cobros de eToro · '+(receipts.length?receipts.length+' pagos identificados':'Sin verificar')+(c.pending?' · '+c.pending+' sin conciliar':'')+(due==null?' · comprobando previsiones':' · '+due+' estimaciones vencidas sin confirmar en los últimos 90 días')+'</p>'+
+ '<p>'+(checked?'✓':'⚠')+' Cobros · '+esc(c.detail)+' · '+receipts.length+' pagos identificados en eToro</p>'+
+ '<p>'+esc(balanceNote())+'</p>'+
  '<p>'+(market?'✓':'⚠')+' Calendario de dividendos · '+ok+'/'+total+' activos contrastados con Yahoo y Stock Unlock</p>'+
- '<small class="muted">Solo se importan como cobros los abonos liquidados en USD identificados como dividendos con símbolo. La cuenta de efectivo puede no incluir pagos de la cuenta de inversión. El calendario externo no confirma que hayas cobrado.</small></div>';
+ '<small class="muted">El día de pago se contabiliza el neto estimado con las unidades anteriores a la fecha exdividendo. Un abono identificado sustituye al cálculo. El saldo también cambia con compras, ingresos y retiradas y no confirma por sí solo un dividendo.</small></div>';
 }
 function renderDash(S){
  const n=S.L.length,h=new Date().getHours(),el=id=>document.getElementById(id);
@@ -178,7 +187,7 @@ function renderDash(S){
  el('statusSum').parentElement.ontoggle=e=>{if(e.currentTarget.open)divLoad()};
  const audit=divAudit(),age=Date.now()-Date.parse(PRIV['posiciones.json']?.updated);
  steps[3][1]=audit.market;if(!audit.market)steps[3][3]='Comparación pendiente, antigua o con diferencias';steps[3][0]='Dividendos '+audit.ok+'/'+audit.total;
- steps.push(['Posiciones eToro',age>=0&&age<36*36e5],['Efectivo',audit.c.balance,null,'Saldo disponible de inversión'],['Cobros',audit.checked,null,audit.c.detail]);
+ steps.push(['Posiciones eToro',age>=0&&age<36*36e5],['Efectivo',audit.c.balance,null,'Saldo disponible de inversión'],['Cobros por fecha',audit.checked,null,audit.c.detail]);
  const passed=steps.filter(s=>s[1]).length,healthy=dataReady&&n>0&&passed===steps.length&&!warnList().length;
  el('statusSum').innerHTML=statusLine(S.L)+'<span class="syncTiny '+(healthy?'g':'')+'">'+(healthy?'✓ Todo al día':'◷ Datos '+passed+'/'+steps.length)+'</span>';
  el('syncHead').innerHTML='<b>Estado de los datos · '+(healthy?'todo al día':!dataReady?'comprobando':'pendiente de revisión')+'</b><progress value="'+passed+'" max="'+steps.length+'"></progress>';

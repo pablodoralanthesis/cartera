@@ -66,8 +66,10 @@ async function cashHistory(read,meta,previous){
  const cashUsd=Number.isFinite(cash)?cash:Number.isFinite(credit)?credit:null;
  const R={updated:new Date().toISOString(),cashUsd,cashVerified:cashUsd!==null,assets:list};
  if(fs.existsSync(path.join(out,'privado.json'))){
-  let old;try{old=JSON.parse(fs.readFileSync(path.join(out,'posiciones.json'),'utf8')).ledger}catch{}
-  R.ledger=await cashHistory(get,meta,old);
+  let old;try{old=JSON.parse(fs.readFileSync(path.join(out,'posiciones.json'),'utf8'))}catch{}
+  if(old?.cashVerified===true&&Number.isFinite(old.cashUsd)&&Date.parse(old.updated)<Date.parse(R.updated))R.previousCash={at:old.updated,usd:old.cashUsd};
+  else if(old?.previousCash)R.previousCash=old.previousCash;
+  R.ledger=await cashHistory(get,meta,old?.ledger);
   console.log('Sincronización de efectivo:',R.ledger.state);
  }
  fs.writeFileSync(path.join(out,'posiciones.json'),JSON.stringify(R));

@@ -66,7 +66,7 @@ return P.kpis+'<div class="card"><span class="lbl">Tu rentabilidad en dólares y
 // Retención en origen por mercado.
 const RET={TSM:.21,DE:.26375,PA:.25},NP={Monthly:12,Quarterly:4,'Semi-annually':2,Annually:1}
 // Las unidades de eToro en la fecha de corte tienen prioridad sobre la estimación.
-function unitsAt(a,ex){
+function unitsAt(a,ex,today=calToday()){
  if(a.exu?.[ex]!=null)return a.exu[ex]
  if(a.first&&ex<=a.first)return 0
  let units=a.u
@@ -90,6 +90,7 @@ function unitsAt(a,ex){
 }
 // Pagos de un año: los publicados por la empresa y, después, el último ciclo repetido cada año.
 function autoRows(y){
+const today=calToday()
 let out=[]
 for(let a of D.assets.filter(a=>a.u>0)){
 let pay=(SU.det[a.t]?.div?.pay||[]).filter(p=>p[0]&&p[1]&&p[2]>0),reg=pay.filter(p=>p[4]!=='Special'),last=reg.at(-1),n=NP[last?.[4]]||1
@@ -97,10 +98,15 @@ let list=pay.filter(p=>+p[0].slice(0,4)===y)
 if(last&&Date.parse(today)-Date.parse(last[0])<4e10)for(let p of reg.slice(-n)){
 let k=y-p[0].slice(0,4);if(k>0&&!list.some(q=>q[4]!=='Special'&&Math.abs(Date.parse(q[0])-Date.parse(y+p[0].slice(4)))<=10*864e5))list.push([y+p[0].slice(4),+p[1].slice(0,4)+k+p[1].slice(4),n>=4?last[2]:p[2],p[3],'est'])
 }
+const replaced=new Set()
+for(const r of [...book,...receiptRows()].filter(x=>x.t===a.t)){
+ const closest=[...new Set([...pay,...list].map(q=>q[0]))].sort((a,b)=>Math.abs(Date.parse(a)-Date.parse(r.date))-Math.abs(Date.parse(b)-Date.parse(r.date))||a.localeCompare(b))[0]
+ if(closest&&Math.abs(Date.parse(closest)-Date.parse(r.date))<=10*864e5)replaced.add(closest)
+}
 for(let [date,ex,p,c,f] of list){
-if([...book,...receiptRows()].some(r=>r.t===a.t&&Math.abs(Date.parse(r.date)-Date.parse(date))<=10*864e5))continue
-let u=unitsAt(a,ex),g=u*p*suRate(c);if(!g)continue
-out.push({date,t:a.t,ex,g,tax:g*(RET[a.t]??RET[a.t.split('.')[1]]??0),paid:false,u,info:(f==='est'?'fecha e importe estimados':ex<=today&&a.exu?.[ex]==null?'unidades estimadas':'')})
+if(replaced.has(date))continue
+let u=unitsAt(a,ex,today),g=u*p*suRate(c);if(!g)continue
+out.push({date,t:a.t,ex,g,tax:g*(RET[a.t]??RET[a.t.split('.')[1]]??0),paid:date<=today,byDate:date<=today,confirmed:false,u,info:(f==='est'?'fecha e importe estimados':ex<=today&&a.exu?.[ex]==null?'unidades estimadas':'')})
 }}
 return out
 }
@@ -113,9 +119,17 @@ window.calendarDividends=y=>{
 window.pendingReceipts=()=>{
  if(SU.fileState!=='ok'||D.assets.some(a=>a.u>0&&!a.custom&&(!SU.data[a.t]||SU.data[a.t]?.k&&!SU.det[a.t])))return null
  const date=calToday(),y=+date.slice(0,4)
- return [y-1,y].flatMap(window.calendarDividends).filter(r=>!r.confirmed&&r.date<date&&Date.parse(date)-Date.parse(r.date)<=90*864e5).length
+ return [y-1,y].flatMap(window.calendarDividends).filter(r=>!r.paid&&r.date<=date&&Date.parse(date)-Date.parse(r.date)<=90*864e5).length
 }
+let paymentDay=calToday()
+function checkPaymentDay(){
+ const d=calToday()
+ if(d!==paymentDay){paymentDay=d;scheduleApp();if(tab===2&&!dirty)draw()}
+}
+document.addEventListener('visibilitychange',checkPaymentDay)
+setInterval(checkPaymentDay,30000)
 function calendar(){
+const today=calToday()
 let A=D.assets.filter(a=>a.u>0),bad=SU.fileState==='fail'||A.some(a=>SU.dstate[a.t]==='fail'),wait=!bad&&(SU.fileState!=='ok'||A.some(a=>SU.data[a.t]?.k&&!SU.det[a.t]))
 if(wait)return auditBox()+'<div class="card"><p class="muted">Cargando dividendos…</p></div>'
 let all=window.calendarDividends,rows=all(year)
@@ -123,8 +137,8 @@ let net=(R,m,paid)=>R.filter(r=>(!m||+r.date.slice(5,7)===m)&&(paid==null||r.pai
 let list=rows.filter(r=>!month||+r.date.slice(5,7)===month).sort((a,b)=>a.date.localeCompare(b.date)),t=list.reduce((s,r)=>s+r.tax,0),per=month?MR_MON[month-1].toLowerCase()+' '+year:String(year)
 let calc=0;for(let y=2025;y<=+STATEMENT.date.slice(0,4);y++)calc+=all(y).filter(r=>r.date<=STATEMENT.date).reduce((s,r)=>s+r.g-r.tax,0)
 let M=months.map((_,i)=>net(rows,i+1)),mx=Math.max(...M,.01),dt=d=>new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}),nx=net(list.filter(r=>r.date>=today),0,false)
-let fut=[...all(now.getFullYear()),...all(now.getFullYear()+1)].filter(r=>!r.paid&&r.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0]
-return auditBox()+(bad?'<div class="card"><p class="wmsg">No se han podido cargar todos los dividendos.</p>'+btn('redo','Reintentar').replace('class=""','class="chip"')+'</div>':'')+'<div class="grid dkpi">'+dKpi('Cobrado',money(net(list,0,true)),'<span>'+per+', ya sin la retención</span>')+dKpi('Previsto',money(nx),nx?'<span>'+per+', todavía por cobrar</span>':'nada pendiente en este periodo')+dKpi('Retención conocida',list.some(r=>r.netOnly)?'Parcial · '+money(t):money(t),'impuesto que se queda el país de la empresa')+dKpi('Próximo cobro',fut?money(fut.g-fut.tax):'—',fut?'<a href="'+goT(fut.t)+'">'+esc(fut.t)+'</a> · <span>'+dt(fut.date)+'</span>':'nada previsto')+'</div><div class="card"><div class="dvyr">'+btn('prev','←').replace('>',' aria-label="Año anterior">')+'<strong>'+year+'</strong>'+btn('next','→').replace('>',' aria-label="Año siguiente">')+(month?btn('m0','Ver todo el año'):'')+'</div><div class="dvm">'+M.map((v,i)=>{let est=v&&!net(rows,i+1,true);return '<button type="button" data-v="m'+(i+1)+'" class="'+(month===i+1?'on':'')+'" aria-pressed="'+(month===i+1)+'"><b>'+(v?fmt(v,v<10?2:0):'')+'</b><i class="'+(v?est?'e':'':'z')+'" style="height:'+(v/mx*100).toFixed(0)+'%"></i><span>'+months[i]+'</span></button>'}).join('')+'</div><div class="su-leg" style="margin-top:14px"><span><i style="background:var(--ac)"></i><span>Cobrado</span></span><span><i style="background:color-mix(in srgb,var(--ac) 45%,var(--card))"></i><span>Previsto</span></span><span class="muted">Dividendos netos, en dólares</span></div></div><div class="card"><span class="lbl">Pagos</span>'+(list.length?'<div class="sc"><table class="mvt dvt"><thead><tr><th>Fecha</th><th>Activo</th><th>Estado</th><th class="hs">Unidades</th><th class="hs">Bruto</th><th class="hs">Retenido</th><th>Neto</th></tr></thead><tbody>'+list.map(r=>'<tr data-date="'+esc(r.date)+'"'+(D.assets.some(a=>a.t===r.t)?' data-go="'+esc(goT(r.t))+'"':'')+'><td>'+dt(r.date)+'</td><td><b>'+esc(r.t)+'</b></td><td><span class="tagk '+(r.paid?'k-div':'k-own')+'">'+(r.paid?'Cobrado':r.date<today?'Sin confirmar':'Previsto')+'</span>'+(r.i!=null?' <span class="muted">anotado por ti</span> <button type="button" class="ptdel" data-v="del'+r.i+'" aria-label="Eliminar">✕</button>':r.info?'<small class="muted">'+r.info+'</small>':'')+'</td><td class="hs">'+(r.u!=null?fmt(r.u,4):'—')+'</td><td class="hs">'+(r.netOnly?'—':money(r.g))+'</td><td class="hs">'+(r.netOnly?'—':money(r.tax))+'</td><td>'+money(r.g-r.tax)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Sin dividendos en este periodo.</p>')+'</div><details class="card"'+(dirty?' open':'')+'><summary>Anotar un cobro real</summary><p>Sustituye al calculado de esa fecha (±10 días). Se guarda en este navegador.</p><form><input required type="date" name="date" aria-label="Fecha de pago" value="'+year+'-'+String(month||now.getMonth()+1).padStart(2,'0')+'-01"><input name="t" required placeholder="Símbolo" size="9" maxlength="24"><input required name="g" type="number" step=".01" min=".01" placeholder="Bruto en $" style="width:125px"><input required name="tax" type="number" step=".01" min="0" placeholder="Retenido en $" style="width:135px"><select name="state" aria-label="Estado"><option value="1">Cobrado</option><option value="">Previsto</option></select><button class="chip">Guardar</button></form></details>'+how('<p>Tus unidades en la fecha de corte de cada dividendo, menos la retención del país de la empresa, al cambio de hoy. Lo previsto supone que sigues aportando '+planUsd()+' $ al mes, con los precios de hoy y el último dividendo de cada empresa.</p><p>Hasta el '+STATEMENT.dateEs+' el extracto de eToro suma '+money(STATEMENT.summary.Dividends.usd)+' y este cálculo '+money(calc)+', porque no incluye posiciones que ya vendiste.</p>')
+let fut=[...all(+today.slice(0,4)),...all(+today.slice(0,4)+1)].filter(r=>!r.paid&&r.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0]
+return auditBox()+(bad?'<div class="card"><p class="wmsg">No se han podido cargar todos los dividendos.</p>'+btn('redo','Reintentar').replace('class=""','class="chip"')+'</div>':'')+'<div class="grid dkpi">'+dKpi('Cobrado',money(net(list,0,true)),'<span>'+per+' · neto por fecha '+money(net(list.filter(r=>r.byDate)))+'</span>')+dKpi('Previsto',money(nx),nx?'<span>'+per+', todavía por cobrar</span>':'nada pendiente en este periodo')+dKpi('Retención conocida',list.some(r=>r.netOnly)?'Parcial · '+money(t):money(t),'impuesto que se queda el país de la empresa')+dKpi('Próximo cobro',fut?money(fut.g-fut.tax):'—',fut?'<a href="'+goT(fut.t)+'">'+esc(fut.t)+'</a> · <span>'+dt(fut.date)+'</span>':'nada previsto')+'</div><div class="card"><div class="dvyr">'+btn('prev','←').replace('>',' aria-label="Año anterior">')+'<strong>'+year+'</strong>'+btn('next','→').replace('>',' aria-label="Año siguiente">')+(month?btn('m0','Ver todo el año'):'')+'</div><div class="dvm">'+M.map((v,i)=>{let est=v&&!net(rows,i+1,true);return '<button type="button" data-v="m'+(i+1)+'" class="'+(month===i+1?'on':'')+'" aria-pressed="'+(month===i+1)+'"><b>'+(v?fmt(v,v<10?2:0):'')+'</b><i class="'+(v?est?'e':'':'z')+'" style="height:'+(v/mx*100).toFixed(0)+'%"></i><span>'+months[i]+'</span></button>'}).join('')+'</div><div class="su-leg" style="margin-top:14px"><span><i style="background:var(--ac)"></i><span>Cobrado</span></span><span><i style="background:color-mix(in srgb,var(--ac) 45%,var(--card))"></i><span>Previsto</span></span><span class="muted">Dividendos netos, en dólares</span></div></div><div class="card"><span class="lbl">Pagos</span>'+(list.length?'<div class="sc"><table class="mvt dvt"><thead><tr><th>Fecha</th><th>Activo</th><th>Estado</th><th class="hs">Unidades</th><th class="hs">Bruto</th><th class="hs">Retenido</th><th>Neto</th></tr></thead><tbody>'+list.map(r=>'<tr data-date="'+esc(r.date)+'"'+(D.assets.some(a=>a.t===r.t)?' data-go="'+esc(goT(r.t))+'"':'')+'><td>'+dt(r.date)+'</td><td><b>'+esc(r.t)+'</b></td><td><span class="tagk '+(r.paid?'k-div':'k-own')+'">'+(r.byDate?'Cobrado por fecha':r.paid?'Cobrado':r.date<=today?'Sin confirmar':'Previsto')+'</span>'+(r.i!=null?' <span class="muted">anotado por ti</span> <button type="button" class="ptdel" data-v="del'+r.i+'" aria-label="Eliminar">✕</button>':r.info?'<small class="muted">'+r.info+'</small>':'')+'</td><td class="hs">'+(r.u!=null?fmt(r.u,4):'—')+'</td><td class="hs">'+(r.netOnly?'—':money(r.g))+'</td><td class="hs">'+(r.netOnly?'—':money(r.tax))+'</td><td>'+money(r.g-r.tax)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Sin dividendos en este periodo.</p>')+'</div><details class="card"'+(dirty?' open':'')+'><summary>Anotar un cobro real</summary><p>Sustituye al calculado de esa fecha (±10 días). Se guarda en este navegador.</p><form><input required type="date" name="date" aria-label="Fecha de pago" value="'+year+'-'+String(month||now.getMonth()+1).padStart(2,'0')+'-01"><input name="t" required placeholder="Símbolo" size="9" maxlength="24"><input required name="g" type="number" step=".01" min=".01" placeholder="Bruto en $" style="width:125px"><input required name="tax" type="number" step=".01" min="0" placeholder="Retenido en $" style="width:135px"><select name="state" aria-label="Estado"><option value="1">Cobrado</option><option value="">Previsto</option></select><button class="chip">Guardar</button></form></details>'+how('<p>Tus unidades en la fecha de corte de cada dividendo, menos la retención del país de la empresa, al cambio de hoy. Lo previsto supone que sigues aportando '+planUsd()+' $ al mes, con los precios de hoy y el último dividendo de cada empresa.</p><p>Hasta el '+STATEMENT.dateEs+' el extracto de eToro suma '+money(STATEMENT.summary.Dividends.usd)+' y este cálculo '+money(calc)+', porque no incluye posiciones que ya vendiste.</p>')
 }
 let chart=null,shown='',dirty=false
 function draw(){
